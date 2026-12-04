@@ -200,14 +200,45 @@ Bump N packages (excluding typescript)? [y/N]
 
 If the user confirms, bump each non-`typescript` package to its latest version.
 Prefer `pnpm add` with an explicit `@latest` so the version in `package.json`
-is pinned to latest (not a range):
+is pinned to latest (not a range).
+
+**NEVER use a blanket `pnpm add -D <all>@latest`.** `pnpm add -D` silently
+**reclassifies** a package that lives in `dependencies` into
+`devDependencies`. electron-builder only bundles production dependencies, so a
+package demoted to `devDependencies` disappears from `app.asar` and the
+packaged app dies at startup with a "Could not load the <module> module"
+error — while `pnpm build` still reports success.
+
+Classify each package before bumping:
+
+| Section | Criterion |
+|---|---|
+| `dependencies` | Imported anywhere under `src/main/` or `src/preload/` (runtime code) |
+| `devDependencies` | Build tooling, bundlers, linters, formatters, test tooling |
+
+Known runtime deps in this repo: `sharp` (imported at top level by
+`src/main/core/favicons/helpers.ts` in the Electron **main** process — it MUST
+stay in `dependencies`).
+
+Bump each package in its own section:
 
 ```bash
 # devDependencies
 pnpm add -D <pkg1>@latest <pkg2>@latest ...
 
-# dependencies (if any are outdated)
+# dependencies
 pnpm add <pkg1>@latest <pkg2>@latest ...
+```
+
+`pnpm add <pkg>@<version>` **without** `-D` will NOT move a package back into
+`dependencies` — pnpm respects the existing classification. To move a package
+between sections, edit `package.json` directly and re-run `pnpm install`.
+
+After bumping, verify no package changed section:
+
+```bash
+git diff package.json | grep -E '^[+-]\s+"' # review every moved key
+node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
 ```
 
 If `pnpm outdated` returned no packages (or only `typescript`), skip this step
@@ -367,6 +398,135 @@ Expected failures that are **NOT** caused by the dependency changes:
 Any **other** build failure after the audit fix is a real regression. Report
 it to the user with the full error before committing.
 
+#### Step 5b-i — Verify the Packaged App Actually Launches
+
+**A successful build is NOT proof the app works.** `pnpm build:mac` can
+produce a fully green artifact whose main process dies on the first line of
+module resolution — the classic case is a runtime dependency that was
+reclassified into `devDependencies` and therefore never made it into
+`app.asar`. Launch the built artifact before committing.
+
+##### The readiness signal must be a DevTools target, not a live PID
+
+**A live PID does NOT mean the app started.** When the main process throws an
+uncaught exception, Electron 45.6.1 shows its crash dialog and **keeps the
+process alive**. A `ps -p $PID` check therefore reports success for exactly
+the failure this gate exists to catch.
+
+Use the DevTools `page` target as the success criterion. It appears only when
+a window actually loaded, and it is absent when startup failed:
+
+| Scenario | PID alive | DevTools `page` target | Verdict |
+|---|---|---|---|
+| Healthy app | yes | 1 | LAUNCHED |
+| Crash during startup | **yes** | **none** | **FAILED** |
+
+Do NOT rely on the log for readiness: `setupLogs()` in `src/main/boot/logs.ts`
+sets `log.transports.file.level = false` and `log.transports.console.level =
+false` when `app.isPackaged`, so a packaged app writes nothing to disk or
+stdout.
+
+##### Isolate BOTH state roots
+
+`--user-data-dir` only redirects **Electron's** profile. It does **not** touch
+AwesomeB's own stores, which `userDataPath()` in `src/main/paths.ts` resolves
+to `path.join(os.homedir(), dataConfigFolderName(tag, isDev))` — i.e.
+`~/.awesomeb` for an untagged run. Without an instance tag the smoke test
+opens the operator's real configuration and writes to it (`config.json`,
+`history.json`, `favicons.json`).
+
+Use `--instance-name=<tag>` for the app's stores and `--user-data-dir` for
+Electron's profile. `applyInstanceScope()` runs **before**
+`app.requestSingleInstanceLock()`, so the tag also scopes the single-instance
+lock — the smoke test will not fight the installed app.
+
+##### macOS
+
+```bash
+# 1. Clean the output dir first so a stale bundle can never be validated.
+rm -rf release && pnpm build:mac
+
+# 2. Launch with both state roots isolated.
+APP="$(pwd)/release/mac-arm64/AwesomeB.app"
+TAG="smoke-$$"
+PORT=9333
+rm -rf "$HOME/.awesomeb-$TAG" "/tmp/ab-$TAG"
+mkdir -p "/tmp/ab-$TAG"
+
+"$APP/Contents/MacOS/AwesomeB" \
+  --instance-name="$TAG" \
+  --user-data-dir="/tmp/ab-$TAG" \
+  --remote-debugging-port=$PORT \
+  > "/tmp/ab-$TAG.log" 2>&1 &
+PID=$!
+
+# 3. Wait for the DevTools page target — the real readiness signal.
+READY=0
+for i in $(seq 1 20); do
+  sleep 1
+  PAGES=$(curl -s --max-time 3 "http://127.0.0.1:$PORT/json/list" 2>/dev/null \
+    | jq '[.[] | select(.type == "page")] | length' 2>/dev/null)
+  if [ "$PAGES" = "1" ]; then READY=1; break; fi
+done
+
+# 4. Confirm the page belongs to THIS build, not a leftover bundle.
+TARGET_URL=$(curl -s --max-time 3 "http://127.0.0.1:$PORT/json/list" 2>/dev/null \
+  | jq -r '.[] | select(.type == "page") | .url' 2>/dev/null)
+
+if [ "$READY" = "1" ] && ps -p $PID > /dev/null 2>&1 \
+   && echo "$TARGET_URL" | grep -q "release/mac-arm64"; then
+  echo "APP LAUNCHED OK"
+else
+  echo "APP FAILED TO LAUNCH"
+  cat "/tmp/ab-$TAG.log"
+fi
+
+# 5. Always clean up both roots.
+kill $PID 2>/dev/null; sleep 1; kill -9 $PID 2>/dev/null
+pkill -f "user-data-dir=/tmp/ab-$TAG" 2>/dev/null
+rm -rf "$HOME/.awesomeb-$TAG" "/tmp/ab-$TAG" "/tmp/ab-$TAG.log"
+```
+
+`curl` and `jq` are both present on macOS (`/usr/bin/curl`, `/usr/bin/jq`).
+
+##### Traps
+
+- **Do NOT use `open -n "$APP"`** — it launches the INSTALLED copy in
+  `/Applications`, not your fresh build. The test then "passes" while testing
+  the wrong binary.
+- **Do NOT run the binary in the foreground** — the app exits immediately
+  without a GUI session, which looks identical to a crash.
+- **Do NOT treat a live PID as success** — see the table above.
+- **Do NOT skip `--instance-name`** — `--user-data-dir` alone leaves the
+  operator's real `~/.awesomeb` store open to the test.
+- **Do NOT skip `rm -rf release`** — an interrupted build can leave a
+  runnable but stale bundle that the launch check would happily validate.
+- The `url` of the page target must contain `release/mac-arm64` — that is what
+  proves the app that launched is the bundle you just built.
+
+If the app fails to launch, check the log for `Could not load the "<module>"
+module using the <platform> runtime`. That is a missing packaged dependency —
+almost always a package that was wrongly moved into `devDependencies` (see
+Step 4). Confirm and fix:
+
+```bash
+node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
+```
+
+For **native** modules, listing the asar is not enough — it only proves the
+JS wrapper shipped, not the native `.node` / `.dylib`. Prove the module is
+functional against the packaged bundle:
+
+```bash
+npx asar extract release/mac-arm64/AwesomeB.app/Contents/Resources/app.asar /tmp/ab-extract
+# then run a script inside /tmp/ab-extract that exercises the module
+```
+
+electron-builder prints `platform-specific optional dependencies not bundled`
+for sharp's `@img/*` binaries. That message is expected and benign — the
+platform-correct variants are unpacked into `app.asar.unpacked` with their
+native binaries.
+
 ### Step 5c — Verify the Checks Still Pass
 
 **Never commit a release without running the repo's check suite.** The
@@ -469,6 +629,7 @@ Print the resulting PR URL to the user.
 [release]   Audit:  <N fixed via pnpm.overrides> / <M still open — list package paths>
 [release]   Overrides restored: plist, devalue, node-abi (protected)
 [release]   Build:  <platform build result, or "not run">
+[release]   Launch: <packaged app launched OK | FAILED | not run>
 [release]   Checks: <astro check, tscheck, test, lint, prettier — all pass | failed | not run>
 ```
 
@@ -482,11 +643,16 @@ STOP and ask the user if any of these occur:
   divergent history; user must resolve manually
 - The release branch already exists
 - `pnpm add` fails for any reason
+- A dependency bump moved a package between `dependencies` and
+  `devDependencies` — reclassify it (Step 4) and re-verify
 - `pnpm audit --fix` or `pnpm install` fails for any reason
 - A protected override (`plist`, `devalue`, `node-abi`) is missing from
   `pnpm.overrides` after the audit fix and cannot be restored
 - The platform build fails with an error that is not a known environment
   issue (`corrupted Electron dist`, `hdiutil detach`)
+- **The packaged app fails to launch** (Step 5b-i) — no DevTools `page`
+  target within the timeout, which is the symptom of a missing runtime
+  dependency in `app.asar`
 - Any check in Step 5c fails (`astro check`, `tscheck:node`,
   `tscheck:renderer`, `test run`, `lint`, `prettier --check`)
 - commitlint or any other husky hook rejects the commit
@@ -498,6 +664,38 @@ Never auto-resolve. Never bypass hooks.
 
 - **Forgetting the `:` in `chore(release):`** — the #1 mistake. The skill writes
   the subject directly; do not let the user paste a hand-typed message.
+- **Blanket `pnpm add -D <all>@latest`** — this silently RECLASSIFIES runtime
+  dependencies into `devDependencies`. electron-builder only bundles
+  production dependencies, so the demoted package vanishes from `app.asar` and
+  the packaged app dies at startup with `Could not load the "<module>"
+  module`. `sharp` was demoted this way in the 0.19.4-alpha release and the
+  app stopped launching. Classify per package first (Step 4) and always run
+  the packaged-launch smoke test (Step 5b-i). A green build does NOT catch
+  this.
+- **Using `open -n "$APP"` to test the packaged app** — that launches the
+  INSTALLED copy in `/Applications`, not your fresh build, so the test passes
+  against the wrong binary. Run the binary directly with an isolated
+  `--user-data-dir`, in the background, and poll the DevTools `page` target.
+- **Trusting a successful build as proof the app works** — the build can be
+  fully green while the artifact cannot start. Launch it.
+- **Treating a live PID as proof of a successful startup** — when the main
+  process throws an uncaught exception, Electron 45.6.1 shows its crash
+  dialog and keeps the process alive, so `ps -p $PID` reports success for the
+  exact failure the launch gate is meant to catch. Require the DevTools
+  `page` target; keep the PID check only as an additional condition.
+- **Using only `--user-data-dir` to isolate the smoke test** — that flag
+  redirects Electron's profile but NOT AwesomeB's own stores.
+  `userDataPath()` resolves to `~/.awesomeb` regardless, so the test writes
+  into the operator's real `config.json` / `history.json` / `favicons.json`.
+  Add `--instance-name=<tag>` to scope the app's stores to
+  `~/.awesomeb-<tag>`.
+- **Looking for a log file to judge startup readiness** — `setupLogs()`
+  disables both the file and console transports when `app.isPackaged`, so a
+  packaged app writes nothing to disk or stdout. Use the DevTools
+  `page` target instead.
+- **Validating a stale bundle** — an interrupted build can leave a runnable
+  but outdated `release/` artifact. `rm -rf release` before building, and
+  assert the page target's `url` contains `release/mac-arm64`.
 - **Bumping `typescript`** — pinned to 6.0.3 for a reason. The skill filters
   it out at Step 4, but verify before committing.
 - **Basing the branch on the wrong base** — always `git checkout main` first.
