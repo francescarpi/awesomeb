@@ -200,14 +200,45 @@ Bump N packages (excluding typescript)? [y/N]
 
 If the user confirms, bump each non-`typescript` package to its latest version.
 Prefer `pnpm add` with an explicit `@latest` so the version in `package.json`
-is pinned to latest (not a range):
+is pinned to latest (not a range).
+
+**NEVER use a blanket `pnpm add -D <all>@latest`.** `pnpm add -D` silently
+**reclassifies** a package that lives in `dependencies` into
+`devDependencies`. electron-builder only bundles production dependencies, so a
+package demoted to `devDependencies` disappears from `app.asar` and the
+packaged app dies at startup with a "Could not load the <module> module"
+error — while `pnpm build` still reports success.
+
+Classify each package before bumping:
+
+| Section | Criterion |
+|---|---|
+| `dependencies` | Imported anywhere under `src/main/` or `src/preload/` (runtime code) |
+| `devDependencies` | Build tooling, bundlers, linters, formatters, test tooling |
+
+Known runtime deps in this repo: `sharp` (imported at top level by
+`src/main/core/favicons/helpers.ts` in the Electron **main** process — it MUST
+stay in `dependencies`).
+
+Bump each package in its own section:
 
 ```bash
 # devDependencies
 pnpm add -D <pkg1>@latest <pkg2>@latest ...
 
-# dependencies (if any are outdated)
+# dependencies
 pnpm add <pkg1>@latest <pkg2>@latest ...
+```
+
+`pnpm add <pkg>@<version>` **without** `-D` will NOT move a package back into
+`dependencies` — pnpm respects the existing classification. To move a package
+between sections, edit `package.json` directly and re-run `pnpm install`.
+
+After bumping, verify no package changed section:
+
+```bash
+git diff package.json | grep -E '^[+-]\s+"' # review every moved key
+node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
 ```
 
 If `pnpm outdated` returned no packages (or only `typescript`), skip this step
@@ -367,6 +398,64 @@ Expected failures that are **NOT** caused by the dependency changes:
 Any **other** build failure after the audit fix is a real regression. Report
 it to the user with the full error before committing.
 
+#### Step 5b-i — Verify the Packaged App Actually Launches
+
+**A successful build is NOT proof the app works.** `pnpm build:mac` can
+produce a fully green artifact whose main process dies on the first line of
+module resolution — the classic case is a runtime dependency that was
+reclassified into `devDependencies` and therefore never made it into
+`app.asar`. Launch the built artifact before committing.
+
+macOS:
+
+```bash
+APP="$(pwd)/release/mac-arm64/AwesomeB.app"
+rm -rf /tmp/ab-test-profile && mkdir -p /tmp/ab-test-profile
+"$APP/Contents/MacOS/AwesomeB" --user-data-dir=/tmp/ab-test-profile > /tmp/ab-launch.log 2>&1 &
+PID=$!
+sleep 15
+if ps -p $PID > /dev/null 2>&1; then
+  echo "APP LAUNCHED OK"
+  kill $PID 2>/dev/null; sleep 1; kill -9 $PID 2>/dev/null
+else
+  echo "APP FAILED TO LAUNCH"; cat /tmp/ab-launch.log
+fi
+```
+
+Traps:
+
+- **Do NOT use `open -n "$APP"`** — it launches the INSTALLED copy in
+  `/Applications`, not your fresh build. The test then "passes" while testing
+  the wrong binary.
+- **Do NOT run the binary in the foreground** — the app exits immediately
+  without a GUI session, which looks identical to a crash.
+- Use an isolated `--user-data-dir` so the test does not collide with a
+  running instance or reuse the installed app's profile.
+- Clean up the test profile afterwards.
+
+If the app fails to launch, check the log for `Could not load the "<module>"
+module using the <platform> runtime`. That is a missing packaged dependency —
+almost always a package that was wrongly moved into `devDependencies` (see
+Step 4). Confirm and fix:
+
+```bash
+node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
+```
+
+For **native** modules, listing the asar is not enough — it only proves the
+JS wrapper shipped, not the native `.node` / `.dylib`. Prove the module is
+functional against the packaged bundle:
+
+```bash
+npx asar extract release/mac-arm64/AwesomeB.app/Contents/Resources/app.asar /tmp/ab-extract
+# then run a script inside /tmp/ab-extract that exercises the module
+```
+
+electron-builder prints `platform-specific optional dependencies not bundled`
+for sharp's `@img/*` binaries. That message is expected and benign — the
+platform-correct variants are unpacked into `app.asar.unpacked` with their
+native binaries.
+
 ### Step 5c — Verify the Checks Still Pass
 
 **Never commit a release without running the repo's check suite.** The
@@ -469,6 +558,7 @@ Print the resulting PR URL to the user.
 [release]   Audit:  <N fixed via pnpm.overrides> / <M still open — list package paths>
 [release]   Overrides restored: plist, devalue, node-abi (protected)
 [release]   Build:  <platform build result, or "not run">
+[release]   Launch: <packaged app launched OK | FAILED | not run>
 [release]   Checks: <astro check, tscheck, test, lint, prettier — all pass | failed | not run>
 ```
 
@@ -482,11 +572,15 @@ STOP and ask the user if any of these occur:
   divergent history; user must resolve manually
 - The release branch already exists
 - `pnpm add` fails for any reason
+- A dependency bump moved a package between `dependencies` and
+  `devDependencies` — reclassify it (Step 4) and re-verify
 - `pnpm audit --fix` or `pnpm install` fails for any reason
 - A protected override (`plist`, `devalue`, `node-abi`) is missing from
   `pnpm.overrides` after the audit fix and cannot be restored
 - The platform build fails with an error that is not a known environment
   issue (`corrupted Electron dist`, `hdiutil detach`)
+- **The packaged app fails to launch** (Step 5b-i) — usually a missing
+  runtime dependency in `app.asar`
 - Any check in Step 5c fails (`astro check`, `tscheck:node`,
   `tscheck:renderer`, `test run`, `lint`, `prettier --check`)
 - commitlint or any other husky hook rejects the commit
@@ -498,6 +592,20 @@ Never auto-resolve. Never bypass hooks.
 
 - **Forgetting the `:` in `chore(release):`** — the #1 mistake. The skill writes
   the subject directly; do not let the user paste a hand-typed message.
+- **Blanket `pnpm add -D <all>@latest`** — this silently RECLASSIFIES runtime
+  dependencies into `devDependencies`. electron-builder only bundles
+  production dependencies, so the demoted package vanishes from `app.asar` and
+  the packaged app dies at startup with `Could not load the "<module>"
+  module`. `sharp` was demoted this way in the 0.19.4-alpha release and the
+  app stopped launching. Classify per package first (Step 4) and always run
+  the packaged-launch smoke test (Step 5b-i). A green build does NOT catch
+  this.
+- **Using `open -n "$APP"` to test the packaged app** — that launches the
+  INSTALLED copy in `/Applications`, not your fresh build, so the test passes
+  against the wrong binary. Run the binary directly with an isolated
+  `--user-data-dir`, in the background, and poll the pid.
+- **Trusting a successful build as proof the app works** — the build can be
+  fully green while the artifact cannot start. Launch it.
 - **Bumping `typescript`** — pinned to 6.0.3 for a reason. The skill filters
   it out at Step 4, but verify before committing.
 - **Basing the branch on the wrong base** — always `git checkout main` first.
