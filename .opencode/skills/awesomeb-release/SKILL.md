@@ -406,32 +406,103 @@ module resolution — the classic case is a runtime dependency that was
 reclassified into `devDependencies` and therefore never made it into
 `app.asar`. Launch the built artifact before committing.
 
-macOS:
+##### The readiness signal must be a DevTools target, not a live PID
+
+**A live PID does NOT mean the app started.** When the main process throws an
+uncaught exception, Electron 45.6.1 shows its crash dialog and **keeps the
+process alive**. A `ps -p $PID` check therefore reports success for exactly
+the failure this gate exists to catch.
+
+Use the DevTools `page` target as the success criterion. It appears only when
+a window actually loaded, and it is absent when startup failed:
+
+| Scenario | PID alive | DevTools `page` target | Verdict |
+|---|---|---|---|
+| Healthy app | yes | 1 | LAUNCHED |
+| Crash during startup | **yes** | **none** | **FAILED** |
+
+Do NOT rely on the log for readiness: `setupLogs()` in `src/main/boot/logs.ts`
+sets `log.transports.file.level = false` and `log.transports.console.level =
+false` when `app.isPackaged`, so a packaged app writes nothing to disk or
+stdout.
+
+##### Isolate BOTH state roots
+
+`--user-data-dir` only redirects **Electron's** profile. It does **not** touch
+AwesomeB's own stores, which `userDataPath()` in `src/main/paths.ts` resolves
+to `path.join(os.homedir(), dataConfigFolderName(tag, isDev))` — i.e.
+`~/.awesomeb` for an untagged run. Without an instance tag the smoke test
+opens the operator's real configuration and writes to it (`config.json`,
+`history.json`, `favicons.json`).
+
+Use `--instance-name=<tag>` for the app's stores and `--user-data-dir` for
+Electron's profile. `applyInstanceScope()` runs **before**
+`app.requestSingleInstanceLock()`, so the tag also scopes the single-instance
+lock — the smoke test will not fight the installed app.
+
+##### macOS
 
 ```bash
+# 1. Clean the output dir first so a stale bundle can never be validated.
+rm -rf release && pnpm build:mac
+
+# 2. Launch with both state roots isolated.
 APP="$(pwd)/release/mac-arm64/AwesomeB.app"
-rm -rf /tmp/ab-test-profile && mkdir -p /tmp/ab-test-profile
-"$APP/Contents/MacOS/AwesomeB" --user-data-dir=/tmp/ab-test-profile > /tmp/ab-launch.log 2>&1 &
+TAG="smoke-$$"
+PORT=9333
+rm -rf "$HOME/.awesomeb-$TAG" "/tmp/ab-$TAG"
+mkdir -p "/tmp/ab-$TAG"
+
+"$APP/Contents/MacOS/AwesomeB" \
+  --instance-name="$TAG" \
+  --user-data-dir="/tmp/ab-$TAG" \
+  --remote-debugging-port=$PORT \
+  > "/tmp/ab-$TAG.log" 2>&1 &
 PID=$!
-sleep 15
-if ps -p $PID > /dev/null 2>&1; then
+
+# 3. Wait for the DevTools page target — the real readiness signal.
+READY=0
+for i in $(seq 1 20); do
+  sleep 1
+  PAGES=$(curl -s --max-time 3 "http://127.0.0.1:$PORT/json/list" 2>/dev/null \
+    | jq '[.[] | select(.type == "page")] | length' 2>/dev/null)
+  if [ "$PAGES" = "1" ]; then READY=1; break; fi
+done
+
+# 4. Confirm the page belongs to THIS build, not a leftover bundle.
+TARGET_URL=$(curl -s --max-time 3 "http://127.0.0.1:$PORT/json/list" 2>/dev/null \
+  | jq -r '.[] | select(.type == "page") | .url' 2>/dev/null)
+
+if [ "$READY" = "1" ] && ps -p $PID > /dev/null 2>&1 \
+   && echo "$TARGET_URL" | grep -q "release/mac-arm64"; then
   echo "APP LAUNCHED OK"
-  kill $PID 2>/dev/null; sleep 1; kill -9 $PID 2>/dev/null
 else
-  echo "APP FAILED TO LAUNCH"; cat /tmp/ab-launch.log
+  echo "APP FAILED TO LAUNCH"
+  cat "/tmp/ab-$TAG.log"
 fi
+
+# 5. Always clean up both roots.
+kill $PID 2>/dev/null; sleep 1; kill -9 $PID 2>/dev/null
+pkill -f "user-data-dir=/tmp/ab-$TAG" 2>/dev/null
+rm -rf "$HOME/.awesomeb-$TAG" "/tmp/ab-$TAG" "/tmp/ab-$TAG.log"
 ```
 
-Traps:
+`curl` and `jq` are both present on macOS (`/usr/bin/curl`, `/usr/bin/jq`).
+
+##### Traps
 
 - **Do NOT use `open -n "$APP"`** — it launches the INSTALLED copy in
   `/Applications`, not your fresh build. The test then "passes" while testing
   the wrong binary.
 - **Do NOT run the binary in the foreground** — the app exits immediately
   without a GUI session, which looks identical to a crash.
-- Use an isolated `--user-data-dir` so the test does not collide with a
-  running instance or reuse the installed app's profile.
-- Clean up the test profile afterwards.
+- **Do NOT treat a live PID as success** — see the table above.
+- **Do NOT skip `--instance-name`** — `--user-data-dir` alone leaves the
+  operator's real `~/.awesomeb` store open to the test.
+- **Do NOT skip `rm -rf release`** — an interrupted build can leave a
+  runnable but stale bundle that the launch check would happily validate.
+- The `url` of the page target must contain `release/mac-arm64` — that is what
+  proves the app that launched is the bundle you just built.
 
 If the app fails to launch, check the log for `Could not load the "<module>"
 module using the <platform> runtime`. That is a missing packaged dependency —
@@ -579,8 +650,9 @@ STOP and ask the user if any of these occur:
   `pnpm.overrides` after the audit fix and cannot be restored
 - The platform build fails with an error that is not a known environment
   issue (`corrupted Electron dist`, `hdiutil detach`)
-- **The packaged app fails to launch** (Step 5b-i) — usually a missing
-  runtime dependency in `app.asar`
+- **The packaged app fails to launch** (Step 5b-i) — no DevTools `page`
+  target within the timeout, which is the symptom of a missing runtime
+  dependency in `app.asar`
 - Any check in Step 5c fails (`astro check`, `tscheck:node`,
   `tscheck:renderer`, `test run`, `lint`, `prettier --check`)
 - commitlint or any other husky hook rejects the commit
@@ -603,9 +675,27 @@ Never auto-resolve. Never bypass hooks.
 - **Using `open -n "$APP"` to test the packaged app** — that launches the
   INSTALLED copy in `/Applications`, not your fresh build, so the test passes
   against the wrong binary. Run the binary directly with an isolated
-  `--user-data-dir`, in the background, and poll the pid.
+  `--user-data-dir`, in the background, and poll the DevTools `page` target.
 - **Trusting a successful build as proof the app works** — the build can be
   fully green while the artifact cannot start. Launch it.
+- **Treating a live PID as proof of a successful startup** — when the main
+  process throws an uncaught exception, Electron 45.6.1 shows its crash
+  dialog and keeps the process alive, so `ps -p $PID` reports success for the
+  exact failure the launch gate is meant to catch. Require the DevTools
+  `page` target; keep the PID check only as an additional condition.
+- **Using only `--user-data-dir` to isolate the smoke test** — that flag
+  redirects Electron's profile but NOT AwesomeB's own stores.
+  `userDataPath()` resolves to `~/.awesomeb` regardless, so the test writes
+  into the operator's real `config.json` / `history.json` / `favicons.json`.
+  Add `--instance-name=<tag>` to scope the app's stores to
+  `~/.awesomeb-<tag>`.
+- **Looking for a log file to judge startup readiness** — `setupLogs()`
+  disables both the file and console transports when `app.isPackaged`, so a
+  packaged app writes nothing to disk or stdout. Use the DevTools
+  `page` target instead.
+- **Validating a stale bundle** — an interrupted build can leave a runnable
+  but outdated `release/` artifact. `rm -rf release` before building, and
+  assert the page target's `url` contains `release/mac-arm64`.
 - **Bumping `typescript`** — pinned to 6.0.3 for a reason. The skill filters
   it out at Step 4, but verify before committing.
 - **Basing the branch on the wrong base** — always `git checkout main` first.
