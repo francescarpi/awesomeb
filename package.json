@@ -67,7 +67,6 @@
     "lint-staged": "17.6.3",
     "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
-    "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
     "tldts": "7.6.4",
     "tsc-alias": "1.9.12",
@@ -93,6 +92,7 @@
     "emoji-picker-element-data": "1.9.0",
     "i18next-fs-backend": "2.7.3",
     "mime-types": "3.0.2",
+    "sharp": "0.35.6",
     "slugify": "1.6.9",
     "zod": "4.6.7"
   },

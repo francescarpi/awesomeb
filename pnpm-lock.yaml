@@ -103,6 +103,9 @@ importers:
       mime-types:
         specifier: 3.0.2
         version: 3.0.2
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.1.1)
       slugify:
         specifier: 1.6.9
         version: 1.6.9
@@ -185,9 +188,6 @@ importers:
       prettier-plugin-astro:
         specifier: 1.1.2
         version: 1.1.2(prettier@3.10.2)
-      sharp:
-        specifier: 0.35.6
-        version: 0.35.6(@types/node@26.1.1)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
