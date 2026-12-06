@@ -23,6 +23,7 @@ export class AdBlocker {
   private _cosmeticBlocker: ElectronBlocker | null = null;
   private _sessions: Session[] = [];
   private _loading: Promise<void> | null = null;
+  private _requested = false;
 
   get isBlocking(): boolean {
     return this._networkBlocker !== null && this._sessions.length > 0;
@@ -97,6 +98,8 @@ export class AdBlocker {
   }
 
   async init(sessions: Session[]): Promise<void> {
+    this._requested = true;
+
     if (!this._loading) {
       this._loading = this.load().catch((error) => {
         scopeLog.error('Could not initialize the ad blocker:', error);
@@ -105,10 +108,16 @@ export class AdBlocker {
 
     await this._loading;
 
+    if (!this._requested) {
+      return;
+    }
+
     this.enableInSessions(sessions);
   }
 
   async enable(sessions: Session[]): Promise<void> {
+    this._requested = true;
+
     if (!this._networkBlocker) {
       await this.init(sessions);
       return;
@@ -132,6 +141,8 @@ export class AdBlocker {
   }
 
   async disable(): Promise<void> {
+    this._requested = false;
+
     if (this._networkBlocker) {
       for (const session of this._sessions) {
         this._networkBlocker.disableBlockingInSession(session);

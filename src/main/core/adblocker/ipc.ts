@@ -1,5 +1,7 @@
 import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import log from 'electron-log';
+import type { Browser } from '@/core';
+import { createHandler, tabChecker } from '@/utils';
 import type { IAdBlockerCosmetics, IAdBlockerDomFeatures } from '~/types';
 import { adblocker } from './index';
 
@@ -32,19 +34,23 @@ function cosmeticsFor(
   }
 }
 
-export function setupAdBlockerIPC() {
+export function setupAdBlockerIPC(browser: Browser) {
   ipcMain.on('adblocker:cosmetics-start', (event: IpcMainEvent, args?: { url?: unknown }) => {
     event.returnValue = cosmeticsFor(event, args?.url);
   });
 
-  ipcMain.handle(
+  createHandler<{
+    event: IpcMainInvokeEvent;
+    url: unknown;
+    classes: unknown;
+    hrefs: unknown;
+    ids: unknown;
+  }>(
     'adblocker:cosmetics-update',
-    (
-      event: IpcMainInvokeEvent,
-      args?: { url?: unknown; classes?: unknown; hrefs?: unknown; ids?: unknown },
-    ) => {
-      const { url, classes, hrefs, ids } = args ?? {};
-
+    'handle',
+    browser,
+    [tabChecker],
+    async ({ event, url, classes, hrefs, ids }) => {
       if (!isStringArray(classes) || !isStringArray(hrefs) || !isStringArray(ids)) {
         return null;
       }

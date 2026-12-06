@@ -65,7 +65,7 @@ if (!gotTheLock) {
 
     await initI18n();
 
-    setupAdBlockerIPC();
+    setupAdBlockerIPC(browser);
 
     partitions.init();
 

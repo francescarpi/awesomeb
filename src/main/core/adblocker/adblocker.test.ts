@@ -258,6 +258,32 @@ describe('AdBlocker', () => {
     expect(adblocker.isBlocking).toBe(true);
   });
 
+  test('a disable during the initial load is not undone when the load finishes', async () => {
+    let finishLoad: (engine: unknown) => void = () => {};
+    fromLists.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishLoad = resolve;
+        }),
+    );
+
+    const adblocker = new AdBlocker();
+    const a = makeSession('a');
+
+    const initializing = adblocker.init([a]);
+    await adblocker.disable();
+
+    await vi.waitFor(() => expect(fromLists).toHaveBeenCalledTimes(1));
+    finishLoad(makeEngine());
+    await vi.waitFor(() => expect(fromLists).toHaveBeenCalledTimes(2));
+    finishLoad(makeEngine());
+    await initializing;
+
+    expect(adblocker.isBlocking).toBe(false);
+    expect(adblocker.getCosmetics({ session: a, url: 'https://a.com/' })).toBeNull();
+    expect(enableBlockingInSession).not.toHaveBeenCalled();
+  });
+
   test('apply toggles blocking depending on the flag', async () => {
     const adblocker = new AdBlocker();
     const a = makeSession('a');
