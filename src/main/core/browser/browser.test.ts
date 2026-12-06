@@ -5,6 +5,7 @@ import { type HandlerDetails } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { userDataPath } from '@/paths';
+import * as core from '@/core';
 
 describe('Browser', () => {
   let browser: Browser;
@@ -2387,5 +2388,122 @@ describe('Browser', () => {
       expect(first).toBe(result!.tabContainer);
       expect(second).toBe(result!.tab);
     });
+  });
+});
+
+describe('Browser.loadSession - favicons cleanup', () => {
+  const sessionFilePath = () => path.join(userDataPath(), 'session.json');
+  const faviconsFilePath = () => path.join(userDataPath(), 'favicons.json');
+  let browser: Browser;
+
+  const sessionTab = (id: number, url: string, closedAt: number | null) => ({
+    id,
+    partitionId: 'default',
+    title: 'T',
+    customTitle: null,
+    url,
+    favicon: null,
+    closedAt,
+    openTabsAsChild: false,
+  });
+
+  const writeSession = () => {
+    fs.mkdirSync(path.dirname(sessionFilePath()), { recursive: true });
+    fs.writeFileSync(
+      sessionFilePath(),
+      JSON.stringify({
+        windows: [
+          {
+            id: 1,
+            bounds: { x: 0, y: 0, width: 800, height: 600 },
+            selectedDesktopId: 1,
+            sidebarCollapsed: false,
+            areaMaximized: false,
+            desktops: [
+              {
+                id: 1,
+                shortName: null,
+                longName: null,
+                theme: 'blue',
+                tabContainers: [
+                  {
+                    id: 1,
+                    divider: false,
+                    children: [],
+                    tabs: [
+                      sessionTab(10, 'http://tab.com', null),
+                      sessionTab(11, 'http://closed.com', Date.now()),
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+  };
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+  });
+
+  afterEach(() => {
+    for (const file of [sessionFilePath(), faviconsFilePath()]) {
+      if (fs.existsSync(file)) {
+        fs.unlinkSync(file);
+      }
+    }
+    vi.restoreAllMocks();
+  });
+
+  test('cleans favicons keeping bookmarked and open tab urls and every indexed tab id', async () => {
+    writeSession();
+    vi.spyOn(browser.bookmarks, 'plainList', 'get').mockReturnValue([
+      { id: 'b1', name: 'Bookmark', url: 'http://bm.com', path: [], folderId: null },
+    ] as unknown as typeof browser.bookmarks.plainList);
+    const cleanup = vi.spyOn(browser.favicons, 'cleanExpiredFavicons').mockResolvedValue(undefined);
+
+    await browser.loadSession();
+    expect(cleanup).not.toHaveBeenCalled();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledWith({
+      keepUrls: ['http://bm.com', 'http://tab.com'],
+      keepTabIds: expect.arrayContaining([10, 11]),
+    });
+    expect(cleanup.mock.calls[0][0].keepTabIds).toHaveLength(2);
+  });
+
+  test('skips the cleanup without an uncaught error when collecting urls throws', async () => {
+    writeSession();
+    vi.spyOn(browser.bookmarks, 'plainList', 'get').mockImplementation(() => {
+      throw new Error('boom');
+    });
+    const cleanup = vi.spyOn(browser.favicons, 'cleanExpiredFavicons').mockResolvedValue(undefined);
+    const uncaught = vi.fn();
+    process.on('uncaughtException', uncaught);
+
+    try {
+      await browser.loadSession();
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('uncaughtException', uncaught);
+    }
+
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(uncaught).not.toHaveBeenCalled();
+  });
+
+  test('invalidates the bookmarks menu cache when a page favicon changes', async () => {
+    const first = await browser.getBookmarksSubMenu(null);
+    expect(await browser.getBookmarksSubMenu(null)).toBe(first);
+
+    vi.spyOn(core, 'fetchFaviconUsingNet').mockResolvedValue('data:image/png;base64,X');
+    await browser.favicons.parseFavicon(1, 'https://example.com/a.ico', 'https://example.com/');
+
+    expect(await browser.getBookmarksSubMenu(null)).not.toBe(first);
   });
 });

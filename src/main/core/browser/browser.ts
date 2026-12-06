@@ -68,7 +68,9 @@ export class Browser {
   public readonly mediaManager = new MediaManager(this);
   public readonly appUpdater = new AppUpdater(this);
   public readonly bookmarks = new Bookmarks(this);
-  public readonly favicons = new Favicons();
+  public readonly favicons = new Favicons({
+    onByUrlChange: () => this.invalidateBookmarksMenuCache(),
+  });
   public readonly tabTags = tabTags;
 
   constructor() {
@@ -83,6 +85,7 @@ export class Browser {
       const newWindow = this.createWindow(1);
       newWindow.createDefaultDesktops();
       await this.refreshMainMenu();
+      this.scheduleFaviconsCleanup();
       return;
     }
 
@@ -109,6 +112,24 @@ export class Browser {
     this.trimClosedTabs();
 
     await this.refreshMainMenu();
+    this.scheduleFaviconsCleanup();
+  }
+
+  private scheduleFaviconsCleanup() {
+    setImmediate(() => {
+      try {
+        const keepUrls = [
+          ...this.bookmarks.plainList.map((bookmark) => bookmark.url),
+          ...this.tabs.flatMap(({ tab }) => (!tab.isClosed && tab.url ? [tab.url] : [])),
+        ];
+        const keepTabIds = this.tabs.map(({ tab }) => tab.id);
+        this.favicons
+          .cleanExpiredFavicons({ keepUrls, keepTabIds })
+          .catch((err) => scopeLog.error('cleanExpiredFavicons failed:', err));
+      } catch (err) {
+        scopeLog.error('cleanExpiredFavicons failed:', err);
+      }
+    });
   }
 
   createWindow(id: TWindowId, props?: IWindowProps): Window {
