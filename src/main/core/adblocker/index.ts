@@ -1,4 +1,5 @@
 export { AdBlocker } from './adblocker';
+export { setupAdBlockerIPC } from './ipc';
 
 import { AdBlocker } from './adblocker';
 

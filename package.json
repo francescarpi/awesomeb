@@ -78,6 +78,7 @@
   },
   "dependencies": {
     "@electron-webauthn/macos": "1.4.0",
+    "@ghostery/adblocker-content": "^2.20.3",
     "@ghostery/adblocker-electron": "^2.20.3",
     "@thednp/color-picker": "2.0.4",
     "dayjs": "1.11.23",

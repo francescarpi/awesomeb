@@ -61,6 +61,9 @@ importers:
       '@electron-webauthn/macos':
         specifier: 1.4.0
         version: 1.4.0
+      '@ghostery/adblocker-content':
+        specifier: ^2.20.3
+        version: 2.20.3
       '@ghostery/adblocker-electron':
         specifier: ^2.20.3
         version: 2.20.3(electron@45.6.1)

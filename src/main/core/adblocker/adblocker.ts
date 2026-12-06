@@ -1,5 +1,6 @@
-import { ElectronBlocker, adsAndTrackingLists } from '@ghostery/adblocker-electron';
+import { ElectronBlocker, Request, adsAndTrackingLists } from '@ghostery/adblocker-electron';
 import type { Session } from 'electron';
+import type { IAdBlockerCosmetics, IAdBlockerDomFeatures } from '~/types';
 import { promises as fs } from 'fs';
 import path from 'path';
 import log from 'electron-log';
@@ -10,23 +11,32 @@ const scopeLog = log.scope('AdBlocker');
 const ENGINE_CACHE_FILE = 'adblocker-engine.bin';
 const COSMETIC_ENGINE_CACHE_FILE = 'adblocker-cosmetic-engine.bin';
 const ENGINE_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const PLAYBACK_BREAKING_SCRIPTLET_MARKERS = ['serverContract'];
 
-/**
- * The library registers the cosmetic filter IPC handlers globally
- * (`ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters')`), so a
- * second session trying to host them throws. Two engines are therefore kept:
- * a network-only one, enabled in every protected session, and a cosmetic-only
- * one, enabled in the default session alone.
- */
+function breaksPlayback(script: string): boolean {
+  return PLAYBACK_BREAKING_SCRIPTLET_MARKERS.some((marker) => script.includes(marker));
+}
+
+export interface ICosmeticsRequest {
+  session: Session;
+  url: string;
+  frameId?: number;
+  processId?: number;
+  features?: IAdBlockerDomFeatures;
+}
+
 export class AdBlocker {
   private _networkBlocker: ElectronBlocker | null = null;
   private _cosmeticBlocker: ElectronBlocker | null = null;
-  private _networkSessions: Session[] = [];
-  private _cosmeticSession: Session | null = null;
+  private _sessions: Session[] = [];
   private _loading: Promise<void> | null = null;
 
   get isBlocking(): boolean {
-    return this._networkBlocker !== null && this._networkSessions.length > 0;
+    return this._networkBlocker !== null && this._sessions.length > 0;
+  }
+
+  isBlockingIn(session: Session): boolean {
+    return this._sessions.includes(session);
   }
 
   private get engineCachePath(): string {
@@ -115,39 +125,66 @@ export class AdBlocker {
   }
 
   private enableInSessions(sessions: Session[]): void {
-    if (this._networkBlocker) {
-      for (const session of sessions) {
-        if (this._networkSessions.includes(session)) {
-          continue;
-        }
-        this._networkBlocker.enableBlockingInSession(session);
-        this._networkSessions.push(session);
-      }
+    if (!this._networkBlocker) {
+      return;
     }
 
-    const cosmeticTarget = sessions[0];
-
-    if (cosmeticTarget && this._cosmeticBlocker && this._cosmeticSession !== cosmeticTarget) {
-      if (this._cosmeticSession) {
-        this._cosmeticBlocker.disableBlockingInSession(this._cosmeticSession);
+    for (const session of sessions) {
+      if (this._sessions.includes(session)) {
+        continue;
       }
-      this._cosmeticBlocker.enableBlockingInSession(cosmeticTarget);
-      this._cosmeticSession = cosmeticTarget;
+      this._networkBlocker.enableBlockingInSession(session);
+      this._sessions.push(session);
     }
   }
 
   async disable(): Promise<void> {
     if (this._networkBlocker) {
-      for (const session of this._networkSessions) {
+      for (const session of this._sessions) {
         this._networkBlocker.disableBlockingInSession(session);
       }
     }
-    this._networkSessions = [];
+    this._sessions = [];
+  }
 
-    if (this._cosmeticBlocker && this._cosmeticSession) {
-      this._cosmeticBlocker.disableBlockingInSession(this._cosmeticSession);
+  getCosmetics({
+    session,
+    url,
+    frameId,
+    processId,
+    features,
+  }: ICosmeticsRequest): IAdBlockerCosmetics | null {
+    if (!this._cosmeticBlocker || !this.isBlockingIn(session)) {
+      return null;
     }
-    this._cosmeticSession = null;
+
+    const { hostname, domain } = Request.fromRawDetails({ url });
+    const isFirstRun = features === undefined;
+
+    const { active, styles, scripts } = this._cosmeticBlocker.getCosmeticsFilters({
+      url,
+      hostname,
+      domain,
+      classes: features?.classes,
+      hrefs: features?.hrefs,
+      ids: features?.ids,
+      getBaseRules: isFirstRun,
+      getInjectionRules: isFirstRun,
+      getExtendedRules: false,
+      getRulesFromHostname: isFirstRun,
+      getRulesFromDOM: !isFirstRun,
+      callerContext: { frameId, processId, lifecycle: isFirstRun ? 'start' : 'dom-update' },
+    });
+
+    if (active === false) {
+      return null;
+    }
+
+    return {
+      styles,
+      scripts: scripts.filter((script) => !breaksPlayback(script)),
+      mutationObserver: this._cosmeticBlocker.config.enableMutationObserver,
+    };
   }
 
   async apply(enabled: boolean, sessions: Session[]): Promise<void> {

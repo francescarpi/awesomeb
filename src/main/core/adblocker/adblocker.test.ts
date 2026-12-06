@@ -9,6 +9,7 @@ const {
   fsStat,
   fsReadFile,
   fsWriteFile,
+  getCosmeticsFilters,
 } = vi.hoisted(() => ({
   enableBlockingInSession: vi.fn(),
   disableBlockingInSession: vi.fn(),
@@ -18,6 +19,7 @@ const {
   fsStat: vi.fn(),
   fsReadFile: vi.fn(),
   fsWriteFile: vi.fn(),
+  getCosmeticsFilters: vi.fn(),
 }));
 
 vi.mock('@ghostery/adblocker-electron', () => ({
@@ -25,6 +27,12 @@ vi.mock('@ghostery/adblocker-electron', () => ({
     fromLists: (...args: unknown[]) => fromLists(...args),
     fromPrebuiltAdsAndTracking: (...args: unknown[]) => fromPrebuiltAdsAndTracking(...args),
     deserialize: (...args: unknown[]) => deserialize(...args),
+  },
+  Request: {
+    fromRawDetails: ({ url }: { url: string }) => {
+      const hostname = new URL(url).hostname;
+      return { hostname, domain: hostname.split('.').slice(-2).join('.') };
+    },
   },
   adsAndTrackingLists: ['https://example.test/easylist.txt'],
 }));
@@ -47,6 +55,8 @@ function makeEngine(): unknown {
   return {
     enableBlockingInSession: (...args: unknown[]) => enableBlockingInSession(...args),
     disableBlockingInSession: (...args: unknown[]) => disableBlockingInSession(...args),
+    getCosmeticsFilters: (...args: unknown[]) => getCosmeticsFilters(...args),
+    config: { enableMutationObserver: true },
   };
 }
 
@@ -62,6 +72,11 @@ describe('AdBlocker', () => {
     fsStat.mockRejectedValue(new Error('no cache'));
     fsReadFile.mockRejectedValue(new Error('no cache'));
     fsWriteFile.mockResolvedValue(undefined);
+    getCosmeticsFilters.mockReturnValue({
+      active: true,
+      styles: '.ad { display: none !important; }',
+      scripts: ['/* scriptlet */'],
+    });
   });
 
   test('enables network blocking in every given session', async () => {
@@ -112,7 +127,113 @@ describe('AdBlocker', () => {
     await adblocker.enable([a]);
 
     const callsForA = enableBlockingInSession.mock.calls.filter((call) => call[0] === a);
-    expect(callsForA.length).toBe(2); // once for network, once for cosmetics
+    expect(callsForA.length).toBe(1); // network only: cosmetics are served over IPC
+  });
+
+  test('never attaches the cosmetic engine to a session', async () => {
+    const adblocker = new AdBlocker();
+
+    await adblocker.init([makeSession('a'), makeSession('b')]);
+
+    expect(enableBlockingInSession).toHaveBeenCalledTimes(2);
+  });
+
+  test('serves start cosmetics for every protected session', async () => {
+    const adblocker = new AdBlocker();
+    const a = makeSession('a');
+    const b = makeSession('b');
+
+    await adblocker.init([a, b]);
+
+    for (const session of [a, b]) {
+      expect(adblocker.getCosmetics({ session, url: 'https://www.youtube.com/watch?v=x' })).toEqual(
+        {
+          styles: '.ad { display: none !important; }',
+          scripts: ['/* scriptlet */'],
+          mutationObserver: true,
+        },
+      );
+    }
+
+    expect(getCosmeticsFilters).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        hostname: 'www.youtube.com',
+        domain: 'youtube.com',
+        getBaseRules: true,
+        getInjectionRules: true,
+        getRulesFromHostname: true,
+        getRulesFromDOM: false,
+      }),
+    );
+  });
+
+  test('drops scriptlets known to break YouTube playback', async () => {
+    getCosmeticsFilters.mockReturnValue({
+      active: true,
+      styles: '',
+      scripts: [
+        '/* json-prune adPlacements */',
+        'replaceNodeText(`%5C(function%20serverContract%5C(%5C)`)',
+      ],
+    });
+
+    const adblocker = new AdBlocker();
+    const a = makeSession('a');
+
+    await adblocker.init([a]);
+
+    expect(
+      adblocker.getCosmetics({ session: a, url: 'https://www.youtube.com/' })?.scripts,
+    ).toEqual(['/* json-prune adPlacements */']);
+  });
+
+  test('serves DOM-based cosmetics for updates', async () => {
+    const adblocker = new AdBlocker();
+    const a = makeSession('a');
+
+    await adblocker.init([a]);
+
+    adblocker.getCosmetics({
+      session: a,
+      url: 'https://example.com/',
+      features: { classes: ['banner'], hrefs: [], ids: ['ad'] },
+    });
+
+    expect(getCosmeticsFilters).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        classes: ['banner'],
+        ids: ['ad'],
+        getBaseRules: false,
+        getInjectionRules: false,
+        getRulesFromHostname: false,
+        getRulesFromDOM: true,
+      }),
+    );
+  });
+
+  test('serves no cosmetics for unprotected sessions or when disabled', async () => {
+    const adblocker = new AdBlocker();
+    const a = makeSession('a');
+
+    await adblocker.init([a]);
+
+    expect(adblocker.getCosmetics({ session: makeSession('x'), url: 'https://a.com/' })).toBeNull();
+
+    await adblocker.disable();
+
+    expect(adblocker.getCosmetics({ session: a, url: 'https://a.com/' })).toBeNull();
+    expect(getCosmeticsFilters).not.toHaveBeenCalled();
+  });
+
+  test('serves no cosmetics when the engine reports the page as inactive', async () => {
+    getCosmeticsFilters.mockReturnValue({ active: false, styles: '', scripts: [] });
+
+    const adblocker = new AdBlocker();
+    const a = makeSession('a');
+
+    await adblocker.init([a]);
+
+    expect(adblocker.getCosmetics({ session: a, url: 'https://a.com/' })).toBeNull();
   });
 
   test('disable removes blocking from the active sessions', async () => {

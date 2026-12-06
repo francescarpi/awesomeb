@@ -30,6 +30,7 @@ import {
   setupMediaIPC,
   setupAppUpdaterIPC,
   setupAutomationIPC,
+  setupAdBlockerIPC,
 } from '@/core';
 import { setupUIIPC } from '@/ui';
 import { applyInstanceScope, resolveInstanceTag } from '@/instance';
@@ -63,6 +64,8 @@ if (!gotTheLock) {
     setupExtensionsIPC(browser);
 
     await initI18n();
+
+    setupAdBlockerIPC();
 
     partitions.init();
 
