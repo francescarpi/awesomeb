@@ -57,5 +57,6 @@ export function setupAdBlockerIPC(browser: Browser) {
 
       return cosmeticsFor(event, url, { classes, hrefs, ids });
     },
+    { logArgs: false },
   );
 }

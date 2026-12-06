@@ -29,14 +29,19 @@ export function createHandler<T extends object>(
   browser: Browser,
   checkers: Checker[],
   callback: (args: T) => Promise<unknown>,
+  { logArgs = true }: { logArgs?: boolean } = {},
 ) {
   const ipcMethod = method === 'handle' ? ipcMain.handle.bind(ipcMain) : ipcMain.on.bind(ipcMain);
 
   ipcMethod(channel, async (event: IpcMainInvokeEvent, rawArgs: Record<string, unknown>) => {
-    scopeLog.debug(
-      `[${channel}] received from "${event.sender?.getURL?.()}" with props: `,
-      JSON.stringify(rawArgs),
-    );
+    if (logArgs) {
+      scopeLog.debug(
+        `[${channel}] received from "${event.sender?.getURL?.()}" with props: `,
+        JSON.stringify(rawArgs),
+      );
+    } else {
+      scopeLog.debug(`[${channel}] received from "${event.sender?.getURL?.()}"`);
+    }
 
     const args = { ...rawArgs, event } as T;
 
