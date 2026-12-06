@@ -1,6 +1,6 @@
 {
   "name": "AwesomeB",
-  "version": "0.19.5-alpha",
+  "version": "0.19.6-alpha",
   "description": "",
   "main": "dist-electron/main/index.js",
   "repository": "https://github.com/francescarpi/awesomeb.git",
@@ -68,7 +68,7 @@
     "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
     "tailwindcss": "4.3.5",
-    "tldts": "7.6.5",
+    "tldts": "7.6.6",
     "tsc-alias": "1.9.12",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
@@ -151,7 +151,8 @@
       "tar@<8.0.2": ">=8.0.2",
       "tar@>=7.0.0 <7.5.24": ">=7.5.24",
       "cross-spawn@>=7.0.4 <7.1.0": ">=7.1.0",
-      "minimatch@>=11.0.6 <=11.0.9": ">=11.0.10"
+      "minimatch@>=11.0.6 <=11.0.9": ">=11.0.10",
+      "glob@<=14.0.5": ">=14.0.6"
     }
   }
 }
