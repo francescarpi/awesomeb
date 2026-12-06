@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Notification } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import log from 'electron-log';
 import type { UpdateInfo } from 'electron-updater';
 import { initI18n } from '~/i18n';
 import { AppUpdater } from './appupdater';
@@ -30,6 +31,18 @@ describe('AppUpdater', () => {
   afterEach(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
+  });
+
+  test('does not change the global file log level', () => {
+    log.transports.file.level = false;
+
+    const browser = {
+      eventsChannel: { emit: vi.fn() },
+      refreshMainMenu: vi.fn(),
+    } as never;
+    new AppUpdater(browser);
+
+    expect(log.transports.file.level).toBe(false);
   });
 
   test('does not start a second update check while one is pending', async () => {
