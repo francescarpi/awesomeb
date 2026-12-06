@@ -141,10 +141,11 @@ describe('createHandler logging', () => {
     expect(await invoke()).toContain('token=abc');
   });
 
-  test('omits the call arguments when logArgs is false', async () => {
+  test('omits the call arguments and the sender URL when logArgs is false', async () => {
     const logged = await invoke({ logArgs: false });
 
-    expect(logged).toContain('[test:channel] received from');
+    expect(logged).toContain('[test:channel] received');
     expect(logged).not.toContain('token=abc');
+    expect(logged).not.toContain('example.com');
   });
 });

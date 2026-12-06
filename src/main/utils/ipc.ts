@@ -40,7 +40,7 @@ export function createHandler<T extends object>(
         JSON.stringify(rawArgs),
       );
     } else {
-      scopeLog.debug(`[${channel}] received from "${event.sender?.getURL?.()}"`);
+      scopeLog.debug(`[${channel}] received`);
     }
 
     const args = { ...rawArgs, event } as T;
