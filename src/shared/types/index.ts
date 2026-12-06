@@ -21,3 +21,4 @@ export * from './debug';
 export * from './media';
 export * from './appupdater';
 export * from './collections';
+export * from './adblocker';

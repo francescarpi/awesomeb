@@ -1,7 +1,8 @@
-import { describe, expect, test, beforeEach } from 'vitest';
-import type { IpcMainInvokeEvent } from 'electron';
+import { describe, expect, test, beforeEach, vi } from 'vitest';
+import { ipcMain, type IpcMainInvokeEvent } from 'electron';
+import log from 'electron-log';
 import { Browser, WelcomeWindow } from '@/core';
-import { welcomeWindowChecker } from './ipc';
+import { createHandler, welcomeWindowChecker } from './ipc';
 
 function makeEvent(url: string, id: number): IpcMainInvokeEvent {
   return { sender: { getURL: () => url, id } } as unknown as IpcMainInvokeEvent;
@@ -112,5 +113,39 @@ describe('welcomeWindowChecker', () => {
       );
       expect(result).toBeNull();
     });
+  });
+});
+
+describe('createHandler logging', () => {
+  async function invoke(options?: { logArgs?: boolean }) {
+    const handle = vi.spyOn(ipcMain, 'handle');
+    const debug = vi.spyOn(log.scope('IPCEventManager'), 'debug');
+
+    createHandler('test:channel', 'handle', new Browser(), [], async () => null, options);
+
+    const listener = handle.mock.calls.at(-1)?.[1] as (
+      event: IpcMainInvokeEvent,
+      args: Record<string, unknown>,
+    ) => Promise<unknown>;
+    await listener(makeEvent('https://example.com/', 1), {
+      secret: 'https://example.com/?token=abc',
+    });
+
+    const logged = debug.mock.calls.map((call) => call.join(' ')).join('\n');
+    handle.mockRestore();
+    debug.mockRestore();
+    return logged;
+  }
+
+  test('logs the call arguments by default', async () => {
+    expect(await invoke()).toContain('token=abc');
+  });
+
+  test('omits the call arguments and the sender URL when logArgs is false', async () => {
+    const logged = await invoke({ logArgs: false });
+
+    expect(logged).toContain('[test:channel] received');
+    expect(logged).not.toContain('token=abc');
+    expect(logged).not.toContain('example.com');
   });
 });

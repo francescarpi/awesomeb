@@ -10,11 +10,13 @@ Do **not** stage, commit, or push changes unless the user explicitly asks you to
 
 ### No comments in code
 
-Do **not** add comments to the code you write. The codebase is self-explanatory through naming, structure, and types — comments restating what the code does are noise, and comments explaining *why* a change was made belong in the commit message, the PR description, or the issue, not in the source.
+Do **not** add comments to the code you write unless they are strictly necessary. The codebase is self-explanatory through naming, structure, and types — comments restating what the code does are noise, and comments explaining *why* a change was made belong in the commit message, the PR description, or the issue, not in the source.
+
+A comment is strictly necessary only when the code would be wrong or dangerous to change without it and no naming or structure can carry that information (e.g. a non-obvious constraint imposed by Electron or a third-party library that a future edit would silently break). Being useful, interesting, or explanatory is not enough. When in doubt, leave it out and put the explanation in the commit message or PR body.
 
 Concretely:
 
-- No `//` or `/* */` comments explaining logic, intent, or rationale in new or modified code.
+- No `//` or `/* */` comments explaining logic, intent, or rationale in new or modified code, unless strictly necessary as defined above.
 - Do not add JSDoc blocks to new functions unless the surrounding module already documents them consistently (e.g. the public API of `src/main/core/browser/browser.ts`).
 - Do not add comments inside tests to narrate the steps — the test name and the assertions should be self-explanatory.
 - If a change genuinely needs explanation, put it in the PR body or the commit message.
