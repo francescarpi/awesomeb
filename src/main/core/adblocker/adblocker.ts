@@ -1,6 +1,7 @@
 import { ElectronBlocker, Request, adsAndTrackingLists } from '@ghostery/adblocker-electron';
 import type { Session } from 'electron';
-import type { IAdBlockerCosmetics, IAdBlockerDomFeatures } from '~/types';
+import type { IAdBlockerCosmetics } from '~/types';
+import type { ICosmeticsRequest } from './types';
 import { promises as fs } from 'fs';
 import path from 'path';
 import log from 'electron-log';
@@ -15,14 +16,6 @@ const PLAYBACK_BREAKING_SCRIPTLET_MARKERS = ['serverContract'];
 
 function breaksPlayback(script: string): boolean {
   return PLAYBACK_BREAKING_SCRIPTLET_MARKERS.some((marker) => script.includes(marker));
-}
-
-export interface ICosmeticsRequest {
-  session: Session;
-  url: string;
-  frameId?: number;
-  processId?: number;
-  features?: IAdBlockerDomFeatures;
 }
 
 export class AdBlocker {
