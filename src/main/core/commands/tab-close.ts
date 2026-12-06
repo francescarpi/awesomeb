@@ -17,7 +17,7 @@ export const Command: ICommand<ICommandParams> = {
   name: () => t('commands:closeTab.name'),
   description: () => t('commands:closeTab.description'),
   visible: ({ tab }) => !!tab,
-  async handler({ browser, window, tab, params }) {
+  async handler({ browser, tab, params }) {
     const tabToClose = getTab(browser, tab, params?.tabId);
     if (!tabToClose) {
       scopeLog.warn('No tab available to close.');
@@ -31,7 +31,7 @@ export const Command: ICommand<ICommandParams> = {
       return;
     }
 
-    const desktop = tabData.desktop;
+    const { window, desktop } = tabData;
 
     let fallback = window.getLastAccessedTab({ desktop, ignore: [tabToClose.id] });
 

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test, vi, beforeEach } from 'vitest';
 import { clipboard, Notification } from 'electron';
-import { Browser, partitions } from '@/core';
+import { Browser, partitions, Window } from '@/core';
 import { initI18n } from '~/i18n';
 
 beforeAll(async () => {
@@ -434,6 +434,31 @@ describe('Commands', () => {
       expect(browser.getTab(privateChild!.tab.id)).toBeNull();
       expect(window.selectedTab?.tab.id).toBe(other!.tab.id);
       expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    test('tab-close: should select and refresh in the window that owns the tab', async () => {
+      const commandWindow = browser.activeWindow!;
+      const ownerWindow = browser.createWindow(2, { withDesktops: true });
+      const first = await browser.openURL('https://first.com', {
+        targetId: 'window-2',
+        selectTab: true,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      const second = await browser.openURL('https://second.com', {
+        targetId: 'window-2',
+        selectTab: true,
+      });
+
+      const selectedIn: Window[] = [];
+      const onSelect = (win: Window) => selectedIn.push(win);
+      browser.eventsChannel.on('window:selected-tab-did-change', onSelect);
+
+      await browser.performCommand(commandWindow, tabClose.TRIGGER, { tabId: second!.tab.id });
+
+      browser.eventsChannel.off('window:selected-tab-did-change', onSelect);
+
+      expect(ownerWindow.selectedTab?.tab.id).toBe(first!.tab.id);
+      expect(selectedIn).toEqual([ownerWindow]);
     });
 
     test('tab-close-children: should close child tabs and keep the parent selected', async () => {
