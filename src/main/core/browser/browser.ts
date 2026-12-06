@@ -83,6 +83,7 @@ export class Browser {
       const newWindow = this.createWindow(1);
       newWindow.createDefaultDesktops();
       await this.refreshMainMenu();
+      this.scheduleFaviconsCleanup();
       return;
     }
 
@@ -109,6 +110,19 @@ export class Browser {
     this.trimClosedTabs();
 
     await this.refreshMainMenu();
+    this.scheduleFaviconsCleanup();
+  }
+
+  private scheduleFaviconsCleanup() {
+    setImmediate(() => {
+      const keepUrls = [
+        ...this.bookmarks.plainList.map((bookmark) => bookmark.url),
+        ...this.tabs.flatMap(({ tab }) => (tab.url ? [tab.url] : [])),
+      ];
+      this.favicons
+        .cleanExpiredFavicons({ keepUrls })
+        .catch((err) => scopeLog.error('cleanExpiredFavicons failed:', err));
+    });
   }
 
   createWindow(id: TWindowId, props?: IWindowProps): Window {

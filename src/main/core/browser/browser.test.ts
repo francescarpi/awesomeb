@@ -2389,3 +2389,76 @@ describe('Browser', () => {
     });
   });
 });
+
+describe('Browser.loadSession - favicons cleanup', () => {
+  const sessionFilePath = () => path.join(userDataPath(), 'session.json');
+  let browser: Browser;
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+  });
+
+  afterEach(() => {
+    if (fs.existsSync(sessionFilePath())) {
+      fs.unlinkSync(sessionFilePath());
+    }
+    vi.restoreAllMocks();
+  });
+
+  test('cleans favicons keeping bookmarked and restored tab urls', async () => {
+    fs.mkdirSync(path.dirname(sessionFilePath()), { recursive: true });
+    fs.writeFileSync(
+      sessionFilePath(),
+      JSON.stringify({
+        windows: [
+          {
+            id: 1,
+            bounds: { x: 0, y: 0, width: 800, height: 600 },
+            selectedDesktopId: 1,
+            sidebarCollapsed: false,
+            areaMaximized: false,
+            desktops: [
+              {
+                id: 1,
+                shortName: null,
+                longName: null,
+                theme: 'blue',
+                tabContainers: [
+                  {
+                    id: 1,
+                    divider: false,
+                    children: [],
+                    tabs: [
+                      {
+                        id: 10,
+                        partitionId: 'default',
+                        title: 'T',
+                        customTitle: null,
+                        url: 'http://tab.com',
+                        favicon: null,
+                        closedAt: null,
+                        openTabsAsChild: false,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    vi.spyOn(browser.bookmarks, 'plainList', 'get').mockReturnValue([
+      { id: 'b1', name: 'Bookmark', url: 'http://bm.com', path: [], folderId: null },
+    ] as unknown as typeof browser.bookmarks.plainList);
+    const cleanup = vi.spyOn(browser.favicons, 'cleanExpiredFavicons').mockResolvedValue(undefined);
+
+    await browser.loadSession();
+    expect(cleanup).not.toHaveBeenCalled();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(cleanup).toHaveBeenCalledWith({ keepUrls: ['http://bm.com', 'http://tab.com'] });
+  });
+});

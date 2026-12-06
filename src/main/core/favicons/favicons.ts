@@ -73,7 +73,7 @@ export class Favicons extends Store<TFaviconsStore> {
     this.set(`byTab.${tabId}`, existingByTab);
 
     const normalizedTabUrl = this.makeUrlHash(tabUrl);
-    if (!this.get(`byUrl.${normalizedTabUrl}`)) {
+    if (this.get(`byUrl.${normalizedTabUrl}`) !== faviconUrlHash) {
       this.set(`byUrl.${normalizedTabUrl}`, faviconUrlHash);
     }
 
@@ -98,7 +98,63 @@ export class Favicons extends Store<TFaviconsStore> {
   }
 
   deleteFavicon(tabId: TTabId) {
-    this.delete(`byTab.${tabId}`);
+    const byTab = this.get(`byTab.${tabId}`);
+    if (!byTab) {
+      return;
+    }
+
+    const { [String(tabId)]: _removed, ...remainingByTab } = this.store.byTab;
+    const referenced = this.referencedHashes(remainingByTab, this.store.byUrl);
+    const favicons = { ...this.store.favicons };
+    for (const hash of new Set([byTab.latest, ...byTab.favicons])) {
+      if (!referenced.has(hash)) {
+        delete favicons[hash];
+      }
+    }
+
+    this.store = { ...this.store, favicons, byTab: remainingByTab };
+  }
+
+  async cleanExpiredFavicons({ keepUrls }: { keepUrls: string[] }): Promise<void> {
+    const { favicons, byTab, byUrl } = this.store;
+    const keptUrlHashes = new Set(keepUrls.map((url) => this.makeUrlHash(url)));
+    const protectedHashes = new Set(Object.values(byTab).map((entry) => entry.latest));
+    const expired = new Set(
+      Object.entries(favicons)
+        .filter(([hash, favicon]) => this.isExpired(favicon) && !protectedHashes.has(hash))
+        .map(([hash]) => hash),
+    );
+
+    const nextByTab: TFaviconsStore['byTab'] = {};
+    for (const [tabId, entry] of Object.entries(byTab)) {
+      const remaining = entry.favicons.filter((hash) => !expired.has(hash));
+      if (remaining.length > 0 || !expired.has(entry.latest)) {
+        nextByTab[tabId] = { latest: entry.latest, favicons: remaining };
+      }
+    }
+
+    const nextByUrl = Object.fromEntries(
+      Object.entries(byUrl).filter(
+        ([urlHash, hash]) => keptUrlHashes.has(urlHash) && hash in favicons && !expired.has(hash),
+      ),
+    );
+
+    const referenced = this.referencedHashes(nextByTab, nextByUrl);
+    const nextFavicons = Object.fromEntries(
+      Object.entries(favicons).filter(([hash]) => referenced.has(hash)),
+    );
+
+    const removedFavicons = Object.keys(favicons).length - Object.keys(nextFavicons).length;
+    const removedUrls = Object.keys(byUrl).length - Object.keys(nextByUrl).length;
+    const changedTabs = Object.entries(byTab).some(
+      ([tabId, entry]) => nextByTab[tabId]?.favicons.length !== entry.favicons.length,
+    );
+    if (removedFavicons === 0 && removedUrls === 0 && !changedTabs) {
+      return;
+    }
+
+    this.store = { favicons: nextFavicons, byTab: nextByTab, byUrl: nextByUrl };
+    scopeLog.info(`Cleaned ${removedFavicons} favicons and ${removedUrls} url references`);
   }
 
   getFaviconByUrl(url: string, opts?: { size?: number }): NativeImage {
@@ -131,6 +187,18 @@ export class Favicons extends Store<TFaviconsStore> {
     }
 
     return createHash('sha256').update(finalUrl).digest('hex');
+  }
+
+  private referencedHashes(
+    byTab: TFaviconsStore['byTab'],
+    byUrl: TFaviconsStore['byUrl'],
+  ): Set<string> {
+    const hashes = new Set<string>(Object.values(byUrl));
+    for (const entry of Object.values(byTab)) {
+      hashes.add(entry.latest);
+      entry.favicons.forEach((hash) => hashes.add(hash));
+    }
+    return hashes;
   }
 
   private makeHash(url: string): string {
