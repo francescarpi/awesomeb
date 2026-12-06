@@ -1406,6 +1406,36 @@ describe('Browser', () => {
       return opened;
     }
 
+    test('trims after closeTab returns, not inside it', async () => {
+      browser.createWindow(1, { withDesktops: true });
+      const opened = await openAndCount(31);
+
+      for (const result of opened) {
+        await browser.closeTab(result.tab.id);
+      }
+
+      expect(browser.closedTabs.length).toBe(31);
+
+      await browser.scheduleTrimClosedTabs();
+
+      expect(browser.closedTabs.length).toBe(30);
+      expect(browser.getTab(opened[0]!.tab.id)).toBeNull();
+    });
+
+    test('coalesces several closes into a single trim', async () => {
+      browser.createWindow(1, { withDesktops: true });
+      const opened = await openAndCount(35);
+      const trimSpy = vi.spyOn(browser, 'trimClosedTabs');
+
+      for (const result of opened) {
+        await browser.closeTab(result.tab.id);
+      }
+      await browser.scheduleTrimClosedTabs();
+
+      expect(trimSpy).toHaveBeenCalledTimes(1);
+      expect(browser.closedTabs.length).toBe(30);
+    });
+
     test('keeps every closed tab when under the cap', async () => {
       browser.createWindow(1, { withDesktops: true });
       const opened = await openAndCount(10);
@@ -1413,6 +1443,7 @@ describe('Browser', () => {
       for (const result of opened) {
         await browser.closeTab(result.tab.id);
       }
+      await browser.scheduleTrimClosedTabs();
 
       expect(browser.closedTabs.length).toBe(10);
     });
@@ -1427,6 +1458,7 @@ describe('Browser', () => {
       for (const result of opened) {
         await browser.closeTab(result.tab.id);
       }
+      await browser.scheduleTrimClosedTabs();
 
       // The list is bounded: the 5 oldest are permanently gone, the rest remain.
       expect(browser.closedTabs.length).toBe(30);
@@ -1448,6 +1480,7 @@ describe('Browser', () => {
       for (const result of opened) {
         await browser.closeTab(result.tab.id);
       }
+      await browser.scheduleTrimClosedTabs();
 
       // Several closings land in the same millisecond; the meaningful
       // invariant is that it returns a tab with the greatest closedAt.
