@@ -33,15 +33,20 @@ export const Command: ICommand<ICommandParams> = {
 
     const desktop = tabData.desktop;
 
-    const fallback = window.getLastAccessedTab({ desktop, ignore: [tabToClose.id] });
+    let fallback = window.getLastAccessedTab({ desktop, ignore: [tabToClose.id] });
 
-    const success = await browser.closeTab(tabToClose.id);
+    const success = await browser.closeTab(tabToClose.id, { emit: false });
     if (!success) {
       scopeLog.error(`Failed to close tab with id ${tabToClose.id}.`);
       return;
     }
 
+    if (fallback?.tab.isClosed) {
+      fallback = window.getLastAccessedTab({ desktop });
+    }
+
     if (!fallback) {
+      browser.eventsChannel.emit('window:tab-did-close', window);
       return;
     }
 

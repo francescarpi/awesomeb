@@ -313,7 +313,7 @@ describe('Commands', () => {
       // Pass empty object as params since command expects it
       await browser.performCommand(window, tabClose.TRIGGER, {});
 
-      expect(closeTabSpy).toHaveBeenCalledWith(tab.id);
+      expect(closeTabSpy).toHaveBeenCalledWith(tab.id, { emit: false });
     });
 
     test('tab-close: should close a specific tab by ID', async () => {
@@ -328,7 +328,7 @@ describe('Commands', () => {
         tabId: tab.id,
       });
 
-      expect(closeTabSpy).toHaveBeenCalledWith(tab.id);
+      expect(closeTabSpy).toHaveBeenCalledWith(tab.id, { emit: false });
     });
 
     test('tab-close: should handle non-existent tab gracefully', async () => {
@@ -361,6 +361,51 @@ describe('Commands', () => {
       });
 
       expect(window.selectedTab?.tab.id).toBe(first!.tab.id);
+    });
+
+    test('tab-close: should refresh once through the selection, without an intermediate tab-did-close', async () => {
+      const window = browser.activeWindow!;
+      const first = await browser.openURL('https://first.com');
+      const second = await browser.openURL('https://second.com');
+
+      await window.selectTab(first!.tab.id);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await window.selectTab(second!.tab.id);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const events: string[] = [];
+      const onClose = () => events.push('close');
+      const onSelect = () => events.push('select');
+      browser.eventsChannel.on('window:tab-did-close', onClose);
+      browser.eventsChannel.on('window:selected-tab-did-change', onSelect);
+
+      await browser.performCommand(window, tabClose.TRIGGER, {
+        tabId: second!.tab.id,
+      });
+
+      browser.eventsChannel.off('window:tab-did-close', onClose);
+      browser.eventsChannel.off('window:selected-tab-did-change', onSelect);
+
+      expect(events).toEqual(['select']);
+    });
+
+    test('tab-close: should emit tab-did-close when there is no tab left to select', async () => {
+      const window = browser.activeWindow!;
+      for (const conTab of window.tabs) {
+        if (!conTab.tab.isClosed) {
+          await browser.closeTab(conTab.tab.id, { emit: false });
+        }
+      }
+      const only = await browser.openURL('https://only.com', { selectTab: true });
+
+      const onClose = vi.fn();
+      browser.eventsChannel.on('window:tab-did-close', onClose);
+
+      await browser.performCommand(window, tabClose.TRIGGER, { tabId: only!.tab.id });
+
+      browser.eventsChannel.off('window:tab-did-close', onClose);
+
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     test('tab-close-children: should close child tabs and keep the parent selected', async () => {

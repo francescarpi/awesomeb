@@ -56,6 +56,7 @@ export class Browser {
   private readonly _tabContainerIndex: Map<TTabContainerId, IWinDesCon> = new Map();
   private _welcomeWindow: WelcomeWindow | null = null;
   private _menuRefreshScheduled = false;
+  private _closedTabsTrim: Promise<void> | null = null;
   private _bookmarksMenuCache: MenuItemConstructorOptions[] | null = null;
 
   public readonly eventsChannel = new EventEmitter();
@@ -721,7 +722,7 @@ export class Browser {
     // permanentlyCloseTab empties it (private/extension tabs).
     for (const tc of tabContainer.children) {
       for (const tab of tc.tabs) {
-        this.closeTab(tab.id);
+        this.closeTab(tab.id, { emit: false });
       }
     }
 
@@ -729,7 +730,7 @@ export class Browser {
       this.eventsChannel.emit('window:tab-did-close', window);
     }
 
-    this.trimClosedTabs();
+    this.scheduleTrimClosedTabs();
 
     return true;
   }
@@ -832,6 +833,27 @@ export class Browser {
     });
 
     return closedTabs[0];
+  }
+
+  scheduleTrimClosedTabs(): Promise<void> {
+    if (this._closedTabsTrim) {
+      return this._closedTabsTrim;
+    }
+
+    this._closedTabsTrim = new Promise<void>((resolve) => {
+      setImmediate(() => {
+        try {
+          this.trimClosedTabs();
+        } catch (err) {
+          scopeLog.error('trimClosedTabs failed:', err);
+        } finally {
+          this._closedTabsTrim = null;
+          resolve();
+        }
+      });
+    });
+
+    return this._closedTabsTrim;
   }
 
   /**

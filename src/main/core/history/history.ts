@@ -63,10 +63,6 @@ export class History {
     const tabs = this._store.get('tabs');
     if (tabs[tabId]) {
       delete tabs[tabId];
-
-      // Validate before persisting
-      SessionHistoryScheme.parse({ tabs });
-
       this._store.set('tabs', tabs);
     }
   }
