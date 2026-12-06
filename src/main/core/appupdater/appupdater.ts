@@ -14,7 +14,6 @@ export class AppUpdater {
   private updateAvailableDuringCheck = false;
 
   constructor(private readonly browser: Browser) {
-    log.transports.file.level = 'debug';
     autoUpdater.logger = scopeLog;
     autoUpdater.forceDevUpdateConfig = !app.isPackaged;
     autoUpdater.autoDownload = false;
