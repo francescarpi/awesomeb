@@ -408,6 +408,34 @@ describe('Commands', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    test('tab-close: should pick another tab when the fallback is a private child removed by the cascade', async () => {
+      const window = browser.activeWindow!;
+      const other = await browser.openURL('https://other.com');
+      const parent = await browser.openURL('https://parent.com');
+      const privateChild = await browser.openURL('https://private-child.com', {
+        parentTabContainer: parent!.tabContainer,
+        partitionId: partitions.private.id,
+      });
+
+      await window.selectTab(other!.tab.id);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await window.selectTab(privateChild!.tab.id);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await window.selectTab(parent!.tab.id);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const onSelect = vi.fn();
+      browser.eventsChannel.on('window:selected-tab-did-change', onSelect);
+
+      await browser.performCommand(window, tabClose.TRIGGER, { tabId: parent!.tab.id });
+
+      browser.eventsChannel.off('window:selected-tab-did-change', onSelect);
+
+      expect(browser.getTab(privateChild!.tab.id)).toBeNull();
+      expect(window.selectedTab?.tab.id).toBe(other!.tab.id);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
     test('tab-close-children: should close child tabs and keep the parent selected', async () => {
       const window = browser.activeWindow!;
       const parent = await browser.openURL('https://parent.com', { selectTab: true });

@@ -41,7 +41,7 @@ export const Command: ICommand<ICommandParams> = {
       return;
     }
 
-    if (fallback?.tab.isClosed) {
+    if (fallback && (fallback.tab.isClosed || !browser.getTab(fallback.tab.id))) {
       fallback = window.getLastAccessedTab({ desktop });
     }
 
