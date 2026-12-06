@@ -16,8 +16,15 @@ import log from 'electron-log';
 
 const scopeLog = log.scope('Favicons');
 
+export interface IFaviconsOptions {
+  onByUrlChange?: () => void;
+}
+
 export class Favicons extends Store<TFaviconsStore> {
-  constructor() {
+  private readonly requestCounters = new Map<TTabId, number>();
+  private readonly onByUrlChange?: () => void;
+
+  constructor(opts?: IFaviconsOptions) {
     const defaults: TFaviconsStore = { favicons: {}, byTab: {}, byUrl: {} };
 
     super({
@@ -30,6 +37,7 @@ export class Favicons extends Store<TFaviconsStore> {
     });
 
     this.store = validateStore(FaviconsStoreScheme, this.store, 'Favicons', defaults);
+    this.onByUrlChange = opts?.onByUrlChange;
   }
 
   async parseFavicon(
@@ -37,6 +45,10 @@ export class Favicons extends Store<TFaviconsStore> {
     faviconUrl: string,
     tabUrl: string,
   ): Promise<TFaviconData | null> {
+    const token = (this.requestCounters.get(tabId) ?? 0) + 1;
+    this.requestCounters.set(tabId, token);
+    const isStale = () => this.requestCounters.get(tabId) !== token;
+
     const faviconUrlHash = this.makeHash(faviconUrl);
     const favicon = this.get(`favicons.${faviconUrlHash}`);
 
@@ -52,7 +64,7 @@ export class Favicons extends Store<TFaviconsStore> {
         return null;
       }
 
-      if (!faviconImgData) {
+      if (!faviconImgData || isStale()) {
         return null;
       }
 
@@ -62,6 +74,10 @@ export class Favicons extends Store<TFaviconsStore> {
       };
 
       this.set(`favicons.${faviconUrlHash}`, faviconStore);
+    }
+
+    if (isStale()) {
+      return null;
     }
 
     const existingByTab = this.get(`byTab.${tabId}`) || { latest: faviconUrlHash, favicons: [] };
@@ -75,6 +91,7 @@ export class Favicons extends Store<TFaviconsStore> {
     const normalizedTabUrl = this.makeUrlHash(tabUrl);
     if (this.get(`byUrl.${normalizedTabUrl}`) !== faviconUrlHash) {
       this.set(`byUrl.${normalizedTabUrl}`, faviconUrlHash);
+      this.onByUrlChange?.();
     }
 
     return faviconImgData;
@@ -98,6 +115,7 @@ export class Favicons extends Store<TFaviconsStore> {
   }
 
   deleteFavicon(tabId: TTabId) {
+    this.requestCounters.delete(tabId);
     const byTab = this.get(`byTab.${tabId}`);
     if (!byTab) {
       return;
@@ -115,8 +133,19 @@ export class Favicons extends Store<TFaviconsStore> {
     this.store = { ...this.store, favicons, byTab: remainingByTab };
   }
 
-  async cleanExpiredFavicons({ keepUrls }: { keepUrls: string[] }): Promise<void> {
-    const { favicons, byTab, byUrl } = this.store;
+  async cleanExpiredFavicons({
+    keepUrls,
+    keepTabIds,
+  }: {
+    keepUrls: string[];
+    keepTabIds: TTabId[];
+  }): Promise<void> {
+    const { favicons, byUrl } = this.store;
+    const keptTabIds = new Set(keepTabIds.map(String));
+    const byTab = Object.fromEntries(
+      Object.entries(this.store.byTab).filter(([tabId]) => keptTabIds.has(tabId)),
+    );
+    const droppedTabs = Object.keys(this.store.byTab).length - Object.keys(byTab).length;
     const keptUrlHashes = new Set(keepUrls.map((url) => this.makeUrlHash(url)));
     const protectedHashes = new Set(Object.values(byTab).map((entry) => entry.latest));
     const expired = new Set(
@@ -149,12 +178,15 @@ export class Favicons extends Store<TFaviconsStore> {
     const changedTabs = Object.entries(byTab).some(
       ([tabId, entry]) => nextByTab[tabId]?.favicons.length !== entry.favicons.length,
     );
-    if (removedFavicons === 0 && removedUrls === 0 && !changedTabs) {
+    if (removedFavicons === 0 && removedUrls === 0 && droppedTabs === 0 && !changedTabs) {
       return;
     }
 
     this.store = { favicons: nextFavicons, byTab: nextByTab, byUrl: nextByUrl };
     scopeLog.info(`Cleaned ${removedFavicons} favicons and ${removedUrls} url references`);
+    if (removedUrls > 0) {
+      this.onByUrlChange?.();
+    }
   }
 
   getFaviconByUrl(url: string, opts?: { size?: number }): NativeImage {

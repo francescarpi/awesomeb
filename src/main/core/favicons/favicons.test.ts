@@ -332,6 +332,57 @@ describe('Favicons.parseFavicon', () => {
   });
 });
 
+describe('Favicons.parseFavicon concurrency and notifications', () => {
+  let favicons: Favicons;
+
+  beforeEach(() => {
+    cleanFaviconsFile();
+  });
+
+  afterEach(() => {
+    cleanFaviconsFile();
+    vi.restoreAllMocks();
+  });
+
+  test('discards a slower older fetch that finishes after a newer one', async () => {
+    favicons = new Favicons();
+    let resolveOld: (value: string) => void = () => {};
+    vi.spyOn(core, 'fetchFaviconUsingNet').mockImplementation((url: string) =>
+      url.endsWith('old.ico')
+        ? new Promise<string>((resolve) => (resolveOld = resolve))
+        : Promise.resolve('data:image/png;base64,NEW'),
+    );
+    const pageUrl = 'https://example.com/page';
+    const oldHash = createHash('sha256').update('https://example.com/old.ico').digest('hex');
+    const newHash = createHash('sha256').update('https://example.com/new.ico').digest('hex');
+
+    const oldRequest = favicons.parseFavicon(1, 'https://example.com/old.ico', pageUrl);
+    const newResult = await favicons.parseFavicon(1, 'https://example.com/new.ico', pageUrl);
+    resolveOld('data:image/png;base64,OLD');
+    const oldResult = await oldRequest;
+
+    expect(newResult).toBe('data:image/png;base64,NEW');
+    expect(oldResult).toBeNull();
+    expect(favicons.get('byTab.1')).toEqual({ latest: newHash, favicons: [newHash] });
+    expect(favicons.get(`byUrl.${favicons.makeUrlHash(pageUrl)}`)).toBe(newHash);
+    expect(favicons.get(`favicons.${oldHash}`)).toBeUndefined();
+  });
+
+  test('notifies a byUrl change only when the page favicon changes', async () => {
+    const onByUrlChange = vi.fn();
+    favicons = new Favicons({ onByUrlChange });
+    vi.spyOn(core, 'fetchFaviconUsingNet').mockResolvedValue('data:image/png;base64,X');
+    const pageUrl = 'https://example.com/page';
+
+    await favicons.parseFavicon(1, 'https://example.com/a.ico', pageUrl);
+    await favicons.parseFavicon(1, 'https://example.com/a.ico', pageUrl);
+    expect(onByUrlChange).toHaveBeenCalledTimes(1);
+
+    await favicons.parseFavicon(1, 'https://example.com/b.ico', pageUrl);
+    expect(onByUrlChange).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('Favicons.getLastTabFavicon', () => {
   let favicons: Favicons;
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -450,7 +501,7 @@ describe('Favicons.cleanExpiredFavicons', () => {
   test('removes an expired favicon that nothing references', async () => {
     favicons.set('favicons.expired', { created: expiredAt(), imgData: 'data:expired' });
 
-    await favicons.cleanExpiredFavicons({ keepUrls: [] });
+    await favicons.cleanExpiredFavicons({ keepUrls: [], keepTabIds: [1] });
 
     expect(favicons.store).toEqual({ favicons: {}, byTab: {}, byUrl: {} });
     expect(JSON.parse(fs.readFileSync(faviconsFilePath(), 'utf8'))).toEqual({
@@ -465,7 +516,7 @@ describe('Favicons.cleanExpiredFavicons', () => {
     favicons.set('favicons.latest', { created, imgData: 'data:latest' });
     favicons.set('byTab.1', { latest: 'latest', favicons: ['latest'] });
 
-    await favicons.cleanExpiredFavicons({ keepUrls: [] });
+    await favicons.cleanExpiredFavicons({ keepUrls: [], keepTabIds: [1] });
 
     expect(favicons.store).toEqual({
       favicons: { latest: { created, imgData: 'data:latest' } },
@@ -486,6 +537,7 @@ describe('Favicons.cleanExpiredFavicons', () => {
 
     await favicons.cleanExpiredFavicons({
       keepUrls: ['https://old.example.com', 'https://new.example.com'],
+      keepTabIds: [1],
     });
 
     expect(favicons.store).toEqual({
@@ -499,7 +551,7 @@ describe('Favicons.cleanExpiredFavicons', () => {
     const urlHash = favicons.makeUrlHash('https://gone.example.com');
     favicons.set(`byUrl.${urlHash}`, 'missing');
 
-    await favicons.cleanExpiredFavicons({ keepUrls: ['https://gone.example.com'] });
+    await favicons.cleanExpiredFavicons({ keepUrls: ['https://gone.example.com'], keepTabIds: [] });
 
     expect(favicons.store).toEqual({ favicons: {}, byTab: {}, byUrl: {} });
   });
@@ -517,7 +569,10 @@ describe('Favicons.cleanExpiredFavicons', () => {
     favicons.set(`byUrl.${droppedUrl}`, 'orphan');
     favicons.set(`byUrl.${droppedTabUrl}`, 'tab');
 
-    await favicons.cleanExpiredFavicons({ keepUrls: ['https://bookmarked.example.com/'] });
+    await favicons.cleanExpiredFavicons({
+      keepUrls: ['https://bookmarked.example.com/'],
+      keepTabIds: [1],
+    });
 
     expect(favicons.store).toEqual({
       favicons: {
@@ -529,6 +584,37 @@ describe('Favicons.cleanExpiredFavicons', () => {
     });
   });
 
+  test('drops byTab records of tabs that no longer exist', async () => {
+    const created = Date.now();
+    favicons.set('favicons.live', { created, imgData: 'data:live' });
+    favicons.set('favicons.gone', { created: expiredAt(), imgData: 'data:gone' });
+    favicons.set('byTab.1', { latest: 'live', favicons: ['live'] });
+    favicons.set('byTab.2', { latest: 'gone', favicons: ['gone'] });
+
+    await favicons.cleanExpiredFavicons({ keepUrls: [], keepTabIds: [1] });
+
+    expect(favicons.store).toEqual({
+      favicons: { live: { created, imgData: 'data:live' } },
+      byTab: { '1': { latest: 'live', favicons: ['live'] } },
+      byUrl: {},
+    });
+  });
+
+  test('notifies a byUrl change only when url references are removed', async () => {
+    const onByUrlChange = vi.fn();
+    favicons = new Favicons({ onByUrlChange });
+    const created = Date.now();
+    const urlHash = favicons.makeUrlHash('https://example.com');
+    favicons.set('favicons.a', { created, imgData: 'data:a' });
+    favicons.set(`byUrl.${urlHash}`, 'a');
+
+    await favicons.cleanExpiredFavicons({ keepUrls: ['https://example.com'], keepTabIds: [] });
+    expect(onByUrlChange).not.toHaveBeenCalled();
+
+    await favicons.cleanExpiredFavicons({ keepUrls: [], keepTabIds: [] });
+    expect(onByUrlChange).toHaveBeenCalledTimes(1);
+  });
+
   test('leaves a store without expired favicons unchanged', async () => {
     const created = Date.now();
     const urlHash = favicons.makeUrlHash('https://example.com');
@@ -537,7 +623,7 @@ describe('Favicons.cleanExpiredFavicons', () => {
     favicons.set(`byUrl.${urlHash}`, 'a');
     const before = structuredClone(favicons.store);
 
-    await favicons.cleanExpiredFavicons({ keepUrls: ['https://example.com'] });
+    await favicons.cleanExpiredFavicons({ keepUrls: ['https://example.com'], keepTabIds: [1] });
 
     expect(favicons.store).toEqual(before);
   });

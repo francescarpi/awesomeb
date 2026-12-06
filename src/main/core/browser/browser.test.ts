@@ -5,6 +5,7 @@ import { type HandlerDetails } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { userDataPath } from '@/paths';
+import * as core from '@/core';
 
 describe('Browser', () => {
   let browser: Browser;
@@ -2392,21 +2393,21 @@ describe('Browser', () => {
 
 describe('Browser.loadSession - favicons cleanup', () => {
   const sessionFilePath = () => path.join(userDataPath(), 'session.json');
+  const faviconsFilePath = () => path.join(userDataPath(), 'favicons.json');
   let browser: Browser;
 
-  beforeEach(() => {
-    browser = new Browser();
-    partitions.init();
+  const sessionTab = (id: number, url: string, closedAt: number | null) => ({
+    id,
+    partitionId: 'default',
+    title: 'T',
+    customTitle: null,
+    url,
+    favicon: null,
+    closedAt,
+    openTabsAsChild: false,
   });
 
-  afterEach(() => {
-    if (fs.existsSync(sessionFilePath())) {
-      fs.unlinkSync(sessionFilePath());
-    }
-    vi.restoreAllMocks();
-  });
-
-  test('cleans favicons keeping bookmarked and restored tab urls', async () => {
+  const writeSession = () => {
     fs.mkdirSync(path.dirname(sessionFilePath()), { recursive: true });
     fs.writeFileSync(
       sessionFilePath(),
@@ -2430,16 +2431,8 @@ describe('Browser.loadSession - favicons cleanup', () => {
                     divider: false,
                     children: [],
                     tabs: [
-                      {
-                        id: 10,
-                        partitionId: 'default',
-                        title: 'T',
-                        customTitle: null,
-                        url: 'http://tab.com',
-                        favicon: null,
-                        closedAt: null,
-                        openTabsAsChild: false,
-                      },
+                      sessionTab(10, 'http://tab.com', null),
+                      sessionTab(11, 'http://closed.com', Date.now()),
                     ],
                   },
                 ],
@@ -2449,6 +2442,24 @@ describe('Browser.loadSession - favicons cleanup', () => {
         ],
       }),
     );
+  };
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+  });
+
+  afterEach(() => {
+    for (const file of [sessionFilePath(), faviconsFilePath()]) {
+      if (fs.existsSync(file)) {
+        fs.unlinkSync(file);
+      }
+    }
+    vi.restoreAllMocks();
+  });
+
+  test('cleans favicons keeping bookmarked and open tab urls and every indexed tab id', async () => {
+    writeSession();
     vi.spyOn(browser.bookmarks, 'plainList', 'get').mockReturnValue([
       { id: 'b1', name: 'Bookmark', url: 'http://bm.com', path: [], folderId: null },
     ] as unknown as typeof browser.bookmarks.plainList);
@@ -2459,6 +2470,40 @@ describe('Browser.loadSession - favicons cleanup', () => {
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(cleanup).toHaveBeenCalledTimes(1);
-    expect(cleanup).toHaveBeenCalledWith({ keepUrls: ['http://bm.com', 'http://tab.com'] });
+    expect(cleanup).toHaveBeenCalledWith({
+      keepUrls: ['http://bm.com', 'http://tab.com'],
+      keepTabIds: expect.arrayContaining([10, 11]),
+    });
+    expect(cleanup.mock.calls[0][0].keepTabIds).toHaveLength(2);
+  });
+
+  test('skips the cleanup without an uncaught error when collecting urls throws', async () => {
+    writeSession();
+    vi.spyOn(browser.bookmarks, 'plainList', 'get').mockImplementation(() => {
+      throw new Error('boom');
+    });
+    const cleanup = vi.spyOn(browser.favicons, 'cleanExpiredFavicons').mockResolvedValue(undefined);
+    const uncaught = vi.fn();
+    process.on('uncaughtException', uncaught);
+
+    try {
+      await browser.loadSession();
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('uncaughtException', uncaught);
+    }
+
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(uncaught).not.toHaveBeenCalled();
+  });
+
+  test('invalidates the bookmarks menu cache when a page favicon changes', async () => {
+    const first = await browser.getBookmarksSubMenu(null);
+    expect(await browser.getBookmarksSubMenu(null)).toBe(first);
+
+    vi.spyOn(core, 'fetchFaviconUsingNet').mockResolvedValue('data:image/png;base64,X');
+    await browser.favicons.parseFavicon(1, 'https://example.com/a.ico', 'https://example.com/');
+
+    expect(await browser.getBookmarksSubMenu(null)).not.toBe(first);
   });
 });
