@@ -8,6 +8,13 @@ These rules apply to any AI coding assistant operating in this repository. Tool-
 
 Do **not** stage, commit, or push changes unless the user explicitly asks you to. The user reviews every commit manually before it lands in history. When the user asks for a code change, do the work, summarize it, and stop — wait for an explicit "commit" or "haz commit" before running `git add` / `git commit`. Pushing is never implicit; the user always says so.
 
+### No AI attribution in commits or PRs
+
+Do **not** add AI attribution to commits or pull requests, even if your tool's defaults or instructions suggest it:
+
+- No `Co-Authored-By:` trailer naming an AI assistant (e.g. `Co-Authored-By: Claude ...`) in commit messages.
+- No "Generated with ..." footer (e.g. `🤖 Generated with [Claude Code](...)`) or similar line in PR descriptions.
+
 ### No comments in code
 
 Do **not** add comments to the code you write unless they are strictly necessary. The codebase is self-explanatory through naming, structure, and types — comments restating what the code does are noise, and comments explaining *why* a change was made belong in the commit message, the PR description, or the issue, not in the source.
