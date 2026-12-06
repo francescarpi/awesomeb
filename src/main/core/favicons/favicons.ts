@@ -21,7 +21,8 @@ export interface IFaviconsOptions {
 }
 
 export class Favicons extends Store<TFaviconsStore> {
-  private readonly requestCounters = new Map<TTabId, number>();
+  private readonly requestTokens = new Map<TTabId, number>();
+  private requestSequence = 0;
   private readonly onByUrlChange?: () => void;
 
   constructor(opts?: IFaviconsOptions) {
@@ -44,10 +45,12 @@ export class Favicons extends Store<TFaviconsStore> {
     tabId: TTabId,
     faviconUrl: string,
     tabUrl: string,
+    opts?: { persist?: boolean },
   ): Promise<TFaviconData | null> {
-    const token = (this.requestCounters.get(tabId) ?? 0) + 1;
-    this.requestCounters.set(tabId, token);
-    const isStale = () => this.requestCounters.get(tabId) !== token;
+    const persist = opts?.persist ?? true;
+    const token = ++this.requestSequence;
+    this.requestTokens.set(tabId, token);
+    const isStale = () => this.requestTokens.get(tabId) !== token;
 
     const faviconUrlHash = this.makeHash(faviconUrl);
     const favicon = this.get(`favicons.${faviconUrlHash}`);
@@ -68,16 +71,22 @@ export class Favicons extends Store<TFaviconsStore> {
         return null;
       }
 
-      const faviconStore: IFavicon = {
-        created: Date.now(),
-        imgData: faviconImgData,
-      };
+      if (persist) {
+        const faviconStore: IFavicon = {
+          created: Date.now(),
+          imgData: faviconImgData,
+        };
 
-      this.set(`favicons.${faviconUrlHash}`, faviconStore);
+        this.set(`favicons.${faviconUrlHash}`, faviconStore);
+      }
     }
 
     if (isStale()) {
       return null;
+    }
+
+    if (!persist) {
+      return faviconImgData;
     }
 
     const existingByTab = this.get(`byTab.${tabId}`) || { latest: faviconUrlHash, favicons: [] };
@@ -115,7 +124,7 @@ export class Favicons extends Store<TFaviconsStore> {
   }
 
   deleteFavicon(tabId: TTabId) {
-    this.requestCounters.delete(tabId);
+    this.requestTokens.delete(tabId);
     const byTab = this.get(`byTab.${tabId}`);
     if (!byTab) {
       return;
@@ -146,8 +155,11 @@ export class Favicons extends Store<TFaviconsStore> {
       Object.entries(this.store.byTab).filter(([tabId]) => keptTabIds.has(tabId)),
     );
     const droppedTabs = Object.keys(this.store.byTab).length - Object.keys(byTab).length;
+    const resolvableByTab = Object.fromEntries(
+      Object.entries(byTab).filter(([, entry]) => entry.latest in favicons),
+    );
     const keptUrlHashes = new Set(keepUrls.map((url) => this.makeUrlHash(url)));
-    const protectedHashes = new Set(Object.values(byTab).map((entry) => entry.latest));
+    const protectedHashes = new Set(Object.values(resolvableByTab).map((entry) => entry.latest));
     const expired = new Set(
       Object.entries(favicons)
         .filter(([hash, favicon]) => this.isExpired(favicon) && !protectedHashes.has(hash))
@@ -155,11 +167,9 @@ export class Favicons extends Store<TFaviconsStore> {
     );
 
     const nextByTab: TFaviconsStore['byTab'] = {};
-    for (const [tabId, entry] of Object.entries(byTab)) {
-      const remaining = entry.favicons.filter((hash) => !expired.has(hash));
-      if (remaining.length > 0 || !expired.has(entry.latest)) {
-        nextByTab[tabId] = { latest: entry.latest, favicons: remaining };
-      }
+    for (const [tabId, entry] of Object.entries(resolvableByTab)) {
+      const remaining = entry.favicons.filter((hash) => hash in favicons && !expired.has(hash));
+      nextByTab[tabId] = { latest: entry.latest, favicons: remaining };
     }
 
     const nextByUrl = Object.fromEntries(

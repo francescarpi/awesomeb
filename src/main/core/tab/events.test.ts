@@ -1,6 +1,7 @@
-import { expect, test, describe, beforeEach } from 'vitest';
+import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
 import { Browser, partitions } from '@/core';
-import { findOpenTabsAsChildContainer } from './events';
+import { findOpenTabsAsChildContainer, registerTabEvents } from './events';
+import type { Tab } from './tab';
 
 describe('findOpenTabsAsChildContainer', () => {
   let browser: Browser;
@@ -60,5 +61,63 @@ describe('findOpenTabsAsChildContainer', () => {
     });
 
     expect(findOpenTabsAsChildContainer(leaf)).toBe(root!.tabContainer);
+  });
+});
+
+describe('page-favicon-updated handler', () => {
+  let browser: Browser;
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function emitFaviconUpdated(isPrivate: boolean) {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    const tab = {
+      id: 7,
+      url: 'https://example.com/page',
+      eventsRegistered: false,
+      partition: { private: isPrivate },
+      webContents: {
+        on: (event: string, handler: (...args: unknown[]) => unknown) => {
+          handlers.set(event, handler);
+        },
+        setWindowOpenHandler: () => {},
+      },
+      setFavicon: vi.fn(() => false),
+    } as unknown as Tab;
+    const parseSpy = vi.spyOn(browser.favicons, 'parseFavicon').mockResolvedValue(null);
+
+    registerTabEvents(browser, tab);
+    await handlers.get('page-favicon-updated')!({}, ['https://example.com/favicon.ico']);
+
+    return parseSpy;
+  }
+
+  test('does not persist favicons of a private-partition tab', async () => {
+    const parseSpy = await emitFaviconUpdated(true);
+
+    expect(parseSpy).toHaveBeenCalledWith(
+      7,
+      'https://example.com/favicon.ico',
+      'https://example.com/page',
+      { persist: false },
+    );
+  });
+
+  test('persists favicons of a normal tab', async () => {
+    const parseSpy = await emitFaviconUpdated(false);
+
+    expect(parseSpy).toHaveBeenCalledWith(
+      7,
+      'https://example.com/favicon.ico',
+      'https://example.com/page',
+      { persist: true },
+    );
   });
 });

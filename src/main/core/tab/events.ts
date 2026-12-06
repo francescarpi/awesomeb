@@ -119,6 +119,7 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
         tab.id,
         favicons[0],
         tab.url as string,
+        { persist: !tab.partition.private },
       );
 
       if (!faviconData) {
