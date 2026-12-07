@@ -38,6 +38,7 @@ const TAIL_PHASES = [
 
 let dropElement: HTMLElement | null = null;
 let dropAnimations: Animation[] = [];
+let dropTargetBackground: HTMLElement | null = null;
 let selectedDesktopId: number | undefined;
 
 function dropTransform(x: number, y: number, angle: number, sx: number, sy: number) {
@@ -102,12 +103,26 @@ function currentHeadOrigin(drop: HTMLElement, headElement: HTMLElement): IPoint 
   return originInside(drop, headElement);
 }
 
+function stopDesktopDrop() {
+  const animations = dropAnimations;
+  const background = dropTargetBackground;
+  dropAnimations = [];
+  dropTargetBackground = null;
+  if (dropElement) dropElement.style.opacity = '0';
+  animations.forEach((animation) => animation.cancel());
+  restoreBackground(background);
+}
+
 export function animateDesktopDrop(nextDesktopId: number | undefined) {
   const previousDesktopId = selectedDesktopId;
   selectedDesktopId = nextDesktopId;
   if (previousDesktopId === undefined || nextDesktopId === undefined) return;
   if (previousDesktopId === nextDesktopId) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.getElementById('sidebar-container')?.classList.contains('collapsed')) {
+    stopDesktopDrop();
+    return;
+  }
 
   dropElement ??= document.getElementById('sidebar-desktops-drop');
   const drop = dropElement;
@@ -135,6 +150,7 @@ export function animateDesktopDrop(nextDesktopId: number | undefined) {
     toBackground.style.transition = 'none';
     toBackground.style.opacity = '0';
   }
+  dropTargetBackground = toBackground;
 
   for (const element of [headElement, tailElement]) {
     element.style.width = `${toBadge.offsetWidth}px`;
@@ -150,10 +166,9 @@ export function animateDesktopDrop(nextDesktopId: number | undefined) {
 
   headAnimation.onfinish = () => {
     if (dropAnimations !== animations) return;
-    dropAnimations = [];
-    drop.style.opacity = '0';
-    animations.forEach((animation) => animation.cancel());
-    restoreBackground(toBackground);
+    stopDesktopDrop();
   };
-  headAnimation.oncancel = () => restoreBackground(toBackground);
+  headAnimation.oncancel = () => {
+    if (toBackground !== dropTargetBackground) restoreBackground(toBackground);
+  };
 }

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { buildDropAnimation } from './desktop-drop';
 
 function parse(keyframe: Keyframe) {
@@ -61,5 +61,88 @@ describe('buildDropAnimation', () => {
   test('aligns the deformation with the movement direction', () => {
     const vertical = buildDropAnimation({ x: 0, y: 0 }, { x: 0, y: 50 }, size).head.map(parse);
     expect(vertical[1].angle).toBeCloseTo(Math.PI / 2);
+  });
+});
+
+describe('animateDesktopDrop', () => {
+  let animate: ReturnType<typeof vi.fn>;
+  let pendingCancels: (() => void)[];
+
+  function mountSidebar(collapsed = false) {
+    document.body.innerHTML = `
+      <div id="sidebar-container" class="${collapsed ? 'collapsed' : ''}">
+        <div id="sidebar-desktops-drop">
+          <div data-drop="tail"></div>
+          <div data-drop="head"></div>
+        </div>
+        ${[1, 2, 3]
+          .map(
+            (id) =>
+              `<div data-desktop-id="${id}"><div class="desktop"><div class="desktop-bg"></div></div></div>`,
+          )
+          .join('')}
+      </div>`;
+    document.querySelectorAll<HTMLElement>('.desktop').forEach((badge, index) => {
+      badge.getBoundingClientRect = () =>
+        ({ left: index * 44, top: 0, width: 36, height: 36 }) as DOMRect;
+    });
+  }
+
+  function backgroundOf(id: number) {
+    return document.querySelector<HTMLElement>(`[data-desktop-id="${id}"] .desktop-bg`)!;
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    pendingCancels = [];
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => cb(0));
+    animate = vi.fn(function () {
+      const animation = {
+        playState: 'running',
+        onfinish: null as null | (() => void),
+        oncancel: null as null | (() => void),
+        cancel() {
+          animation.playState = 'idle';
+          pendingCancels.push(() => animation.oncancel?.());
+        },
+      };
+      return animation;
+    });
+    HTMLElement.prototype.animate = animate as unknown as HTMLElement['animate'];
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('does not animate while the sidebar is collapsed', async () => {
+    mountSidebar(true);
+    const { animateDesktopDrop } = await import('./desktop-drop');
+    animateDesktopDrop(1);
+    animateDesktopDrop(2);
+    expect(animate).not.toHaveBeenCalled();
+    expect(backgroundOf(2).style.opacity).toBe('');
+  });
+
+  test('animates when the sidebar is expanded', async () => {
+    mountSidebar();
+    const { animateDesktopDrop } = await import('./desktop-drop');
+    animateDesktopDrop(1);
+    animateDesktopDrop(2);
+    expect(animate).toHaveBeenCalledTimes(2);
+    expect(backgroundOf(2).style.opacity).toBe('0');
+  });
+
+  test('a late cancel of an interrupted drop does not reveal the current target', async () => {
+    mountSidebar();
+    const { animateDesktopDrop } = await import('./desktop-drop');
+    animateDesktopDrop(1);
+    animateDesktopDrop(2);
+    animateDesktopDrop(3);
+    animateDesktopDrop(2);
+    pendingCancels.forEach((dispatch) => dispatch());
+    expect(backgroundOf(2).style.opacity).toBe('0');
+    expect(backgroundOf(3).style.opacity).toBe('');
   });
 });
