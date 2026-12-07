@@ -19,6 +19,7 @@ import IdleIcon from '#/icons/downloads.svg?raw';
 import AnimatedIcon from '#/icons/downloads-animated.svg?raw';
 import { DRAG_IMAGE_SIZE, DRAG_TARGET_BG } from './constants';
 import { createDesktopDragImage, disposeDesktopDragImage, clearDragTargetBg } from './helpers';
+import { animateDesktopDrop } from './desktop-drop';
 
 export function renderWindowButtons(winId: TWindowId, renderer: Renderer) {
   renderer.update([
@@ -168,6 +169,7 @@ export function renderDesktops(renderer: Renderer, desktops: IDesktop[]) {
           },
           h('div', {
             class: c(
+              'desktop-bg',
               'pointer-events-none',
               'absolute',
               'inset-0',
@@ -233,6 +235,7 @@ export function renderDesktops(renderer: Renderer, desktops: IDesktop[]) {
       );
     }),
   );
+  animateDesktopDrop(desktops.find((desktop) => desktop.selected)?.id);
 }
 
 export function renderDownloadsButton(winId: TWindowId, renderer: Renderer, data?: IDownloads) {
