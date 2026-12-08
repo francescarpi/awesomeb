@@ -32,6 +32,7 @@ const validExtension = {
   manifestPath: '/path/to/manifest.json',
   icon: 'icon.png',
   enabled: true,
+  source: 'unpacked',
 };
 
 const validStore = {
@@ -57,8 +58,14 @@ describe('ExtensionManifestScheme', () => {
   });
 
   test('missing manifest field throws', () => {
-    const invalid = { ...validExtensionManifest, description: undefined };
+    const invalid = { ...validExtensionManifest, name: undefined };
     expect(() => ExtensionManifestScheme.parse(invalid)).toThrow(ZodError);
+  });
+
+  test('missing description parses', () => {
+    const withoutDescription: Record<string, unknown> = { ...validExtensionManifest };
+    delete withoutDescription.description;
+    expect(ExtensionManifestScheme.parse(withoutDescription)).toEqual(withoutDescription);
   });
 
   test('invalid manifest_version throws', () => {
@@ -76,6 +83,22 @@ describe('ExtensionManifestScheme', () => {
 describe('ExtensionScheme', () => {
   test('valid extension parses', () => {
     expect(ExtensionScheme.parse(validExtension)).toEqual(validExtension);
+  });
+
+  test('missing source defaults to unpacked', () => {
+    const legacy: Record<string, unknown> = { ...validExtension };
+    delete legacy.source;
+    expect(ExtensionScheme.parse(legacy)).toEqual(validExtension);
+  });
+
+  test('webstore source parses', () => {
+    const ext = { ...validExtension, source: 'webstore' };
+    expect(ExtensionScheme.parse(ext)).toEqual(ext);
+  });
+
+  test('unknown source throws', () => {
+    const invalid = { ...validExtension, source: 'sideloaded' };
+    expect(() => ExtensionScheme.parse(invalid)).toThrow(ZodError);
   });
 
   test('icon as null parses', () => {

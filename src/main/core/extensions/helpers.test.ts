@@ -2,7 +2,59 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { loadIcon } from './helpers';
+import { loadExtensionToSession, loadIcon } from './helpers';
+
+describe('loadExtensionToSession', () => {
+  function fakeSession() {
+    const loaded = new Set<string>();
+    return {
+      getStoragePath: () => '/tmp/fake-session',
+      extensions: {
+        getExtension: vi.fn((id: string) => (loaded.has(id) ? { id } : null)),
+        loadExtension: vi.fn(async (extPath: string) => {
+          const id = path.basename(extPath);
+          loaded.add(id);
+          return { id };
+        }),
+        on: vi.fn(),
+      },
+    };
+  }
+
+  function extension(id: string) {
+    return {
+      id,
+      manifest: { manifest_version: 3, name: id, version: '1.0.0' },
+      manifestPath: `/extensions/${id}`,
+      icon: null,
+      enabled: true,
+      source: 'unpacked' as const,
+    };
+  }
+
+  test('registers session listeners once across loads', async () => {
+    const ses = fakeSession();
+
+    await loadExtensionToSession(ses as never, extension('first'));
+    await loadExtensionToSession(ses as never, extension('second'));
+
+    expect(ses.extensions.loadExtension).toHaveBeenCalledTimes(2);
+    expect(ses.extensions.on.mock.calls.map(([event]) => event).sort()).toEqual([
+      'extension-loaded',
+      'extension-ready',
+      'extension-unloaded',
+    ]);
+  });
+
+  test('skips an extension already loaded in the session', async () => {
+    const ses = fakeSession();
+
+    await loadExtensionToSession(ses as never, extension('first'));
+    await loadExtensionToSession(ses as never, extension('first'));
+
+    expect(ses.extensions.loadExtension).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('loadIcon', () => {
   let tmpRoot: string;

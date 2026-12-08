@@ -1,4 +1,5 @@
 import Store from 'electron-store';
+import { net } from 'electron';
 import { ExtensionsStoreScheme, type IExtensionsStore, type IExtension } from './schemes';
 import { userDataPath, extensionsPath } from '@/paths';
 import { TExtensionId } from '~/types';
@@ -14,11 +15,19 @@ import { ExtensionPopupOverlay, ExtensionPopup } from './popup';
 import { Chrome } from './chrome';
 import type { BookmarksChangePayload } from '@/core/bookmarks/types';
 import { validateStore } from '@/core/validation';
+import { downloadCrx, parseCrx } from './crx';
+import {
+  readCrxManifest,
+  stageExtension,
+  commitStagedExtension,
+  discardStagedExtension,
+} from './install';
 
 const scopeLog = log.scope('Extensions');
 
 export class Extensions {
   private readonly _store: Store<IExtensionsStore>;
+  private readonly _installing = new Set<TExtensionId>();
   public readonly chrome: Chrome;
 
   constructor(private readonly _browser: Browser) {
@@ -55,6 +64,7 @@ export class Extensions {
       existing[extension.id] = {
         ...extension,
         enabled: existing[extension.id]?.enabled ?? false,
+        source: existing[extension.id]?.source ?? extension.source,
       };
     }
 
@@ -178,6 +188,70 @@ export class Extensions {
       ExtensionsStoreScheme.parse({ extensions });
       this._store.set('extensions', extensions);
       this._browser.eventsChannel.emit('extensions:icon-updated', extensionId);
+    }
+  }
+
+  async installFromWebStore(id: TExtensionId): Promise<IExtension> {
+    const crx = await downloadCrx(id, process.versions.chrome, (url) => net.fetch(url));
+    return this.installFromCrx(crx, id);
+  }
+
+  async installFromCrx(crx: Buffer, expectedId: TExtensionId): Promise<IExtension> {
+    const { id, publicKey, zip } = parseCrx(crx, expectedId);
+    const rawManifest = readCrxManifest(zip, publicKey);
+
+    if (this._installing.has(id)) {
+      throw new Error(`Extension ${id} is already being installed`);
+    }
+    this._installing.add(id);
+
+    try {
+      const staged = stageExtension(id, zip, rawManifest, userDataPath());
+      try {
+        const previous = this.getExtension(id);
+        if (previous) {
+          await this.loadUnloadExtensionToAllSessions(id, 'unload');
+        }
+
+        let manifestPath: string;
+        try {
+          manifestPath = commitStagedExtension(staged, extensionsPath());
+        } catch (err) {
+          if (previous?.enabled) {
+            await this.loadUnloadExtensionToAllSessions(id, 'load');
+          }
+          throw err;
+        }
+
+        const extension: IExtension = {
+          id,
+          manifest: staged.manifest,
+          manifestPath,
+          icon: loadIcon(manifestPath, staged.manifest.action?.default_icon),
+          enabled: true,
+          source: 'webstore',
+        };
+        const extensions = this._store.get('extensions');
+        extensions[id] = extension;
+        ExtensionsStoreScheme.parse({ extensions });
+        this._store.set('extensions', extensions);
+
+        await this.loadUnloadExtensionToAllSessions(id, 'load');
+        this._browser.eventsChannel.emit('extensions:enabled-changed');
+        scopeLog.info(`Installed extension ${id} (${staged.manifest.version})`);
+
+        return extension;
+      } finally {
+        if (staged.retainStaging) {
+          scopeLog.error(
+            `Could not restore previous version of ${id}; it was kept in ${staged.stagingRoot}`,
+          );
+        } else {
+          discardStagedExtension(staged.stagingRoot);
+        }
+      }
+    } finally {
+      this._installing.delete(id);
     }
   }
 

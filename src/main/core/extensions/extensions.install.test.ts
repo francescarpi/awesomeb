@@ -1,0 +1,401 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { strToU8, zipSync } from 'fflate';
+import { net } from 'electron';
+import { Extensions } from './extensions';
+import { extensionIdFromPublicKey } from './crx';
+import { Browser, partitions } from '@/core';
+import { userDataPath, extensionsPath } from '@/paths';
+
+function varint(value: number): Buffer {
+  const bytes: number[] = [];
+  let v = value;
+  while (v > 0x7f) {
+    bytes.push((v & 0x7f) | 0x80);
+    v >>>= 7;
+  }
+  bytes.push(v);
+  return Buffer.from(bytes);
+}
+
+function field(fieldNumber: number, payload: Buffer): Buffer {
+  return Buffer.concat([varint((fieldNumber << 3) | 2), varint(payload.length), payload]);
+}
+
+function rsaKeyPair() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  return { publicDer: publicKey.export({ type: 'spki', format: 'der' }), privateKey };
+}
+
+function buildCrx3(
+  zip: Buffer,
+  keys: { publicDer: Buffer; privateKey: crypto.KeyObject },
+  tamper = false,
+): Buffer {
+  const crxId = crypto.createHash('sha256').update(keys.publicDer).digest().subarray(0, 16);
+  const signedHeaderData = field(1, crxId);
+  const lengthLE = Buffer.alloc(4);
+  lengthLE.writeUInt32LE(signedHeaderData.length);
+  const signedPayload = Buffer.concat([
+    Buffer.from('CRX3 SignedData\x00', 'binary'),
+    lengthLE,
+    signedHeaderData,
+    zip,
+  ]);
+  const signature = crypto.sign('sha256', signedPayload, keys.privateKey);
+  if (tamper) signature[0] ^= 0xff;
+  const proof = Buffer.concat([field(1, keys.publicDer), field(2, signature)]);
+  const header = Buffer.concat([field(2, proof), field(10000, signedHeaderData)]);
+  const prefix = Buffer.alloc(12);
+  prefix.write('Cr24', 0, 'binary');
+  prefix.writeUInt32LE(3, 4);
+  prefix.writeUInt32LE(header.length, 8);
+  return Buffer.concat([prefix, header, zip]);
+}
+
+function extensionZip(manifest: Record<string, unknown>): Buffer {
+  return Buffer.from(
+    zipSync({
+      'manifest.json': strToU8(JSON.stringify(manifest)),
+      'background.js': strToU8('console.log(1);'),
+    }),
+  );
+}
+
+function manifest(version = '1.0.0', extra: Record<string, unknown> = {}) {
+  return { manifest_version: 3, name: 'Store Ext', version, description: 'From store', ...extra };
+}
+
+function fakeSession() {
+  const loaded = new Map<string, { id: string; path: string }>();
+  const extensions = {
+    getExtension: vi.fn((id: string) => loaded.get(id) ?? null),
+    loadExtension: vi.fn(async (extPath: string) => {
+      const data = JSON.parse(fs.readFileSync(path.join(extPath, 'manifest.json'), 'utf-8'));
+      const id = extensionIdFromPublicKey(Buffer.from(data.key, 'base64'));
+      const ext = { id, path: extPath };
+      loaded.set(id, ext);
+      return ext;
+    }),
+    removeExtension: vi.fn((id: string) => {
+      loaded.delete(id);
+    }),
+    on: vi.fn(),
+  };
+  return { extensions, getStoragePath: () => '/tmp/fake-session', loaded };
+}
+
+function storeFile() {
+  return path.join(userDataPath(), 'extensions.json');
+}
+
+function readStore() {
+  return fs.existsSync(storeFile()) ? fs.readFileSync(storeFile(), 'utf-8') : null;
+}
+
+function listTree(root: string): string[] {
+  if (!fs.existsSync(root)) return [];
+  return (fs.readdirSync(root, { recursive: true }) as string[]).sort();
+}
+
+function stagingEntries(): string[] {
+  return fs.readdirSync(userDataPath()).filter((name) => name.startsWith('extension-install-'));
+}
+
+describe('Extensions install from CRX', () => {
+  let browser: Browser;
+  let sessions: ReturnType<typeof fakeSession>[];
+
+  beforeEach(() => {
+    fs.rmSync(storeFile(), { force: true });
+    fs.rmSync(extensionsPath(), { recursive: true, force: true });
+    browser = new Browser();
+    sessions = [fakeSession(), fakeSession()];
+    vi.spyOn(partitions, 'allForExtensions', 'get').mockReturnValue(
+      sessions.map((ses) => ({ ses })) as never,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fs.rmSync(storeFile(), { force: true });
+    fs.rmSync(extensionsPath(), { recursive: true, force: true });
+  });
+
+  test('installs into <id>/<version>, writes manifest.key, persists and loads everywhere', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+    const installed = await extensions.installFromCrx(
+      buildCrx3(extensionZip(manifest('1.2.3')), keys),
+      id,
+    );
+
+    const finalDir = path.join(extensionsPath(), id, '1.2.3');
+    expect(listTree(path.join(extensionsPath(), id))).toEqual([
+      '1.2.3',
+      path.join('1.2.3', 'background.js'),
+      path.join('1.2.3', 'manifest.json'),
+    ]);
+    const written = JSON.parse(fs.readFileSync(path.join(finalDir, 'manifest.json'), 'utf-8'));
+    expect(written.key).toBe(keys.publicDer.toString('base64'));
+    expect(installed).toMatchObject({
+      id,
+      manifestPath: finalDir,
+      enabled: true,
+      source: 'webstore',
+      manifest: { name: 'Store Ext', version: '1.2.3', key: keys.publicDer.toString('base64') },
+    });
+    expect(extensions.getExtension(id)).toEqual(installed);
+    expect(extensions.active.map((ext) => ext.id)).toEqual([id]);
+    for (const ses of sessions) {
+      expect(ses.extensions.loadExtension).toHaveBeenCalledWith(finalDir);
+      expect(ses.loaded.has(id)).toBe(true);
+    }
+    expect(emit).toHaveBeenCalledWith('extensions:enabled-changed');
+    expect(stagingEntries()).toEqual([]);
+  });
+
+  test('installs a manifest without description', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const noDescription: Record<string, unknown> = manifest('2.0');
+    delete noDescription.description;
+
+    const installed = await extensions.installFromCrx(
+      buildCrx3(extensionZip(noDescription), keys),
+      id,
+    );
+
+    expect(installed.manifest.description).toBeUndefined();
+    expect(() => extensions.refresh()).not.toThrow();
+    expect(extensions.getExtension(id)).toMatchObject({ enabled: true, source: 'webstore' });
+  });
+
+  describe('rejections leave disk, store and sessions untouched', () => {
+    async function expectRejected(crx: Buffer, expectedId: string, message: string | RegExp) {
+      const extensions = new Extensions(browser);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+      const treeBefore = listTree(extensionsPath());
+
+      await expect(extensions.installFromCrx(crx, expectedId)).rejects.toThrow(message);
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(extensionsPath())).toEqual(treeBefore);
+      expect(extensions.all).toEqual([]);
+      expect(stagingEntries()).toEqual([]);
+      expect(emit).not.toHaveBeenCalled();
+      for (const ses of sessions) {
+        expect(ses.extensions.loadExtension).not.toHaveBeenCalled();
+      }
+    }
+
+    test('id mismatch', async () => {
+      const keys = rsaKeyPair();
+      await expectRejected(
+        buildCrx3(extensionZip(manifest()), keys),
+        'a'.repeat(32),
+        'CRX id mismatch',
+      );
+    });
+
+    test('invalid signature', async () => {
+      const keys = rsaKeyPair();
+      await expectRejected(
+        buildCrx3(extensionZip(manifest()), keys, true),
+        extensionIdFromPublicKey(keys.publicDer),
+        'CRX signature is invalid',
+      );
+    });
+
+    test('invalid manifest', async () => {
+      const keys = rsaKeyPair();
+      const invalid: Record<string, unknown> = manifest();
+      delete invalid.name;
+      await expectRejected(
+        buildCrx3(extensionZip(invalid), keys),
+        extensionIdFromPublicKey(keys.publicDer),
+        'Invalid extension manifest',
+      );
+    });
+
+    test('missing manifest', async () => {
+      const keys = rsaKeyPair();
+      const zip = Buffer.from(zipSync({ 'background.js': strToU8('1') }));
+      await expectRejected(
+        buildCrx3(zip, keys),
+        extensionIdFromPublicKey(keys.publicDer),
+        'Invalid extension manifest',
+      );
+    });
+
+    test('unsafe version', async () => {
+      const keys = rsaKeyPair();
+      await expectRejected(
+        buildCrx3(extensionZip(manifest('../../escape')), keys),
+        extensionIdFromPublicKey(keys.publicDer),
+        'Invalid extension manifest',
+      );
+    });
+
+    test.each(['1.0.0.0.0', '01.0', '1.65536', '1..0', 'v1'])(
+      'version %s rejected by Chrome',
+      async (version) => {
+        const keys = rsaKeyPair();
+        await expectRejected(
+          buildCrx3(extensionZip(manifest(version)), keys),
+          extensionIdFromPublicKey(keys.publicDer),
+          'Invalid extension manifest',
+        );
+      },
+    );
+
+    test.each([
+      ['../evil.js', 'Unsafe archive entry: ../evil.js'],
+      ['/abs.js', 'Unsafe archive entry: /abs.js'],
+      ['background.js/x', 'Conflicting archive entry: background.js'],
+    ])('archive entry %s', async (entry, message) => {
+      const keys = rsaKeyPair();
+      const zip = Buffer.from(
+        zipSync({
+          'manifest.json': strToU8(JSON.stringify(manifest())),
+          'background.js': strToU8('1'),
+          [entry]: strToU8('x'),
+        }),
+      );
+      await expectRejected(buildCrx3(zip, keys), extensionIdFromPublicKey(keys.publicDer), message);
+    });
+  });
+
+  test('reinstall replaces the previous version instead of duplicating', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+    const updated = await extensions.installFromCrx(
+      buildCrx3(extensionZip(manifest('1.1.0', { name: 'Store Ext v2' })), keys),
+      id,
+    );
+
+    expect(fs.readdirSync(path.join(extensionsPath(), id))).toEqual(['1.1.0']);
+    expect(extensions.all).toHaveLength(1);
+    expect(updated.manifest.name).toBe('Store Ext v2');
+    for (const ses of sessions) {
+      expect(ses.extensions.removeExtension).toHaveBeenCalledWith(id);
+      expect(ses.loaded.get(id)?.path).toBe(path.join(extensionsPath(), id, '1.1.0'));
+    }
+  });
+
+  test('reinstalling the same version replaces its content', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const finalDir = path.join(extensionsPath(), id, '1.0.0');
+
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+    fs.writeFileSync(path.join(finalDir, 'stale.js'), 'stale');
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+
+    expect(fs.readdirSync(finalDir).sort()).toEqual(['background.js', 'manifest.json']);
+    expect(extensions.all).toHaveLength(1);
+    expect(stagingEntries()).toEqual([]);
+  });
+
+  test('a failed move restores the previous version, store and sessions', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const finalDir = path.join(extensionsPath(), id, '1.0.0');
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+    const storeBefore = readStore();
+    const treeBefore = listTree(path.join(extensionsPath(), id));
+    const originalRename = fs.renameSync;
+    vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (String(to) === finalDir && String(from).endsWith('content')) {
+        throw new Error('disk full');
+      }
+      originalRename(from, to);
+    });
+
+    await expect(
+      extensions.installFromCrx(
+        buildCrx3(extensionZip(manifest('1.0.0', { name: 'Broken' })), keys),
+        id,
+      ),
+    ).rejects.toThrow('disk full');
+
+    expect(readStore()).toBe(storeBefore);
+    expect(listTree(path.join(extensionsPath(), id))).toEqual(treeBefore);
+    expect(JSON.parse(fs.readFileSync(path.join(finalDir, 'manifest.json'), 'utf-8')).name).toBe(
+      'Store Ext',
+    );
+    expect(stagingEntries()).toEqual([]);
+    for (const ses of sessions) {
+      expect(ses.loaded.get(id)?.path).toBe(finalDir);
+    }
+  });
+
+  test('a failed rollback keeps the previous version recoverable in staging', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const finalDir = path.join(extensionsPath(), id, '1.0.0');
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+    const originalRename = fs.renameSync;
+    vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (String(to) === finalDir) {
+        throw new Error('busy');
+      }
+      originalRename(from, to);
+    });
+
+    await expect(
+      extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id),
+    ).rejects.toThrow('busy');
+
+    const recovered = stagingEntries().map((entry) =>
+      path.join(userDataPath(), entry, 'previous', 'manifest.json'),
+    );
+    expect(recovered.filter((file) => fs.existsSync(file))).toHaveLength(1);
+  });
+
+  test('a concurrent install of the same id is rejected', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+
+    const [first, second] = await Promise.allSettled([
+      extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0')), keys), id),
+      extensions.installFromCrx(buildCrx3(extensionZip(manifest('2.0')), keys), id),
+    ]);
+
+    expect(first.status).toBe('fulfilled');
+    expect(second).toMatchObject({ status: 'rejected' });
+    expect(String((second as PromiseRejectedResult).reason)).toMatch('already being installed');
+    expect(fs.readdirSync(path.join(extensionsPath(), id))).toEqual(['1.0']);
+  });
+
+  test('installFromWebStore downloads with net.fetch and verifies the expected id', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const crx = buildCrx3(extensionZip(manifest('3.0.0')), keys);
+    const fetchSpy = vi
+      .spyOn(net, 'fetch')
+      .mockResolvedValue(new Response(new Uint8Array(crx)) as never);
+    const extensions = new Extensions(browser);
+
+    const installed = await extensions.installFromWebStore(id);
+
+    const url = new URL(String(fetchSpy.mock.calls[0][0]));
+    expect(url.searchParams.get('x')).toBe(`id=${id}&uc`);
+    expect(url.searchParams.get('prodversion')).toBe(String(process.versions.chrome));
+    expect(installed).toMatchObject({ id, enabled: true, source: 'webstore' });
+  });
+});
