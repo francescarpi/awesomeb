@@ -263,7 +263,14 @@ export class WebStore {
     if (typeof enabled !== 'boolean') return { error: 'Invalid enabled value' };
     const extension = this.storeExtension(id);
     if (!extension) return { error: notFound(id) };
-    if (extension.enabled !== enabled) this._extensions.toggle(id);
+    if (extension.enabled !== enabled) {
+      try {
+        this._extensions.toggle(id);
+      } catch (err) {
+        scopeLog.warn(`Failed to change the state of ${id} from the Web Store`, err);
+        return { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
     return {};
   }
 

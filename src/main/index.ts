@@ -122,5 +122,6 @@ if (!gotTheLock) {
     }
 
     startClosedTabsPurge(browser);
+    browser.extensions.updater.start();
   });
 }

@@ -116,7 +116,8 @@
     "otherBookmarks": "Other bookmarks",
     "uninstall": "Uninstall",
     "uninstallConfirm": "Uninstall this extension?",
-    "uninstallError": "Could not uninstall the extension"
+    "uninstallError": "Could not uninstall the extension",
+    "toggleError": "Could not change the extension state while it is being installed or updated"
   },
   "findInPage": {
     "placeholder": "Find in page...",

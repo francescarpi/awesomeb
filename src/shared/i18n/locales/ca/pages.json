@@ -116,7 +116,8 @@
     "otherBookmarks": "Altres marcadors",
     "uninstall": "Desinstal·la",
     "uninstallConfirm": "Vols desinstal·lar aquesta extensió?",
-    "uninstallError": "No s'ha pogut desinstal·lar l'extensió"
+    "uninstallError": "No s'ha pogut desinstal·lar l'extensió",
+    "toggleError": "No s'ha pogut canviar l'estat de l'extensió mentre s'instal·la o s'actualitza"
   },
   "findInPage": {
     "placeholder": "Cerca a la pàgina...",

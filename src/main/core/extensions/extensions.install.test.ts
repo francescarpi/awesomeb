@@ -508,6 +508,27 @@ describe('Extensions install from CRX', () => {
     expect(emit).toHaveBeenCalledWith('extensions:toggled', id, false);
   });
 
+  test('toggle during an in-flight install rejects and changes nothing', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+    const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+    const install = extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.1.0')), keys), id);
+    expect(() => extensions.toggle(id)).toThrow(`Extension ${id} is being installed`);
+    expect(emit).not.toHaveBeenCalledWith('extensions:toggled', id, expect.anything());
+    await install;
+
+    expect(extensions.getExtension(id)).toMatchObject({
+      enabled: true,
+      manifest: { version: '1.1.0' },
+    });
+    for (const ses of sessions) {
+      expect(ses.loaded.get(id)?.path).toBe(path.join(extensionsPath(), id, '1.1.0'));
+    }
+  });
+
   describe('uninstall', () => {
     function uninstallEntries(): string[] {
       return fs

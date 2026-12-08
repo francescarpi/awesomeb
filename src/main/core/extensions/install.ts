@@ -3,16 +3,9 @@ import path from 'path';
 import { unzipSync } from 'fflate';
 import { ExtensionManifestScheme, type IExtensionManifest } from './schemes';
 import { extractCrxZip } from './crx';
+import { parseChromeVersion } from './version';
 
 const MANIFEST_FILE = 'manifest.json';
-const VERSION_PART = /^(0|[1-9]\d{0,4})$/;
-
-function isChromeVersion(version: string): boolean {
-  const parts = version.split('.');
-  return (
-    parts.length <= 4 && parts.every((part) => VERSION_PART.test(part) && Number(part) <= 65535)
-  );
-}
 const STAGING_PREFIX = 'extension-install-';
 
 export interface IStagedExtension {
@@ -54,7 +47,7 @@ export function readCrxManifest(zip: Buffer, publicKey: Buffer): Record<string, 
 
   const withKey = { ...(data as Record<string, unknown>), key: publicKey.toString('base64') };
   const result = ExtensionManifestScheme.safeParse(withKey);
-  if (!result.success || !isChromeVersion(result.data.version)) {
+  if (!result.success || !parseChromeVersion(result.data.version)) {
     throw invalidManifest();
   }
   return withKey;

@@ -170,6 +170,25 @@ function sameSet(a: string[], b: string[]): boolean {
   return left.size === right.size && [...left].every((item) => right.has(item));
 }
 
+function subset(a: string[], b: string[]): boolean {
+  const right = new Set(b);
+  return a.every((item) => right.has(item));
+}
+
+export function grantsWithin(
+  next: Record<string, unknown>,
+  current: Record<string, unknown>,
+): boolean {
+  return (
+    next.manifest_version === current.manifest_version &&
+    GRANT_FIELDS.every((field) => subset(strings(next[field]), strings(current[field]))) &&
+    subset(
+      contentScriptMatches(next.content_scripts),
+      contentScriptMatches(current.content_scripts),
+    )
+  );
+}
+
 export function sameGrants(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
   if (a.manifest_version !== b.manifest_version) return false;
   if (!GRANT_FIELDS.every((field) => sameSet(strings(a[field]), strings(b[field])))) return false;

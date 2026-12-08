@@ -555,6 +555,17 @@ describe('WebStore', () => {
       expect(installed[ID].enabled).toBe(true);
     });
 
+    test('reports a toggle that is refused while installing', async () => {
+      installed[ID] = makeExtension({ enabled: true });
+      extensions.toggle.mockImplementationOnce(() => {
+        throw new Error(`Extension ${ID} is being installed`);
+      });
+      expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({
+        error: `Extension ${ID} is being installed`,
+      });
+      expect(installed[ID].enabled).toBe(true);
+    });
+
     test('toggles only when the state changes', async () => {
       installed[ID] = makeExtension({ enabled: true });
       expect(await webstore.setEnabled(makeEvent(), ID, true)).toEqual({});

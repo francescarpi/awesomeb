@@ -28,12 +28,14 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     { key: 'pages:extensions.uninstall' },
     { key: 'pages:extensions.uninstallConfirm' },
     { key: 'pages:extensions.uninstallError' },
+    { key: 'pages:extensions.toggleError' },
     { key: 'cancel' },
   ]);
 
   let current: IExtension[] = resp.extensions;
   let confirmingId: string | null = null;
   let failedId: string | null = null;
+  let toggleFailedId: string | null = null;
 
   // Update the info section with instructions and refresh button
   infoRenderer.update(
@@ -74,11 +76,24 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     }
   }
 
+  async function toggle(ext: IExtension) {
+    try {
+      await abExtensions.toggle(ext.id);
+      toggleFailedId = null;
+    } catch {
+      toggleFailedId = ext.id;
+    }
+    renderExtensions((await abExtensions.get()).extensions);
+  }
+
   function uninstallActions(ext: IExtension) {
     if (confirmingId !== ext.id) {
       return h(
         'div',
         { class: 'flex gap-2 items-center' },
+        toggleFailedId === ext.id
+          ? h('span', { class: 'text-xs text-error' }, t['pages:extensions.toggleError'])
+          : null,
         failedId === ext.id
           ? h('span', { class: 'text-xs text-error' }, t['pages:extensions.uninstallError'])
           : null,
@@ -142,10 +157,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
             type: 'checkbox',
             checked: ext.enabled,
             class: 'toggle',
-            onchange: async (event: Event) => {
-              ext.enabled = (event.target as HTMLInputElement).checked;
-              await abExtensions.toggle(ext.id);
-            },
+            onchange: () => toggle(ext),
           }),
         );
 

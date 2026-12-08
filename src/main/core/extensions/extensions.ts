@@ -25,6 +25,7 @@ import {
   discardStagedExtension,
 } from './install';
 import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
+import { ExtensionUpdater, type IInstallOptions } from './updates';
 
 const scopeLog = log.scope('Extensions');
 
@@ -32,9 +33,15 @@ export class Extensions {
   private readonly _store: Store<IExtensionsStore>;
   private readonly _installing = new Set<TExtensionId>();
   public readonly chrome: Chrome;
+  public readonly updater: ExtensionUpdater;
 
   constructor(private readonly _browser: Browser) {
     this.chrome = new Chrome(_browser);
+    this.updater = new ExtensionUpdater(this, {
+      fetch: (url) => net.fetch(url),
+      chromeVersion: process.versions.chrome,
+      isOnline: () => net.isOnline(),
+    });
 
     const defaults: IExtensionsStore = {
       extensions: {},
@@ -101,6 +108,9 @@ export class Extensions {
     if (!extension) {
       scopeLog.warn(`Extension with id ${id} not found`);
       return null;
+    }
+    if (this._installing.has(id)) {
+      throw new Error(`Extension ${id} is being installed`);
     }
 
     const enabled = !extension.enabled;
@@ -170,6 +180,10 @@ export class Extensions {
     } finally {
       this._installing.delete(id);
     }
+  }
+
+  isInstalling(id: TExtensionId): boolean {
+    return this._installing.has(id);
   }
 
   getExtension(id: TExtensionId): IExtension | null {
@@ -262,6 +276,7 @@ export class Extensions {
     crx: Buffer,
     expectedId: TExtensionId,
     confirmedManifest?: Record<string, unknown>,
+    options: IInstallOptions = {},
   ): Promise<IExtension> {
     const { id, publicKey, zip } = parseCrx(crx, expectedId);
     const rawManifest = readCrxManifest(zip, publicKey);
@@ -275,9 +290,18 @@ export class Extensions {
     this._installing.add(id);
 
     try {
+      const previous = this.getExtension(id);
+      if (
+        options.update &&
+        (previous?.source !== 'webstore' ||
+          previous.manifest.version !== options.update.fromVersion)
+      ) {
+        throw new Error(`Extension ${id} changed before the update could be applied`);
+      }
+      const enabled = options.update ? previous?.enabled === true : true;
+
       const staged = stageExtension(id, zip, rawManifest, userDataPath());
       try {
-        const previous = this.getExtension(id);
         if (previous) {
           await this.loadUnloadExtensionToAllSessions(id, 'unload');
         }
@@ -297,7 +321,7 @@ export class Extensions {
           manifest: staged.manifest,
           manifestPath,
           icon: loadIcon(manifestPath, staged.manifest.action?.default_icon),
-          enabled: true,
+          enabled,
           source: 'webstore',
         };
         const extensions = this._store.get('extensions');
@@ -305,7 +329,9 @@ export class Extensions {
         ExtensionsStoreScheme.parse({ extensions });
         this._store.set('extensions', extensions);
 
-        await this.loadUnloadExtensionToAllSessions(id, 'load');
+        if (enabled) {
+          await this.loadUnloadExtensionToAllSessions(id, 'load');
+        }
         this._browser.eventsChannel.emit('extensions:enabled-changed');
         this._browser.eventsChannel.emit('extensions:installed', id);
         scopeLog.info(`Installed extension ${id} (${staged.manifest.version})`);

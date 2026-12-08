@@ -1,7 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, test } from 'vitest';
-import { describePermissions, PERMISSION_MESSAGE_KEYS } from './permissions';
+import {
+  describePermissions,
+  grantsWithin,
+  PERMISSION_MESSAGE_KEYS,
+  sameGrants,
+} from './permissions';
 
 describe('describePermissions', () => {
   test.each(['en', 'es', 'ca'])('every message has a %s translation', (locale) => {
@@ -154,5 +159,107 @@ describe('describePermissions', () => {
         content_scripts: [null, { matches: 'x' }, { matches: [7] }],
       }),
     ).toEqual({ required: [], optional: [] });
+  });
+});
+
+describe('grantsWithin', () => {
+  const current = {
+    manifest_version: 3,
+    permissions: ['tabs', 'storage'],
+    optional_permissions: ['downloads'],
+    host_permissions: ['https://a.com/*', 'https://b.com/*'],
+    content_scripts: [{ matches: ['https://a.com/*'], js: ['a.js'] }],
+  };
+
+  test.each([
+    ['identical grants', current],
+    [
+      'the same grants in a different order',
+      {
+        manifest_version: 3,
+        host_permissions: ['https://b.com/*', 'https://a.com/*'],
+        permissions: ['storage', 'tabs'],
+        optional_permissions: ['downloads'],
+        content_scripts: [{ js: ['b.js'], matches: ['https://a.com/*'] }],
+      },
+    ],
+    ['fewer grants', { manifest_version: 3, permissions: ['storage'] }],
+  ])('%s are within the current grants', (_name, next) => {
+    expect(grantsWithin(next, current)).toBe(true);
+  });
+
+  test.each([
+    ['a new API permission', { ...current, permissions: ['tabs', 'storage', 'history'] }],
+    ['a new silent permission', { ...current, permissions: ['tabs', 'storage', 'cookies'] }],
+    ['a new optional permission', { ...current, optional_permissions: ['downloads', 'tabs'] }],
+    ['a new host', { ...current, host_permissions: ['https://a.com/*', 'https://c.com/*'] }],
+    ['a new optional host', { ...current, optional_host_permissions: ['https://c.com/*'] }],
+    [
+      'a broader content script match',
+      { ...current, content_scripts: [{ matches: ['<all_urls>'], js: ['a.js'] }] },
+    ],
+    ['a different manifest version', { ...current, manifest_version: 2 }],
+  ])('%s is an escalation', (_name, next) => {
+    expect(grantsWithin(next, current)).toBe(false);
+  });
+
+  test.each([
+    [
+      '<all_urls> vs *://*/*',
+      { host_permissions: ['*://*/*'] },
+      { host_permissions: ['<all_urls>'] },
+    ],
+    [
+      'an added content script',
+      {},
+      { content_scripts: [{ matches: ['https://a.com/*'], js: ['a.js'] }] },
+    ],
+    [
+      'an optional API made required',
+      { optional_permissions: ['history'] },
+      { permissions: ['history'] },
+    ],
+    [
+      'an optional host made required',
+      { optional_host_permissions: ['https://a.com/*'] },
+      { host_permissions: ['https://a.com/*'] },
+    ],
+    [
+      'a host moved from permissions to host_permissions (MV3)',
+      { permissions: ['https://a.com/*'] },
+      { host_permissions: ['https://a.com/*'] },
+    ],
+    [
+      'a host moved from host_permissions to permissions (MV3)',
+      { host_permissions: ['https://a.com/*'] },
+      { permissions: ['https://a.com/*'] },
+    ],
+    [
+      'a host moved from permissions to host_permissions (MV2)',
+      { manifest_version: 2, permissions: ['https://a.com/*'] },
+      { manifest_version: 2, host_permissions: ['https://a.com/*'] },
+    ],
+    [
+      'a host moved from host_permissions to permissions (MV2)',
+      { manifest_version: 2, host_permissions: ['https://a.com/*'] },
+      { manifest_version: 2, permissions: ['https://a.com/*'] },
+    ],
+    [
+      'a host moved into content script matches',
+      { host_permissions: ['https://a.com/*'] },
+      { content_scripts: [{ matches: ['https://a.com/*'], js: ['a.js'] }] },
+    ],
+    ['a manifest_version change', { manifest_version: 2 }, { manifest_version: 3 }],
+    [
+      'a host differing only in case',
+      { host_permissions: ['https://a.com/*'] },
+      { host_permissions: ['https://A.com/*'] },
+    ],
+  ])('%s is neither the same nor within', (_name, currentExtra, nextExtra) => {
+    const base = { manifest_version: 3 };
+    const before = { ...base, ...currentExtra };
+    const after = { ...base, ...nextExtra };
+    expect(sameGrants(after, before)).toBe(false);
+    expect(grantsWithin(after, before)).toBe(false);
   });
 });
