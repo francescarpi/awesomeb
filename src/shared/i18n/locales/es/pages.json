@@ -106,7 +106,7 @@
   },
   "extensions": {
     "title": "Extensiones",
-    "intro": "AwesomeB ofrece soporte limitado para extensiones de Chrome. En este momento, la instalación debe realizarse manualmente: coloca tus extensiones en el siguiente directorio (<i>{{path}}</i>) y luego haz clic en el botón Actualizar extensiones.",
+    "intro": "AwesomeB ofrece soporte limitado para extensiones de Chrome. Instálalas desde la Chrome Web Store con el botón Añadir a Chrome. También puedes instalarlas manualmente: coloca tus extensiones en el siguiente directorio (<i>{{path}}</i>) y luego haz clic en el botón Actualizar extensiones.",
     "refresh": "Actualizar extensiones",
     "noExtensions": "No se han encontrado extensiones",
     "noDescription": "Sin descripción",

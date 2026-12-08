@@ -106,7 +106,7 @@
   },
   "extensions": {
     "title": "Extensions",
-    "intro": "AwesomeB ofereix suport limitat per a les extensions de Chrome. De moment, la instal·lació s'ha de fer manualment: col·loca les extensions al directori següent (<i>{{path}}</i>) i després fes clic al botó Actualitza les extensions.",
+    "intro": "AwesomeB ofereix suport limitat per a les extensions de Chrome. Instal·la-les des de la Chrome Web Store amb el botó Afegeix a Chrome. També les pots instal·lar manualment: col·loca les extensions al directori següent (<i>{{path}}</i>) i després fes clic al botó Actualitza les extensions.",
     "refresh": "Actualitza les extensions",
     "noExtensions": "No s'ha trobat cap extensió",
     "noDescription": "Sense descripció",

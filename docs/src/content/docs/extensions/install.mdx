@@ -4,23 +4,57 @@ title: Install
 
 import FeatureAccess from '../../../components/FeatureAccess.astro'
 
-Since there is no integration (yet) with the *Chrome Web Store*, extensions have to be installed manually.
+You can install extensions directly from the *Chrome Web Store* or, if you prefer, manually from a folder.
 
 <FeatureAccess entity="extensions" command="manageExtensions" />
 
-The first time you access the extensions management page, you'll only see this:
+## From the Chrome Web Store
+
+Open the [Chrome Web Store](https://chromewebstore.google.com) in a normal tab, find the extension you want and click the **Add to Chrome** button.
+
+Before installing, **AwesomeB** will show you a confirmation dialog with the extension name and what it will be able to access (for example, read and change your data on some websites). If it also requests optional permissions, you'll see them in a separate list.
+
+* Click **Add extension** to install it.
+* Click **Cancel** to abort the installation. Nothing will be downloaded or saved.
+
+Extensions installed from the store are **enabled** right away, so when you **open a tab** you'll see them in the top bar.
+
+:::note
+You can't install extensions from a private tab. Open the store in a normal tab to do it.
+:::
+
+## Manual installation
+
+If an extension isn't available in the store, or you want to use your own, you can still install it by hand.
+
+The extensions management page shows you the path of your configuration folder, where extensions need to go:
 
 ![Extensions management](../../../assets/extensions-1.jpeg)
 
-You'll see that the help text points you to the path of your configuration folder, where extensions need to go.
-
-What you have to do is download the extension with the *Chrome* browser, locate the folder, and copy it to the path that **AwesomeB** indicates. Then you just have to click the **Refresh Extensions** button.
+Each extension needs its own folder with this structure: `extensions/<id>/<version>`, where the version folder contains the `manifest.json` file. Copy the extension there and click the **Refresh Extensions** button.
 
 ![Extensions list](../../../assets/extensions-2.png)
 
-By default, new extensions appear disabled. Enable the ones you need and when you **open a tab** you'll see them in the top bar.
+Extensions installed manually appear disabled. Enable the ones you need and when you **open a tab** you'll see them in the top bar.
 
 ![Active extensions](../../../assets/extensions-3.png)
+
+## Uninstall
+
+You can uninstall an extension in two ways:
+
+* From the *Chrome Web Store*: on the extension page, click **Remove from Chrome**. **AwesomeB** will ask you to confirm before removing it.
+* From the extensions management page: click the **Uninstall** button on the extension card and confirm it in the same card. This works for both store and manually installed extensions.
+
+When you uninstall an extension, its files are deleted from **AwesomeB**.
+
+## Automatic updates
+
+**AwesomeB** will check for updates to the extensions installed from the store shortly after startup and then every 5 hours. When a new version is available, it will be downloaded and applied without you having to do anything. Disabled extensions are updated too, and they stay disabled.
+
+:::note
+If a new version requests more permissions than the installed one, it won't be applied automatically. Extensions installed manually are never updated: to update them, replace the folder with the new version and click **Refresh Extensions**.
+:::
 
 :::note
 Keep in mind that extensions are scoped per **profile**. This means that if an extension saves some settings in local storage and you work with multiple profiles, you'll have to access the extension and configure it for each one of them.
