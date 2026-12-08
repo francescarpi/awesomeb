@@ -1,7 +1,8 @@
 import { dialog, webContents, type MessageBoxOptions, type WebContents } from 'electron';
 import log from 'electron-log';
 import type { Browser } from '@/core';
-import { t } from '~/i18n';
+import { currentLocale, t } from '~/i18n';
+import { localizeExtension } from '@/core/extensions/messages';
 import type { IWebStoreHost, IWebStoreTarget } from './webstore';
 import { InstallPrompts, buildInstallPrompt, type IPromptWindow } from './prompt';
 
@@ -35,7 +36,9 @@ export function createWebStoreHost(
         cancelId: 1,
         noLink: true,
         title: t('common:extensionUninstall.title'),
-        message: t('common:extensionUninstall.message', { name: extension.manifest.name }),
+        message: t('common:extensionUninstall.message', {
+          name: localizeExtension(extension, currentLocale()).manifest.name,
+        }),
         detail: t('common:extensionUninstall.detail'),
       };
       const owner = browser.getTabByWebContentsId(sender.id)?.window.bw;

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { dialog, type WebContents } from 'electron';
 import { EventEmitter } from 'events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
+import { initI18n } from '~/i18n';
 import { createWebStoreHost } from './host';
 import { InstallPrompts } from './prompt';
 import type { IExtension } from '~/types';
@@ -40,6 +44,35 @@ describe('createWebStoreHost', () => {
       bw,
       expect.objectContaining({ buttons: [expect.any(String), expect.any(String)] }),
     ]);
+  });
+
+  test('names the extension with its localized manifest name', async () => {
+    await initI18n();
+    const dir = mkdtempSync(path.join(tmpdir(), 'ab-host-msg-'));
+    try {
+      mkdirSync(path.join(dir, '_locales', 'en'), { recursive: true });
+      writeFileSync(
+        path.join(dir, '_locales', 'en', 'messages.json'),
+        JSON.stringify({ extName: { message: 'Localized Vimium' } }),
+      );
+      const show = vi
+        .spyOn(dialog, 'showMessageBox')
+        .mockResolvedValueOnce({ response: 1 } as never);
+      const host = createWebStoreHost({ getTabByWebContentsId: () => null }, () => []);
+      const localizable = {
+        ...extension,
+        manifestPath: dir,
+        manifest: { ...extension.manifest, name: '__MSG_extName__' },
+      } as IExtension;
+
+      await host.confirmUninstall(localizable, { id: 9 } as WebContents);
+
+      const [options] = show.mock.calls[0] as unknown as [{ message: string }];
+      expect(options.message).toContain('Localized Vimium');
+      expect(options.message).not.toContain('__MSG_');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test('falls back to an unowned dialog when the sender is not a tab', async () => {

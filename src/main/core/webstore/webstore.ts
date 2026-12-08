@@ -13,8 +13,14 @@ import {
   WEBSTORE_EVENT_CHANNEL,
   type TWebStoreResult,
 } from './helpers';
+import { currentLocale } from '~/i18n';
+import { localizeExtension } from '@/core/extensions/messages';
 
 const scopeLog = log.scope('WebStore');
+
+function managementInfo(extension: IExtension) {
+  return toManagementInfo(localizeExtension(extension, currentLocale()));
+}
 
 export interface IWebStoreResponse<T = unknown> {
   value?: T;
@@ -217,7 +223,7 @@ export class WebStore {
     return {
       value: this._extensions.all
         .filter((extension) => extension.source === 'webstore')
-        .map(toManagementInfo),
+        .map(managementInfo),
     };
   }
 
@@ -226,7 +232,7 @@ export class WebStore {
     if (rejection) return { error: rejection.error };
     const extension = isValidExtensionId(id) ? this.storeExtension(id) : null;
     if (!extension) return { error: notFound(id) };
-    return { value: toManagementInfo(extension) };
+    return { value: managementInfo(extension) };
   }
 
   async uninstall(

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { EventEmitter } from 'events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
 import type { IpcMainInvokeEvent, Session } from 'electron';
 import {
   WebStore,
@@ -436,6 +439,34 @@ describe('WebStore', () => {
       expect(await webstore.getAll(makeEvent('https://evil.test/'))).toEqual({
         error: 'Web Store APIs are only available on the Chrome Web Store',
       });
+    });
+
+    test('resolves localized manifest strings from the extension folder', async () => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'ab-webstore-msg-'));
+      try {
+        mkdirSync(path.join(dir, '_locales', 'en'), { recursive: true });
+        writeFileSync(
+          path.join(dir, '_locales', 'en', 'messages.json'),
+          JSON.stringify({ appName: { message: 'Vimium' }, appDesc: { message: 'Keys' } }),
+        );
+        installed[ID] = makeExtension({
+          manifestPath: dir,
+          manifest: {
+            manifest_version: 3,
+            name: '__MSG_appName__',
+            description: '__MSG_appDesc__',
+            version: '1.0.0',
+          },
+        });
+
+        expect((await webstore.getAll(makeEvent())).value).toEqual([
+          expect.objectContaining({ name: 'Vimium', shortName: 'Vimium', description: 'Keys' }),
+        ]);
+        expect((await webstore.get(makeEvent(), ID)).value).toMatchObject({ name: 'Vimium' });
+        expect(installed[ID].manifest.name).toBe('__MSG_appName__');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
 
     test('hides extensions that were not installed from the store', async () => {
