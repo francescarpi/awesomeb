@@ -111,7 +111,7 @@ if (!gotTheLock) {
     setupAppUpdaterIPC(browser);
     setupI18nIPC(browser);
     setupAutomationIPC(browser);
-    setupWebStoreIPC(createWebStore(browser));
+    setupWebStoreIPC(createWebStore(browser), browser);
 
     if (config.wasConfigured) {
       await browser.loadSession();

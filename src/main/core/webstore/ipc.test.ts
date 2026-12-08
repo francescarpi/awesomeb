@@ -17,14 +17,20 @@ describe('WebStore IPC', () => {
     get: vi.fn(async () => ({ value: null })),
     uninstall: vi.fn(async () => ({})),
     setEnabled: vi.fn(async () => ({})),
+    installPrompt: vi.fn(() => ({ id: 'x' })),
+    respondInstallPrompt: vi.fn(() => true),
   };
+  const window = { id: 3, modal: { id: 50 } };
+  const browser = { getWindow: (id: number) => (id === 3 ? window : null) };
 
   beforeEach(() => {
     handlers.clear();
+    webstore.installPrompt.mockClear();
+    webstore.respondInstallPrompt.mockClear();
     vi.spyOn(ipcMain, 'handle').mockImplementation((channel: string, handler: InvokeHandler) => {
       handlers.set(channel, handler);
     });
-    setupWebStoreIPC(webstore as unknown as WebStore);
+    setupWebStoreIPC(webstore as unknown as WebStore, browser as never);
   });
 
   afterEach(() => {
@@ -46,6 +52,33 @@ describe('WebStore IPC', () => {
     expect(webstore.uninstall).toHaveBeenCalledWith(event, 'x', { showConfirmDialog: true });
     await handlers.get('webstore:management-set-enabled')?.(event, 'x', false);
     expect(webstore.setEnabled).toHaveBeenCalledWith(event, 'x', false);
+  });
+
+  function modalEvent(senderId: number) {
+    return { sender: { id: senderId, getURL: () => 'awesomeb://webstore-install' } };
+  }
+
+  test('serves the install prompt only to the window modal', async () => {
+    const get = handlers.get('webstore:install-prompt-get');
+    expect(await get?.(modalEvent(50) as never, { winId: 3 })).toEqual({ id: 'x' });
+    expect(webstore.installPrompt).toHaveBeenCalledWith(3, 50);
+
+    webstore.installPrompt.mockClear();
+    expect(await get?.(modalEvent(51) as never, { winId: 3 })).toBeUndefined();
+    expect(await get?.(modalEvent(50) as never, { winId: 4 })).toBeUndefined();
+    expect(webstore.installPrompt).not.toHaveBeenCalled();
+  });
+
+  test('accepts the answer only from the window modal and only a literal true', async () => {
+    const respond = handlers.get('webstore:install-prompt-respond');
+    expect(await respond?.(modalEvent(50) as never, { winId: 3, accepted: true })).toBe(true);
+    expect(webstore.respondInstallPrompt).toHaveBeenLastCalledWith(3, 50, true);
+    await respond?.(modalEvent(50) as never, { winId: 3, accepted: 'yes' });
+    expect(webstore.respondInstallPrompt).toHaveBeenLastCalledWith(3, 50, false);
+
+    webstore.respondInstallPrompt.mockClear();
+    expect(await respond?.(modalEvent(51) as never, { winId: 3, accepted: true })).toBeUndefined();
+    expect(webstore.respondInstallPrompt).not.toHaveBeenCalled();
   });
 });
 

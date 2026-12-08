@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { dialog, type WebContents } from 'electron';
+import { EventEmitter } from 'events';
 import { createWebStoreHost } from './host';
+import { InstallPrompts } from './prompt';
 import type { IExtension } from '~/types';
 
 const extension = {
@@ -46,6 +48,53 @@ describe('createWebStoreHost', () => {
 
     expect(await host.confirmUninstall(extension, { id: 9 } as WebContents)).toBe(false);
     expect(show).toHaveBeenCalledWith(expect.objectContaining({ type: 'question' }));
+  });
+
+  test('confirms an install with a modal in the window owning the tab', async () => {
+    const modalWindow = new EventEmitter();
+    const window = {
+      id: 3,
+      modal: {
+        open: vi.fn(() => ({ wcId: 50, bw: modalWindow })),
+        close: vi.fn(),
+        id: 50,
+      },
+    };
+    const browser = { getTabByWebContentsId: vi.fn(() => ({ window }) as never) };
+    const prompts = new InstallPrompts();
+    const host = createWebStoreHost(browser, () => [], prompts);
+    const sender = Object.assign(new EventEmitter(), { id: 7, isDestroyed: () => false });
+
+    const answer = host.confirmInstall(
+      {
+        id: extension.id,
+        manifest: { name: 'Vimium', host_permissions: ['<all_urls>'] },
+        localizedName: 'Vimium',
+      },
+      sender as unknown as WebContents,
+    );
+
+    expect(browser.getTabByWebContentsId).toHaveBeenCalledWith(7);
+    expect(window.modal.open).toHaveBeenCalledWith('webstore-install', {});
+    expect(host.installPrompt(3, 50)).toMatchObject({
+      id: extension.id,
+      name: 'Vimium',
+      permissions: [expect.any(String)],
+    });
+    expect(host.respondInstallPrompt(3, 50, true)).toBe(true);
+    await expect(answer).resolves.toBe(true);
+  });
+
+  test('cancels an install when the sender is not a tab', async () => {
+    const host = createWebStoreHost({ getTabByWebContentsId: () => null }, () => []);
+    const sender = Object.assign(new EventEmitter(), { id: 9, isDestroyed: () => false });
+
+    await expect(
+      host.confirmInstall(
+        { id: extension.id, manifest: { name: 'Vimium' } },
+        sender as unknown as WebContents,
+      ),
+    ).resolves.toBe(false);
   });
 
   test('lists frames of live web contents only', () => {

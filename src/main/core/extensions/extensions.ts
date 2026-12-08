@@ -24,6 +24,7 @@ import {
   commitStagedExtension,
   discardStagedExtension,
 } from './install';
+import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
 
 const scopeLog = log.scope('Extensions');
 
@@ -174,7 +175,8 @@ export class Extensions {
   getExtension(id: TExtensionId): IExtension | null {
     // Validate the full store on read
     ExtensionsStoreScheme.parse(this._store.store);
-    return this._store.get(`extensions.${id}`) || null;
+    const extensions = this._store.get('extensions');
+    return Object.prototype.hasOwnProperty.call(extensions, id) ? extensions[id] : null;
   }
 
   openPopup(extensionId: TExtensionId, window: Window, partition: Partition, x: number, y: number) {
@@ -248,14 +250,24 @@ export class Extensions {
     }
   }
 
-  async installFromWebStore(id: TExtensionId): Promise<IExtension> {
+  async installFromWebStore(
+    id: TExtensionId,
+    confirmedManifest?: Record<string, unknown>,
+  ): Promise<IExtension> {
     const crx = await downloadCrx(id, process.versions.chrome, (url) => net.fetch(url));
-    return this.installFromCrx(crx, id);
+    return this.installFromCrx(crx, id, confirmedManifest);
   }
 
-  async installFromCrx(crx: Buffer, expectedId: TExtensionId): Promise<IExtension> {
+  async installFromCrx(
+    crx: Buffer,
+    expectedId: TExtensionId,
+    confirmedManifest?: Record<string, unknown>,
+  ): Promise<IExtension> {
     const { id, publicKey, zip } = parseCrx(crx, expectedId);
     const rawManifest = readCrxManifest(zip, publicKey);
+    if (confirmedManifest && !sameGrants(rawManifest, confirmedManifest)) {
+      throw new Error(MANIFEST_MISMATCH_ERROR);
+    }
 
     if (this._installing.has(id)) {
       throw new Error(`Extension ${id} is already being installed`);

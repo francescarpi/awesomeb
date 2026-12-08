@@ -1,0 +1,83 @@
+---
+import Modal from '#/layouts/Modal.astro';
+---
+
+<Modal width="460px">
+  <div id="content"></div>
+</Modal>
+
+<script>
+  import { Renderer, h, getSearchParams, confirmButtons } from '#/scripts';
+
+  const { winId } = getSearchParams();
+  const prompt = await abWebStore.getInstallPrompt(winId);
+
+  if (!prompt) {
+    abModal.close(winId);
+  } else {
+    const t = await abI18n.t({ winId }, [
+      { key: 'pages:webstoreInstall.title', params: { name: prompt.name } },
+      { key: 'pages:webstoreInstall.canDo' },
+      { key: 'pages:webstoreInstall.optional' },
+      { key: 'pages:webstoreInstall.add' },
+    ]);
+
+    let answered = false;
+    const respond = (accepted: boolean) => {
+      if (answered) return;
+      answered = true;
+      abWebStore.respondInstallPrompt(winId, accepted);
+    };
+
+    const { vnode: btns, registerEvents: registerBtnsEvents } = await confirmButtons({
+      winId,
+      confirmText: t['pages:webstoreInstall.add'],
+      confirmDelayMs: 500,
+      onConfirm: () => respond(true),
+      onCancel: () => respond(false),
+    });
+
+    const list = (items: string[]) =>
+      h(
+        'ul',
+        { class: 'list-disc pl-6 flex flex-col gap-1 text-sm' },
+        ...items.map((item) => h('li', {}, item)),
+      );
+
+    new Renderer(
+      h(
+        'div',
+        { class: 'flex flex-col gap-3' },
+        h(
+          'div',
+          { class: 'flex items-center gap-3' },
+          ...(prompt.iconUrl
+            ? [
+                h('img', {
+                  src: prompt.iconUrl,
+                  alt: '',
+                  class: 'w-10 h-10 shrink-0',
+                  referrerpolicy: 'no-referrer',
+                  onerror: (event: Event) => (event.target as HTMLElement).remove(),
+                }),
+              ]
+            : []),
+          h(
+            'h1',
+            { class: 'text-lg font-semibold break-words min-w-0' },
+            t['pages:webstoreInstall.title'],
+          ),
+        ),
+        h('p', { class: 'text-sm' }, t['pages:webstoreInstall.canDo']),
+        list(prompt.permissions),
+        ...(prompt.optionalPermissions.length
+          ? [
+              h('p', { class: 'text-sm mt-2' }, t['pages:webstoreInstall.optional']),
+              list(prompt.optionalPermissions),
+            ]
+          : []),
+        h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
+      ),
+    ).render('content', { onRendered: registerBtnsEvents });
+  }
+</script>

@@ -1,4 +1,5 @@
 import type { IExtension } from '~/types';
+import { MANIFEST_MISMATCH_ERROR } from './permissions';
 
 export const WEBSTORE_URL_PATTERNS = [
   'https://chromewebstore.google.com/*',
@@ -106,7 +107,9 @@ export function installErrorResult(error: unknown): TWebStoreResult {
   if (message === 'CRX id mismatch' || message.startsWith('Invalid extension id')) {
     return 'invalid_id';
   }
-  if (message === 'Invalid extension manifest') return 'manifest_error';
+  if (message === 'Invalid extension manifest' || message === MANIFEST_MISMATCH_ERROR) {
+    return 'manifest_error';
+  }
   return 'install_error';
 }
 
@@ -137,4 +140,13 @@ export function toManagementInfo(extension: IExtension) {
     hostPermissions: manifest.host_permissions ?? [],
     icons: [],
   };
+}
+
+export function isCrossDocumentNavigation(details: unknown): boolean {
+  if (!details || typeof details !== 'object') return false;
+  const { isMainFrame, isSameDocument } = details as {
+    isMainFrame?: unknown;
+    isSameDocument?: unknown;
+  };
+  return isMainFrame === true && isSameDocument !== true;
 }

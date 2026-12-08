@@ -35,6 +35,7 @@ import type {
   IAppUpdaterInfo,
   IConfigInfo,
   IBookmarkEntry,
+  IWebStoreInstallPrompt,
 } from '~/types';
 import { IpcRendererEvent } from 'electron';
 
@@ -211,6 +212,12 @@ declare global {
   //--------------------------------------------------------------------------------------
   const abPrompts: {
     response: (winId: TWindowId, response: unknown) => void;
+  };
+
+  //--------------------------------------------------------------------------------------
+  const abWebStore: {
+    getInstallPrompt: (winId: TWindowId) => Promise<IWebStoreInstallPrompt | null>;
+    respondInstallPrompt: (winId: TWindowId, accepted: boolean) => Promise<boolean>;
   };
 
   //--------------------------------------------------------------------------------------

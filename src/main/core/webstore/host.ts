@@ -3,14 +3,30 @@ import log from 'electron-log';
 import type { Browser } from '@/core';
 import { t } from '~/i18n';
 import type { IWebStoreHost, IWebStoreTarget } from './webstore';
+import { InstallPrompts, buildInstallPrompt, type IPromptWindow } from './prompt';
 
 const scopeLog = log.scope('WebStore');
 
 export function createWebStoreHost(
   browser: Pick<Browser, 'getTabByWebContentsId'>,
   allWebContents: () => WebContents[] = () => webContents.getAllWebContents(),
+  prompts: InstallPrompts = new InstallPrompts(),
 ): IWebStoreHost {
   return {
+    async confirmInstall(request, sender) {
+      const window: IPromptWindow | undefined = browser.getTabByWebContentsId(sender.id)?.window;
+      if (!window) {
+        scopeLog.warn(`Install of ${request.id} requested outside a tab; cancelled`);
+        return false;
+      }
+      return prompts.request(window, buildInstallPrompt(request, t), sender);
+    },
+    installPrompt(windowId, wcId) {
+      return prompts.get(windowId, wcId);
+    },
+    respondInstallPrompt(windowId, wcId, accepted) {
+      return prompts.respond(windowId, wcId, accepted);
+    },
     async confirmUninstall(extension, sender) {
       const options: MessageBoxOptions = {
         type: 'question',

@@ -399,6 +399,102 @@ describe('Extensions install from CRX', () => {
     expect(installed).toMatchObject({ id, enabled: true, source: 'webstore' });
   });
 
+  describe('confirmed manifest', () => {
+    function snapshot() {
+      return { store: readStore(), tree: listTree(extensionsPath()), staging: stagingEntries() };
+    }
+
+    async function expectMismatch(
+      confirmed: Record<string, unknown>,
+      packaged: Record<string, unknown>,
+    ) {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const before = snapshot();
+
+      await expect(
+        extensions.installFromCrx(buildCrx3(extensionZip(packaged), keys), id, confirmed),
+      ).rejects.toThrow('Extension manifest does not match the confirmed install');
+
+      expect(snapshot()).toEqual(before);
+      expect(extensions.all).toEqual([]);
+      expect(emit).not.toHaveBeenCalled();
+      for (const ses of sessions) {
+        expect(ses.extensions.loadExtension).not.toHaveBeenCalled();
+      }
+    }
+
+    test('a CRX granting more than what was confirmed is rejected and changes nothing', async () => {
+      await expectMismatch(
+        manifest('1.0.0', { permissions: ['storage'] }),
+        manifest('1.0.0', {
+          permissions: ['storage', 'history'],
+          host_permissions: ['<all_urls>'],
+        }),
+      );
+    });
+
+    test.each([
+      ['manifest_version', { manifest_version: 3 }, { manifest_version: 2 }],
+      ['optional_permissions', {}, { optional_permissions: ['downloads'] }],
+      [
+        'optional_host_permissions',
+        { optional_host_permissions: ['https://a.com/*'] },
+        { optional_host_permissions: ['https://b.com/*'] },
+      ],
+      [
+        'content script matches',
+        { content_scripts: [{ matches: ['https://a.com/*'], js: ['a.js'] }] },
+        { content_scripts: [{ matches: ['https://a.com/*', '<all_urls>'], js: ['a.js'] }] },
+      ],
+      ['fewer permissions', { permissions: ['tabs', 'history'] }, { permissions: ['tabs'] }],
+    ])('a different %s is rejected', async (_name, confirmed, packaged) => {
+      await expectMismatch(manifest('1.0.0', confirmed), manifest('1.0.0', packaged));
+    });
+
+    test('the same grants in a different order install', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      const confirmed = {
+        permissions: ['tabs', 'storage'],
+        host_permissions: ['https://a.com/*', 'https://b.com/*'],
+        content_scripts: [{ matches: ['https://a.com/*', 'https://c.com/*'], js: ['a.js'] }],
+        version: '1.0.0',
+        name: 'Store Ext',
+        manifest_version: 3,
+      };
+      const packaged = manifest('1.0.0', {
+        content_scripts: [{ js: ['a.js'], matches: ['https://c.com/*', 'https://a.com/*'] }],
+        host_permissions: ['https://b.com/*', 'https://a.com/*'],
+        permissions: ['storage', 'tabs'],
+      });
+
+      const installed = await extensions.installFromCrx(
+        buildCrx3(extensionZip(packaged), keys),
+        id,
+        confirmed,
+      );
+
+      expect(installed).toMatchObject({ id, enabled: true, source: 'webstore' });
+    });
+
+    test('installFromWebStore checks the downloaded CRX against the confirmed manifest', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const crx = buildCrx3(extensionZip(manifest('1.0.0', { permissions: ['history'] })), keys);
+      vi.spyOn(net, 'fetch').mockResolvedValue(new Response(new Uint8Array(crx)) as never);
+      const extensions = new Extensions(browser);
+
+      await expect(extensions.installFromWebStore(id, manifest('1.0.0'))).rejects.toThrow(
+        'Extension manifest does not match the confirmed install',
+      );
+      expect(extensions.all).toEqual([]);
+    });
+  });
+
   test('install and toggle emit id-specific events', async () => {
     const keys = rsaKeyPair();
     const id = extensionIdFromPublicKey(keys.publicDer);
@@ -477,6 +573,54 @@ describe('Extensions install from CRX', () => {
         expect(ses.extensions.removeExtension).not.toHaveBeenCalled();
         expect(ses.loaded.has(id)).toBe(true);
       }
+    });
+
+    test('a dotted id is not resolved as a path into another entry', async () => {
+      const dir = path.join(extensionsPath(), 'abc', '1.0');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest('1.0')));
+      const extensions = new Extensions(browser);
+      extensions.refresh();
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+      const treeBefore = listTree(extensionsPath());
+
+      expect(extensions.getExtension('abc.manifest')).toBeNull();
+      expect(extensions.getExtension('abc.manifest.name')).toBeNull();
+      expect(extensions.toggle('abc.manifest')).toBeNull();
+      await expect(extensions.uninstall('abc.manifest')).rejects.toThrow(
+        'Extension abc.manifest not found',
+      );
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(extensionsPath())).toEqual(treeBefore);
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    test.each(['constructor', '__proto__', 'toString'])(
+      'an inherited key %s is not an extension',
+      (id) => {
+        const extensions = new Extensions(browser);
+        expect(extensions.getExtension(id)).toBeNull();
+      },
+    );
+
+    test('an extension in a dotted folder can be toggled and uninstalled', async () => {
+      const dir = path.join(extensionsPath(), 'my.ext', '1.0');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest('1.0')));
+      const extensions = new Extensions(browser);
+      extensions.refresh();
+
+      expect(extensions.getExtension('my.ext')).toMatchObject({ id: 'my.ext', enabled: false });
+      expect(extensions.toggle('my.ext')).toMatchObject({ id: 'my.ext', enabled: true });
+      expect(extensions.getExtension('my.ext')?.enabled).toBe(true);
+
+      await extensions.uninstall('my.ext');
+
+      expect(fs.existsSync(path.join(extensionsPath(), 'my.ext'))).toBe(false);
+      expect(extensions.getExtension('my.ext')).toBeNull();
+      expect(JSON.parse(readStore() ?? '{}').extensions).toEqual({});
     });
 
     test('a failed folder removal keeps the store entry and reloads the extension', async () => {

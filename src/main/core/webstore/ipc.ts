@@ -1,7 +1,9 @@
-import { ipcMain } from 'electron';
+import { ipcMain, type IpcMainInvokeEvent } from 'electron';
+import type { Browser, Window } from '@/core';
+import { createHandler, modalChecker, windowChecker } from '@/utils';
 import type { WebStore } from './webstore';
 
-export function setupWebStoreIPC(webstore: WebStore) {
+export function setupWebStoreIPC(webstore: WebStore, browser: Browser) {
   ipcMain.handle('webstore:begin-install', (event, details: unknown) =>
     webstore.beginInstall(event, details),
   );
@@ -18,5 +20,22 @@ export function setupWebStoreIPC(webstore: WebStore) {
   );
   ipcMain.handle('webstore:management-set-enabled', (event, id: unknown, enabled: unknown) =>
     webstore.setEnabled(event, id, enabled),
+  );
+
+  createHandler<{ win: Window; event: IpcMainInvokeEvent }>(
+    'webstore:install-prompt-get',
+    'handle',
+    browser,
+    [windowChecker, modalChecker],
+    async ({ win, event }) => webstore.installPrompt(win.id, event.sender.id),
+  );
+
+  createHandler<{ win: Window; event: IpcMainInvokeEvent; accepted: unknown }>(
+    'webstore:install-prompt-respond',
+    'handle',
+    browser,
+    [windowChecker, modalChecker],
+    async ({ win, event, accepted }) =>
+      webstore.respondInstallPrompt(win.id, event.sender.id, accepted === true),
   );
 }

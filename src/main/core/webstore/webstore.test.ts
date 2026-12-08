@@ -18,12 +18,20 @@ const defaultSession = { name: 'default' } as unknown as Session;
 const privateSession = { name: 'private' } as unknown as Session;
 const internalSession = { name: 'internal' } as unknown as Session;
 
-function makeEvent(url = STORE_URL, session: object = defaultSession, senderId = 7) {
-  return {
-    sender: { id: senderId, session },
-    senderFrame: { url },
-  } as unknown as IpcMainInvokeEvent;
+function makeSender(senderId = 7, session: object = defaultSession) {
+  return Object.assign(new EventEmitter(), { id: senderId, session });
 }
+
+function makeEvent(
+  url = STORE_URL,
+  session: object = defaultSession,
+  senderId = 7,
+  sender = makeSender(senderId, session),
+) {
+  return { sender, senderFrame: { url } } as unknown as IpcMainInvokeEvent;
+}
+
+const CONFIRMED = { manifest_version: 3, name: 'Sample', version: '1.0.0' };
 
 function makeExtension(overrides: Partial<IExtension> = {}): IExtension {
   return {
@@ -45,6 +53,9 @@ describe('WebStore', () => {
     toggle: ReturnType<typeof vi.fn>;
   };
   let confirmUninstall: ReturnType<typeof vi.fn<IWebStoreHost['confirmUninstall']>>;
+  let confirmInstall: ReturnType<typeof vi.fn<IWebStoreHost['confirmInstall']>>;
+  let installPrompt: ReturnType<typeof vi.fn<IWebStoreHost['installPrompt']>>;
+  let respondInstallPrompt: ReturnType<typeof vi.fn<IWebStoreHost['respondInstallPrompt']>>;
   let targets: IWebStoreTarget[];
   let webstore: WebStore;
 
@@ -68,6 +79,9 @@ describe('WebStore', () => {
       }),
     };
     confirmUninstall = vi.fn<IWebStoreHost['confirmUninstall']>(async () => true);
+    confirmInstall = vi.fn<IWebStoreHost['confirmInstall']>(async () => true);
+    installPrompt = vi.fn<IWebStoreHost['installPrompt']>(() => null);
+    respondInstallPrompt = vi.fn<IWebStoreHost['respondInstallPrompt']>(() => false);
     targets = [];
     webstore = new WebStore(
       extensions,
@@ -75,7 +89,13 @@ describe('WebStore', () => {
         isPrivateSession: (ses) => ses === privateSession,
         isExtensionSession: (ses) => ses === defaultSession,
       },
-      { confirmUninstall, targets: () => targets },
+      {
+        confirmUninstall,
+        confirmInstall,
+        installPrompt,
+        respondInstallPrompt,
+        targets: () => targets,
+      },
     );
   });
 
@@ -143,17 +163,111 @@ describe('WebStore', () => {
     });
 
     test('returns user_cancelled when the confirmation is declined', async () => {
-      const confirm = vi.spyOn(webstore, 'confirmInstall').mockResolvedValue(false);
+      confirmInstall.mockResolvedValue(false);
       expect(await approve()).toEqual({ value: 'user_cancelled', error: 'User cancelled install' });
-      expect(confirm).toHaveBeenCalledWith(
-        { manifest_version: 3, name: 'Sample', version: '1.0.0' },
-        ID,
+      expect(confirmInstall).toHaveBeenCalledWith(
+        {
+          id: ID,
+          manifest: { manifest_version: 3, name: 'Sample', version: '1.0.0' },
+          localizedName: undefined,
+          iconUrl: undefined,
+        },
         expect.objectContaining({ id: 7 }),
       );
       expect(await webstore.completeInstall(makeEvent(), ID)).toMatchObject({
         value: 'unknown_error',
       });
       expect(extensions.installFromWebStore).not.toHaveBeenCalled();
+      expect(installed).toEqual({});
+    });
+
+    test('asks for confirmation with the store-provided name and icon', async () => {
+      await webstore.beginInstall(makeEvent(), {
+        id: ID,
+        manifest: MANIFEST,
+        localizedName: 'Sample Localized',
+        iconUrl: 'https://lh3.googleusercontent.com/icon',
+      });
+      expect(confirmInstall).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: ID,
+          localizedName: 'Sample Localized',
+          iconUrl: 'https://lh3.googleusercontent.com/icon',
+        }),
+        expect.objectContaining({ id: 7 }),
+      );
+    });
+
+    test('an accepted confirmation lets the install proceed', async () => {
+      expect(await approve()).toEqual({ value: '' });
+      expect(confirmInstall).toHaveBeenCalledTimes(1);
+      expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({});
+      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, CONFIRMED);
+    });
+
+    test('a failing confirmation is treated as cancelled', async () => {
+      confirmInstall.mockRejectedValueOnce(new Error('no window'));
+      expect(await approve()).toEqual({ value: 'user_cancelled', error: 'User cancelled install' });
+      expect(await webstore.completeInstall(makeEvent(), ID)).toMatchObject({
+        value: 'unknown_error',
+      });
+      expect(extensions.installFromWebStore).not.toHaveBeenCalled();
+    });
+
+    test('rejects a second request from the same sender while one is pending', async () => {
+      let answer: (accepted: boolean) => void = () => {};
+      confirmInstall.mockImplementationOnce(
+        () => new Promise<boolean>((resolve) => (answer = resolve)),
+      );
+      const first = approve();
+      const otherId = 'b'.repeat(32);
+
+      expect(await webstore.beginInstall(makeEvent(), { id: otherId, manifest: MANIFEST })).toEqual(
+        { value: 'install_in_progress', error: 'An install is already in progress' },
+      );
+      expect(confirmInstall).toHaveBeenCalledTimes(1);
+
+      answer(false);
+      expect(await first).toMatchObject({ value: 'user_cancelled' });
+      expect(await approve()).toEqual({ value: '' });
+      expect(confirmInstall).toHaveBeenCalledTimes(2);
+      expect(extensions.installFromWebStore).not.toHaveBeenCalled();
+    });
+
+    test('the pending guard is released when the confirmation fails', async () => {
+      confirmInstall.mockRejectedValueOnce(new Error('boom'));
+      await approve();
+      expect(await approve()).toEqual({ value: '' });
+    });
+
+    test('different senders confirm independently', async () => {
+      let answer: (accepted: boolean) => void = () => {};
+      confirmInstall.mockImplementationOnce(
+        () => new Promise<boolean>((resolve) => (answer = resolve)),
+      );
+      const first = approve(makeEvent(STORE_URL, defaultSession, 1));
+      expect(await approve(makeEvent(STORE_URL, defaultSession, 2))).toEqual({ value: '' });
+      answer(true);
+      expect(await first).toEqual({ value: '' });
+    });
+  });
+
+  describe('install prompt', () => {
+    test('delegates reading and answering to the host', () => {
+      const prompt = {
+        id: ID,
+        name: 'Sample',
+        iconUrl: null,
+        permissions: [],
+        optionalPermissions: [],
+      };
+      installPrompt.mockReturnValueOnce(prompt);
+      respondInstallPrompt.mockReturnValueOnce(true);
+
+      expect(webstore.installPrompt(1, 100)).toBe(prompt);
+      expect(installPrompt).toHaveBeenCalledWith(1, 100);
+      expect(webstore.respondInstallPrompt(1, 100, true)).toBe(true);
+      expect(respondInstallPrompt).toHaveBeenCalledWith(1, 100, true);
     });
   });
 
@@ -162,7 +276,78 @@ describe('WebStore', () => {
       await approve();
       expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({});
       expect(extensions.installFromWebStore).toHaveBeenCalledTimes(1);
-      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID);
+      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, CONFIRMED);
+    });
+
+    test('installs with the manifest that was confirmed', async () => {
+      const confirmed = { ...CONFIRMED, permissions: ['history'] };
+      await webstore.beginInstall(makeEvent(), { id: ID, manifest: JSON.stringify(confirmed) });
+      await webstore.completeInstall(makeEvent(), ID);
+      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, confirmed);
+    });
+
+    test('a CRX that does not match the confirmation reports manifest_error', async () => {
+      extensions.installFromWebStore.mockRejectedValueOnce(
+        new Error('Extension manifest does not match the confirmed install'),
+      );
+      await approve();
+      expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({
+        value: 'manifest_error',
+        error: 'Extension manifest does not match the confirmed install',
+      });
+    });
+
+    describe('approval lifetime', () => {
+      const noPending = { value: 'unknown_error', error: 'No pending install for this extension' };
+
+      test('a main-frame navigation of the sender drops the approval', async () => {
+        const sender = makeSender();
+        await approve(makeEvent(STORE_URL, defaultSession, 7, sender));
+        sender.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+        expect(await webstore.completeInstall(makeEvent(), ID)).toEqual(noPending);
+        expect(extensions.installFromWebStore).not.toHaveBeenCalled();
+        expect(sender.listenerCount('did-start-navigation')).toBe(0);
+      });
+
+      test.each([
+        ['same-document', { isMainFrame: true, isSameDocument: true }],
+        ['subframe', { isMainFrame: false, isSameDocument: false }],
+      ])('a %s navigation keeps the approval', async (_name, details) => {
+        const sender = makeSender();
+        await approve(makeEvent(STORE_URL, defaultSession, 7, sender));
+        sender.emit('did-start-navigation', details);
+        expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({});
+        expect(sender.listenerCount('did-start-navigation')).toBe(0);
+      });
+
+      test('an unconsumed approval expires after five minutes', async () => {
+        vi.useFakeTimers();
+        try {
+          const sender = makeSender();
+          await approve(makeEvent(STORE_URL, defaultSession, 7, sender));
+          vi.advanceTimersByTime(5 * 60 * 1000 - 1);
+          await approve(makeEvent(STORE_URL, defaultSession, 8));
+          expect(
+            await webstore.completeInstall(makeEvent(STORE_URL, defaultSession, 8), ID),
+          ).toEqual({});
+          vi.advanceTimersByTime(1);
+          expect(await webstore.completeInstall(makeEvent(), ID)).toEqual(noPending);
+          expect(sender.listenerCount('did-start-navigation')).toBe(0);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      test('a consumed approval clears its timer', async () => {
+        vi.useFakeTimers();
+        try {
+          await approve();
+          await webstore.completeInstall(makeEvent(), ID);
+          expect(vi.getTimerCount()).toBe(0);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
     });
 
     test('requires a prior approval from the same sender', async () => {
@@ -252,6 +437,20 @@ describe('WebStore', () => {
         error: 'Web Store APIs are only available on the Chrome Web Store',
       });
     });
+
+    test('hides extensions that were not installed from the store', async () => {
+      const localId = 'c'.repeat(32);
+      installed[ID] = makeExtension();
+      installed[localId] = makeExtension({ id: localId, source: 'unpacked' });
+      installed['local-folder'] = makeExtension({ id: 'local-folder', source: 'unpacked' });
+
+      expect((await webstore.getAll(makeEvent())).value).toEqual([
+        expect.objectContaining({ id: ID }),
+      ]);
+      expect(await webstore.get(makeEvent(), localId)).toEqual({
+        error: `Failed to find extension with id ${localId}.`,
+      });
+    });
   });
 
   describe('management.uninstall', () => {
@@ -305,6 +504,16 @@ describe('WebStore', () => {
       expect(extensions.uninstall).toHaveBeenCalledWith(ID);
     });
 
+    test('refuses extensions not installed from the store and changes nothing', async () => {
+      installed[ID] = makeExtension({ source: 'unpacked' });
+      expect(await webstore.uninstall(makeEvent(), ID, { showConfirmDialog: true })).toEqual({
+        error: `Failed to find extension with id ${ID}.`,
+      });
+      expect(confirmUninstall).not.toHaveBeenCalled();
+      expect(extensions.uninstall).not.toHaveBeenCalled();
+      expect(installed[ID]).toBeDefined();
+    });
+
     test('reports an uninstall failure', async () => {
       installed[ID] = makeExtension();
       extensions.uninstall.mockRejectedValueOnce(new Error('busy'));
@@ -335,6 +544,15 @@ describe('WebStore', () => {
         error: `Failed to find extension with id ${'b'.repeat(32)}.`,
       });
       expect(extensions.toggle).not.toHaveBeenCalled();
+    });
+
+    test('refuses extensions not installed from the store and changes nothing', async () => {
+      installed[ID] = makeExtension({ enabled: true, source: 'unpacked' });
+      expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({
+        error: `Failed to find extension with id ${ID}.`,
+      });
+      expect(extensions.toggle).not.toHaveBeenCalled();
+      expect(installed[ID].enabled).toBe(true);
     });
 
     test('toggles only when the state changes', async () => {
@@ -413,6 +631,19 @@ describe('WebStore', () => {
         'management.onUninstalled',
         ID,
       );
+    });
+
+    test('does not announce toggles of extensions not installed from the store', () => {
+      const store = frame(STORE_URL);
+      targets = [{ session: defaultSession, frames: [store] }];
+      const channel = new EventEmitter();
+      webstore.watch(channel);
+
+      installed[ID] = makeExtension({ source: 'unpacked' });
+      channel.emit('extensions:installed', ID);
+      channel.emit('extensions:toggled', ID, true);
+
+      expect(store.send).not.toHaveBeenCalled();
     });
 
     test('skips install and toggle events for unknown extensions', () => {
