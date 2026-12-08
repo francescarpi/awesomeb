@@ -398,4 +398,108 @@ describe('Extensions install from CRX', () => {
     expect(url.searchParams.get('prodversion')).toBe(String(process.versions.chrome));
     expect(installed).toMatchObject({ id, enabled: true, source: 'webstore' });
   });
+
+  test('install and toggle emit id-specific events', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest()), keys), id);
+    expect(emit).toHaveBeenCalledWith('extensions:installed', id);
+
+    extensions.toggle(id);
+    expect(emit).toHaveBeenCalledWith('extensions:toggled', id, false);
+  });
+
+  describe('uninstall', () => {
+    function uninstallEntries(): string[] {
+      return fs
+        .readdirSync(userDataPath())
+        .filter((name) => name.startsWith('extension-uninstall-'));
+    }
+
+    test('removes the folder and store entry, unloads everywhere and emits events', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest()), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+      await extensions.uninstall(id);
+
+      expect(fs.existsSync(path.join(extensionsPath(), id))).toBe(false);
+      expect(extensions.getExtension(id)).toBeNull();
+      expect(JSON.parse(readStore() ?? '{}').extensions).toEqual({});
+      for (const ses of sessions) {
+        expect(ses.extensions.removeExtension).toHaveBeenCalledWith(id);
+        expect(ses.loaded.has(id)).toBe(false);
+      }
+      expect(emit).toHaveBeenCalledWith('extensions:uninstalled', id);
+      expect(emit).toHaveBeenCalledWith('extensions:enabled-changed');
+      expect(uninstallEntries()).toEqual([]);
+    });
+
+    test('removes an unpacked extension', async () => {
+      const dir = path.join(extensionsPath(), 'local-ext', '1.0');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest('1.0')));
+      const extensions = new Extensions(browser);
+      extensions.refresh();
+      expect(extensions.getExtension('local-ext')).toMatchObject({ source: 'unpacked' });
+
+      await extensions.uninstall('local-ext');
+
+      expect(fs.existsSync(path.join(extensionsPath(), 'local-ext'))).toBe(false);
+      expect(extensions.all).toEqual([]);
+      extensions.refresh();
+      expect(extensions.all).toEqual([]);
+    });
+
+    test('an unknown id changes nothing', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest()), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+      const treeBefore = listTree(extensionsPath());
+      for (const ses of sessions) ses.extensions.removeExtension.mockClear();
+
+      await expect(extensions.uninstall('b'.repeat(32))).rejects.toThrow(
+        `Extension ${'b'.repeat(32)} not found`,
+      );
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(extensionsPath())).toEqual(treeBefore);
+      expect(emit).not.toHaveBeenCalled();
+      for (const ses of sessions) {
+        expect(ses.extensions.removeExtension).not.toHaveBeenCalled();
+        expect(ses.loaded.has(id)).toBe(true);
+      }
+    });
+
+    test('a failed folder removal keeps the store entry and reloads the extension', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest()), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+      const treeBefore = listTree(extensionsPath());
+      vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+        throw new Error('busy');
+      });
+
+      await expect(extensions.uninstall(id)).rejects.toThrow('busy');
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(extensionsPath())).toEqual(treeBefore);
+      expect(emit).not.toHaveBeenCalledWith('extensions:uninstalled', id);
+      expect(uninstallEntries()).toEqual([]);
+      for (const ses of sessions) {
+        expect(ses.loaded.has(id)).toBe(true);
+      }
+    });
+  });
 });

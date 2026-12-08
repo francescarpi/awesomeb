@@ -27,5 +27,11 @@
     "goToPage": "Ir a {{label}}",
     "nextShortcut": "Tab",
     "prevShortcut": "Mayús+Tab"
+  },
+  "extensionUninstall": {
+    "title": "Desinstalar extensión",
+    "message": "¿Quitar «{{name}}»?",
+    "detail": "La extensión y sus archivos se eliminarán de AwesomeB.",
+    "confirm": "Quitar"
   }
 }

@@ -113,7 +113,10 @@
     "id": "ID",
     "version": "Versió",
     "bookmarksBar": "Barra de marcadors",
-    "otherBookmarks": "Altres marcadors"
+    "otherBookmarks": "Altres marcadors",
+    "uninstall": "Desinstal·la",
+    "uninstallConfirm": "Vols desinstal·lar aquesta extensió?",
+    "uninstallError": "No s'ha pogut desinstal·lar l'extensió"
   },
   "findInPage": {
     "placeholder": "Cerca a la pàgina...",

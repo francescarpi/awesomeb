@@ -360,6 +360,9 @@ const abExtensions = {
   toggle: (id: TExtensionId) => {
     return ipcRenderer.invoke('extensions:toggle', { id });
   },
+  uninstall: (id: TExtensionId) => {
+    return ipcRenderer.invoke('extensions:uninstall', { id });
+  },
   onRefresh: (callback: (event: IpcRendererEvent, extensions: IExtension[]) => void) => {
     ipcRenderer.on('extensions:on-refresh', callback);
   },

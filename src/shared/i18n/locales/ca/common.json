@@ -27,5 +27,11 @@
     "goToPage": "Anar a {{label}}",
     "nextShortcut": "Tab",
     "prevShortcut": "Maj+Tab"
+  },
+  "extensionUninstall": {
+    "title": "Desinstal·la l'extensió",
+    "message": "Vols suprimir «{{name}}»?",
+    "detail": "L'extensió i els seus fitxers s'eliminaran d'AwesomeB.",
+    "confirm": "Suprimeix"
   }
 }

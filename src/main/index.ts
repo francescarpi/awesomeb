@@ -33,6 +33,7 @@ import {
   setupAdBlockerIPC,
 } from '@/core';
 import { setupUIIPC } from '@/ui';
+import { createWebStore, registerWebStoreSession, setupWebStoreIPC } from '@/core/webstore';
 import { applyInstanceScope, resolveInstanceTag } from '@/instance';
 import { setupLogs, setupAbout, setupFeatures } from './boot';
 import { registerAppEvents, startClosedTabsPurge } from './app.events';
@@ -74,6 +75,7 @@ if (!gotTheLock) {
     for (const partition of partitions.allForExtensions) {
       registerSessionEvents(browser, partition.ses);
       setupExtensionsServiceWorkerIPC(browser, partition.ses);
+      registerWebStoreSession(partition.ses);
       for (const ext of browser.extensions.active) {
         extPromises.add(loadExtensionToSession(partition.ses, ext));
       }
@@ -109,6 +111,7 @@ if (!gotTheLock) {
     setupAppUpdaterIPC(browser);
     setupI18nIPC(browser);
     setupAutomationIPC(browser);
+    setupWebStoreIPC(createWebStore(browser));
 
     if (config.wasConfigured) {
       await browser.loadSession();

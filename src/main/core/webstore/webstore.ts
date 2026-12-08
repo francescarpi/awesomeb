@@ -1,0 +1,262 @@
+import type { EventEmitter } from 'events';
+import type { IpcMainInvokeEvent, Session, WebContents } from 'electron';
+import log from 'electron-log';
+import type { IExtension, TExtensionId } from '~/types';
+import {
+  isWebStoreUrl,
+  isValidExtensionId,
+  installErrorResult,
+  extensionStatus,
+  toManagementInfo,
+  WEBSTORE_EVENT_CHANNEL,
+  type TWebStoreResult,
+} from './helpers';
+
+const scopeLog = log.scope('WebStore');
+
+export interface IWebStoreResponse<T = unknown> {
+  value?: T;
+  error?: string;
+}
+
+export interface IWebStoreExtensions {
+  getExtension(id: TExtensionId): IExtension | null;
+  readonly all: IExtension[];
+  installFromWebStore(id: TExtensionId): Promise<IExtension>;
+  uninstall(id: TExtensionId): Promise<void>;
+  toggle(id: TExtensionId): IExtension | null;
+}
+
+export interface IWebStoreSessions {
+  isPrivateSession(ses: Session): boolean;
+  isExtensionSession(ses: Session): boolean;
+}
+
+export interface IWebStoreFrame {
+  readonly url: string;
+  send(channel: string, ...args: unknown[]): void;
+}
+
+export interface IWebStoreTarget {
+  session: Session;
+  frames: IWebStoreFrame[];
+}
+
+export interface IWebStoreHost {
+  confirmUninstall(extension: IExtension, sender: WebContents): Promise<boolean>;
+  targets(): IWebStoreTarget[];
+}
+
+interface ISenderRejection {
+  result: TWebStoreResult;
+  error: string;
+}
+
+const INVALID_ID = 'Invalid extension id';
+
+function notFound(id: unknown): string {
+  return `Failed to find extension with id ${String(id)}.`;
+}
+
+export class WebStore {
+  private readonly _approved = new Set<string>();
+
+  constructor(
+    private readonly _extensions: IWebStoreExtensions,
+    private readonly _sessions: IWebStoreSessions,
+    private readonly _host: IWebStoreHost,
+  ) {}
+
+  watch(events: EventEmitter) {
+    events.on('extensions:installed', (id: TExtensionId) => {
+      const extension = this._extensions.getExtension(id);
+      if (extension) this.broadcast('management.onInstalled', toManagementInfo(extension));
+    });
+    events.on('extensions:toggled', (id: TExtensionId, enabled: boolean) => {
+      const extension = this._extensions.getExtension(id);
+      if (!extension) return;
+      this.broadcast(
+        enabled ? 'management.onEnabled' : 'management.onDisabled',
+        toManagementInfo(extension),
+      );
+    });
+    events.on('extensions:uninstalled', (id: TExtensionId) => {
+      this.broadcast('management.onUninstalled', id);
+    });
+  }
+
+  broadcast(event: string, payload: unknown) {
+    for (const { session, frames } of this._host.targets()) {
+      if (this._sessions.isPrivateSession(session)) continue;
+      if (!this._sessions.isExtensionSession(session)) continue;
+      for (const frame of frames) {
+        if (!isWebStoreUrl(frame.url)) continue;
+        try {
+          frame.send(WEBSTORE_EVENT_CHANNEL, event, payload);
+        } catch (err) {
+          scopeLog.warn(`Could not deliver ${event} to ${frame.url}`, err);
+        }
+      }
+    }
+  }
+
+  async confirmInstall(
+    _manifest: Record<string, unknown>,
+    _id: TExtensionId,
+    _sender: WebContents,
+  ): Promise<boolean> {
+    return true;
+  }
+
+  async beginInstall(
+    event: IpcMainInvokeEvent,
+    details: unknown,
+  ): Promise<IWebStoreResponse<TWebStoreResult>> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { value: rejection.result, error: rejection.error };
+
+    const { id, manifest: rawManifest } = (
+      details && typeof details === 'object' ? details : {}
+    ) as { id?: unknown; manifest?: unknown };
+    if (!isValidExtensionId(id)) return { value: 'invalid_id', error: INVALID_ID };
+
+    const manifest = parseManifest(rawManifest);
+    if (!manifest) return { value: 'manifest_error', error: 'Invalid manifest' };
+
+    if (this._extensions.getExtension(id)) {
+      return { value: 'already_installed', error: 'This item is already installed' };
+    }
+
+    if (!(await this.confirmInstall(manifest, id, event.sender))) {
+      return { value: 'user_cancelled', error: 'User cancelled install' };
+    }
+
+    this._approved.add(approvalKey(event, id));
+    return { value: '' };
+  }
+
+  async completeInstall(
+    event: IpcMainInvokeEvent,
+    id: unknown,
+  ): Promise<IWebStoreResponse<TWebStoreResult>> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { value: rejection.result, error: rejection.error };
+    if (!isValidExtensionId(id)) return { value: 'invalid_id', error: INVALID_ID };
+
+    if (!this._approved.delete(approvalKey(event, id))) {
+      return { value: 'unknown_error', error: 'No pending install for this extension' };
+    }
+
+    try {
+      await this._extensions.installFromWebStore(id);
+      return {};
+    } catch (err) {
+      scopeLog.error(`Failed to install ${id} from the Web Store`, err);
+      return {
+        value: installErrorResult(err),
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  async getExtensionStatus(event: IpcMainInvokeEvent, id: unknown): Promise<IWebStoreResponse> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { error: rejection.error };
+    if (!isValidExtensionId(id)) return { error: INVALID_ID };
+    return { value: extensionStatus(this._extensions.getExtension(id)) };
+  }
+
+  async getAll(event: IpcMainInvokeEvent): Promise<IWebStoreResponse> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { error: rejection.error };
+    return { value: this._extensions.all.map(toManagementInfo) };
+  }
+
+  async get(event: IpcMainInvokeEvent, id: unknown): Promise<IWebStoreResponse> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { error: rejection.error };
+    const extension = isValidExtensionId(id) ? this._extensions.getExtension(id) : null;
+    if (!extension) return { error: notFound(id) };
+    return { value: toManagementInfo(extension) };
+  }
+
+  async uninstall(
+    event: IpcMainInvokeEvent,
+    id: unknown,
+    _options?: unknown,
+  ): Promise<IWebStoreResponse<never>> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { error: rejection.error };
+    if (!isValidExtensionId(id)) return { error: INVALID_ID };
+    const extension = this._extensions.getExtension(id);
+    if (!extension) return { error: notFound(id) };
+
+    try {
+      if (!(await this._host.confirmUninstall(extension, event.sender))) {
+        return { error: 'User cancelled uninstall' };
+      }
+      await this._extensions.uninstall(id);
+      return {};
+    } catch (err) {
+      scopeLog.error(`Failed to uninstall ${id} from the Web Store`, err);
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  async setEnabled(
+    event: IpcMainInvokeEvent,
+    id: unknown,
+    enabled: unknown,
+  ): Promise<IWebStoreResponse<never>> {
+    const rejection = this.checkSender(event);
+    if (rejection) return { error: rejection.error };
+    if (!isValidExtensionId(id)) return { error: INVALID_ID };
+    if (typeof enabled !== 'boolean') return { error: 'Invalid enabled value' };
+    const extension = this._extensions.getExtension(id);
+    if (!extension) return { error: notFound(id) };
+    if (extension.enabled !== enabled) this._extensions.toggle(id);
+    return {};
+  }
+
+  private checkSender(event: IpcMainInvokeEvent): ISenderRejection | null {
+    const frameUrl = event.senderFrame?.url ?? '';
+    if (!isWebStoreUrl(frameUrl)) {
+      scopeLog.warn(`Rejected Web Store request from "${frameUrl}"`);
+      return {
+        result: 'unknown_error',
+        error: 'Web Store APIs are only available on the Chrome Web Store',
+      };
+    }
+    const ses = event.sender.session;
+    if (this._sessions.isPrivateSession(ses)) {
+      return {
+        result: 'blocked_by_policy',
+        error: 'Extensions cannot be installed from a private tab',
+      };
+    }
+    if (!this._sessions.isExtensionSession(ses)) {
+      return {
+        result: 'blocked_by_policy',
+        error: 'Extensions cannot be installed in this session',
+      };
+    }
+    return null;
+  }
+}
+
+function approvalKey(event: IpcMainInvokeEvent, id: TExtensionId): string {
+  return `${event.sender.id}:${id}`;
+}
+
+function parseManifest(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}

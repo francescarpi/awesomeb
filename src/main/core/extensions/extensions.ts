@@ -1,4 +1,6 @@
 import Store from 'electron-store';
+import fs from 'fs';
+import path from 'path';
 import { net } from 'electron';
 import { ExtensionsStoreScheme, type IExtensionsStore, type IExtension } from './schemes';
 import { userDataPath, extensionsPath } from '@/paths';
@@ -110,8 +112,63 @@ export class Extensions {
     this._browser.eventsChannel.emit('extensions:enabled-changed');
 
     this.loadUnloadExtensionToAllSessions(id, enabled ? 'load' : 'unload');
+    this._browser.eventsChannel.emit('extensions:toggled', id, enabled);
 
     return this.getExtension(id);
+  }
+
+  async uninstall(id: TExtensionId): Promise<void> {
+    const extension = this.getExtension(id);
+    if (!extension) {
+      throw new Error(`Extension ${id} not found`);
+    }
+    if (this._installing.has(id)) {
+      throw new Error(`Extension ${id} is being installed`);
+    }
+
+    const root = path.resolve(extensionsPath());
+    const extensionDir = path.resolve(root, id);
+    if (path.dirname(extensionDir) !== root) {
+      throw new Error(`Invalid extension id ${id}`);
+    }
+
+    this._installing.add(id);
+    try {
+      await this.loadUnloadExtensionToAllSessions(id, 'unload');
+
+      let trashRoot: string | null = null;
+      if (fs.lstatSync(extensionDir, { throwIfNoEntry: false })) {
+        trashRoot = fs.mkdtempSync(path.join(userDataPath(), 'extension-uninstall-'));
+        try {
+          fs.renameSync(extensionDir, path.join(trashRoot, 'content'));
+        } catch (err) {
+          fs.rmSync(trashRoot, { recursive: true, force: true });
+          if (extension.enabled) {
+            await this.loadUnloadExtensionToAllSessions(id, 'load');
+          }
+          throw err;
+        }
+      }
+
+      const extensions = this._store.get('extensions');
+      delete extensions[id];
+      ExtensionsStoreScheme.parse({ extensions });
+      this._store.set('extensions', extensions);
+
+      if (trashRoot) {
+        try {
+          fs.rmSync(trashRoot, { recursive: true, force: true });
+        } catch (err) {
+          scopeLog.error(`Uninstalled ${id} but could not delete ${trashRoot}`, err);
+        }
+      }
+
+      scopeLog.info(`Uninstalled extension ${id}`);
+      this._browser.eventsChannel.emit('extensions:enabled-changed');
+      this._browser.eventsChannel.emit('extensions:uninstalled', id);
+    } finally {
+      this._installing.delete(id);
+    }
   }
 
   getExtension(id: TExtensionId): IExtension | null {
@@ -238,6 +295,7 @@ export class Extensions {
 
         await this.loadUnloadExtensionToAllSessions(id, 'load');
         this._browser.eventsChannel.emit('extensions:enabled-changed');
+        this._browser.eventsChannel.emit('extensions:installed', id);
         scopeLog.info(`Installed extension ${id} (${staged.manifest.version})`);
 
         return extension;

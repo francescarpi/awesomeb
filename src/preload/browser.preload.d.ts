@@ -202,6 +202,7 @@ declare global {
     active: (winId?: TWindowId) => Promise<IExtensions>;
     refresh: () => Promise<IExtensions>;
     toggle: (id: TExtensionId) => Promise<IExtension[]>;
+    uninstall: (id: TExtensionId) => Promise<IExtensions>;
     onRefresh: (callback: (event: IpcRendererEvent, extensions: IExtension[]) => void) => void;
     openPopup: (winId: TWindowId, extensionId: TExtensionId, x: number, y: number) => Promise<void>;
     closePopup: (winId: TWindowId) => Promise<void>;

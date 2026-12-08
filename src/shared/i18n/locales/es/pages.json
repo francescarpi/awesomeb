@@ -113,7 +113,10 @@
     "id": "ID",
     "version": "Versión",
     "bookmarksBar": "Barra de marcadores",
-    "otherBookmarks": "Otros marcadores"
+    "otherBookmarks": "Otros marcadores",
+    "uninstall": "Desinstalar",
+    "uninstallConfirm": "¿Desinstalar esta extensión?",
+    "uninstallError": "No se ha podido desinstalar la extensión"
   },
   "findInPage": {
     "placeholder": "Buscar en la página...",
