@@ -102,6 +102,9 @@ importers:
       emoji-picker-element-data:
         specifier: 1.9.0
         version: 1.9.0
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       i18next-fs-backend:
         specifier: 2.7.3
         version: 2.7.3
@@ -2732,8 +2735,8 @@ packages:
       picomatch:
         optional: true
 
-  fflate@0.8.3:
-    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
@@ -5518,7 +5521,7 @@ snapshots:
       '@cyberalien/svg-utils': 1.2.19
       '@iconify/types': 2.0.0
       '@iconify/utils': 3.1.4
-      fflate: 0.8.3
+      fflate: 0.8.4
       modern-tar: 0.7.7
       pathe: 2.0.3
       svgo: 4.1.0
@@ -7401,7 +7404,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  fflate@0.8.3: {}
+  fflate@0.8.4: {}
 
   file-entry-cache@11.1.5:
     dependencies:
