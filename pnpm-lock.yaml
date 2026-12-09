@@ -68,7 +68,7 @@ importers:
         version: 2.20.3
       '@ghostery/adblocker-electron':
         specifier: ^2.20.3
-        version: 2.20.3(electron@45.6.2)
+        version: 2.20.3(electron@45.7.0)
       '@thednp/color-picker':
         specifier: 3.0.2
         version: 3.0.2
@@ -161,8 +161,8 @@ importers:
         specifier: 5.8.3
         version: 5.8.3
       electron:
-        specifier: 45.6.2
-        version: 45.6.2
+        specifier: 45.7.0
+        version: 45.7.0
       electron-builder:
         specifier: 26.18.0
         version: 26.18.0(electron-builder-squirrel-windows@26.15.3)
@@ -2612,8 +2612,8 @@ packages:
     resolution: {integrity: sha512-bO3y10YikuUwUuDUQRM4KfwNkKhnpVO7IPdbsrejwN9/AABJzzTQ4GeHwyzNSrVO+tEH3/Np255a3sVZpZDjvg==}
     engines: {node: '>=8.0.0'}
 
-  electron@45.6.2:
-    resolution: {integrity: sha512-n6NrlspY+su2gB3NlYQF7Vk1Mn0Je88eH9ccUyIaAxp2j5JwmFkzQn0Pmw6rPwJOD0tFpTQJps8E5fZv2bbuhA==}
+  electron@45.7.0:
+    resolution: {integrity: sha512-NLIUxheb2Q0rw7f046PrNmL/ZcS16PVq3baFNS2qBkfnvB6W2KQc6vYxaUlbmWHHlQI7zagLGajCxzaXRwCxxw==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -5575,16 +5575,16 @@ snapshots:
     dependencies:
       '@ghostery/adblocker-extended-selectors': 2.20.3
 
-  '@ghostery/adblocker-electron-preload@2.20.3(electron@45.6.2)':
+  '@ghostery/adblocker-electron-preload@2.20.3(electron@45.7.0)':
     dependencies:
       '@ghostery/adblocker-content': 2.20.3
-      electron: 45.6.2
+      electron: 45.7.0
 
-  '@ghostery/adblocker-electron@2.20.3(electron@45.6.2)':
+  '@ghostery/adblocker-electron@2.20.3(electron@45.7.0)':
     dependencies:
       '@ghostery/adblocker': 2.20.3
-      '@ghostery/adblocker-electron-preload': 2.20.3(electron@45.6.2)
-      electron: 45.6.2
+      '@ghostery/adblocker-electron-preload': 2.20.3(electron@45.7.0)
+      electron: 45.7.0
       tldts-experimental: 7.5.5
 
   '@ghostery/adblocker-extended-selectors@2.20.3': {}
@@ -7310,7 +7310,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@45.6.2:
+  electron@45.7.0:
     dependencies:
       '@electron-internal/extract-zip': 1.0.8
       '@electron/get': 5.1.0
