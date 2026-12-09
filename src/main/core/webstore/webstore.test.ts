@@ -552,7 +552,33 @@ describe('WebStore', () => {
       installed[ID] = makeExtension();
       expect(await webstore.uninstall(makeEvent(), ID)).toEqual({});
       expect(confirmUninstall).toHaveBeenCalledTimes(1);
-      expect(extensions.uninstall).toHaveBeenCalledWith(ID);
+      expect(extensions.uninstall).toHaveBeenCalledWith(ID, {
+        expectSource: 'webstore',
+        expectManifestPath: '/tmp/manifest.json',
+      });
+    });
+
+    test('passes the confirmed install even if the entry changes during confirmation', async () => {
+      installed[ID] = makeExtension();
+      confirmUninstall.mockImplementationOnce(async () => {
+        installed[ID] = makeExtension({ source: 'unpacked', manifestPath: '/tmp/manual.json' });
+        return true;
+      });
+      await webstore.uninstall(makeEvent(), ID, {});
+      expect(extensions.uninstall).toHaveBeenCalledWith(ID, {
+        expectSource: 'webstore',
+        expectManifestPath: '/tmp/manifest.json',
+      });
+    });
+
+    test('maps a changed target to a not-found error', async () => {
+      installed[ID] = makeExtension();
+      extensions.uninstall.mockRejectedValueOnce(
+        new Error(`Extension ${ID} changed before it could be uninstalled`),
+      );
+      expect(await webstore.uninstall(makeEvent(), ID, {})).toEqual({
+        error: `Failed to find extension with id ${ID}.`,
+      });
     });
 
     test('refuses extensions not installed from the store and changes nothing', async () => {

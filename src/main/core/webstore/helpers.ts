@@ -8,6 +8,10 @@ export const WEBSTORE_URL_PATTERNS = [
 
 export const WEBSTORE_EVENT_CHANNEL = 'webstore:management-event';
 
+export function uninstallTargetChangedError(id: string): string {
+  return `Extension ${id} changed before it could be uninstalled`;
+}
+
 export type TWebStoreResult =
   | ''
   | 'success'

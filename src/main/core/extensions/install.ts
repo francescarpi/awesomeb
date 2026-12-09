@@ -103,15 +103,16 @@ export function commitStagedExtension(staged: IStagedExtension, extensionsRoot: 
 export function rollbackCommittedExtension(staged: IStagedExtension, extensionsRoot: string): void {
   const extensionDir = path.join(extensionsRoot, staged.id);
   const finalDir = path.join(extensionDir, staged.manifest.version);
-  fs.rmSync(finalDir, { recursive: true, force: true });
-  if (staged.replacedPrevious) {
-    try {
+  try {
+    fs.rmSync(finalDir, { recursive: true, force: true });
+    if (staged.replacedPrevious) {
       fs.renameSync(path.join(staged.stagingRoot, BACKUP_DIR), finalDir);
-    } catch (err) {
-      staged.retainStaging = true;
-      throw err;
     }
-  } else if (fs.readdirSync(extensionDir).length === 0) {
+  } catch (err) {
+    if (staged.replacedPrevious) staged.retainStaging = true;
+    throw err;
+  }
+  if (!staged.replacedPrevious && fs.readdirSync(extensionDir).length === 0) {
     fs.rmdirSync(extensionDir);
   }
 }

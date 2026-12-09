@@ -27,12 +27,18 @@ import {
   rollbackCommittedExtension,
 } from './install';
 import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
+import { uninstallTargetChangedError } from '@/core/webstore/helpers';
 import { ExtensionUpdater, type IInstallOptions } from './updates';
 
 const scopeLog = log.scope('Extensions');
 
 export interface IExtensionInstallOptions extends IInstallOptions {
   requireAbsent?: boolean;
+}
+
+export interface IExtensionUninstallOptions {
+  expectSource?: IExtension['source'];
+  expectManifestPath?: string;
 }
 
 function alreadyInstalled(id: TExtensionId): Error {
@@ -141,7 +147,7 @@ export class Extensions {
     return this.getExtension(id);
   }
 
-  async uninstall(id: TExtensionId): Promise<void> {
+  async uninstall(id: TExtensionId, options: IExtensionUninstallOptions = {}): Promise<void> {
     const extension = this.getExtension(id);
     if (!extension) {
       throw new Error(`Extension ${id} not found`);
@@ -158,6 +164,14 @@ export class Extensions {
 
     this._installing.add(id);
     try {
+      if (
+        (options.expectSource !== undefined && extension.source !== options.expectSource) ||
+        (options.expectManifestPath !== undefined &&
+          path.resolve(extension.manifestPath) !== path.resolve(options.expectManifestPath))
+      ) {
+        throw new Error(uninstallTargetChangedError(id));
+      }
+
       const trashRoot = fs.lstatSync(extensionDir, { throwIfNoEntry: false })
         ? fs.mkdtempSync(path.join(userDataPath(), 'extension-uninstall-'))
         : null;
@@ -176,10 +190,32 @@ export class Extensions {
         }
       }
 
-      const extensions = this._store.get('extensions');
-      delete extensions[id];
-      ExtensionsStoreScheme.parse({ extensions });
-      this._store.set('extensions', extensions);
+      try {
+        const extensions = this._store.get('extensions');
+        delete extensions[id];
+        ExtensionsStoreScheme.parse({ extensions });
+        this._store.set('extensions', extensions);
+      } catch (err) {
+        let restored = !trashRoot;
+        if (trashRoot) {
+          try {
+            fs.renameSync(path.join(trashRoot, 'content'), extensionDir);
+            restored = true;
+            fs.rmSync(trashRoot, { recursive: true, force: true });
+          } catch (restoreErr) {
+            scopeLog.error(
+              restored
+                ? `Restored ${extensionDir} but could not delete ${trashRoot}`
+                : `Could not restore ${extensionDir}; it was kept in ${trashRoot}`,
+              restoreErr,
+            );
+          }
+        }
+        if (restored && extension.enabled) {
+          await this.loadUnloadExtensionToAllSessions(id, 'load');
+        }
+        throw err;
+      }
 
       if (trashRoot) {
         try {

@@ -10,6 +10,7 @@ import {
   extensionStatus,
   isCrossDocumentNavigation,
   toManagementInfo,
+  uninstallTargetChangedError,
   WEBSTORE_EVENT_CHANNEL,
   type TWebStoreResult,
 } from './helpers';
@@ -35,7 +36,10 @@ export interface IWebStoreExtensions {
     confirmedManifest: Record<string, unknown>,
     options: { requireAbsent: boolean },
   ): Promise<IExtension>;
-  uninstall(id: TExtensionId): Promise<void>;
+  uninstall(
+    id: TExtensionId,
+    options: { expectSource: 'webstore'; expectManifestPath: string },
+  ): Promise<void>;
   toggle(id: TExtensionId): IExtension | null;
 }
 
@@ -252,10 +256,16 @@ export class WebStore {
       if (!(await this._host.confirmUninstall(extension, event.sender))) {
         return { error: 'User cancelled uninstall' };
       }
-      await this._extensions.uninstall(id);
+      await this._extensions.uninstall(id, {
+        expectSource: 'webstore',
+        expectManifestPath: extension.manifestPath,
+      });
       return {};
     } catch (err) {
       scopeLog.error(`Failed to uninstall ${id} from the Web Store`, err);
+      if (err instanceof Error && err.message === uninstallTargetChangedError(id)) {
+        return { error: notFound(id) };
+      }
       return { error: err instanceof Error ? err.message : String(err) };
     }
   }
