@@ -92,7 +92,6 @@ function fileMenu(
   const newTab = getShortcut('newTab');
   const newWindow = getShortcut('newWindow');
   const pasteAndGo = getShortcut('pasteAndGo');
-  const openFile = getShortcut('openFile');
   const openRecentlyClosed = getShortcut('openRecentlyClosed');
 
   return {
@@ -142,7 +141,7 @@ function fileMenu(
         },
       },
       {
-        label: openFile.label,
+        label: t('menu:file.openFile'),
         enabled: !!window,
         icon: getIcon(EIcon.File),
         click: async () => {

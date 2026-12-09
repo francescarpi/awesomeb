@@ -57,3 +57,11 @@ describe('getActiveMap', () => {
     expect(map.shortcuts.nonExistentShortcut).toBeUndefined();
   });
 });
+
+describe('openFile shortcut (issue #596)', () => {
+  test('is not exposed as an editable shortcut in any map', () => {
+    for (const map of Object.values(getShortcutMaps())) {
+      expect(map.shortcuts.openFile, `map "${map.id}"`).toBeUndefined();
+    }
+  });
+});

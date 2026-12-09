@@ -1,5 +1,5 @@
+import { pathToFileURL } from 'node:url';
 import { dialog } from 'electron';
-import { filePathToURL } from '@/core';
 import type { ICommand } from './types';
 import { t } from '~/i18n';
 
@@ -19,12 +19,12 @@ export const Command: ICommand<ICommandParams> = {
       return;
     }
 
-    const url = filePathToURL(result.filePaths[0] ?? '');
+    const [filePath] = result.filePaths;
 
-    if (!url) {
+    if (!filePath) {
       return;
     }
 
-    await browser.openURL(url, { selectTab: true });
+    await browser.openURL(pathToFileURL(filePath).toString(), { selectTab: true });
   },
 };

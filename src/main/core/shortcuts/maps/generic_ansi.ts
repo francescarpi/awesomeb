@@ -66,11 +66,6 @@ export function getShortcuts(): IShortcutMap {
         label: t('menu:file.pasteAndGo'),
         group: EShortcutGroup.TabManagement,
       },
-      openFile: {
-        key: '',
-        label: t('menu:file.openFile'),
-        group: EShortcutGroup.TabManagement,
-      },
       openRecentlyClosed: {
         key: 'Shift+CmdOrCtrl+T',
         label: t('menu:file.openRecentlyClosed'),

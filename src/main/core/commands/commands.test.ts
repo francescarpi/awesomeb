@@ -905,6 +905,20 @@ describe('Commands', () => {
       });
     });
 
+    test('tab-open-file: keeps the exact selected path, including trailing spaces', async () => {
+      const window = browser.activeWindow!;
+      vi.spyOn(dialog, 'showOpenDialog').mockResolvedValue({
+        canceled: false,
+        filePaths: ['/tmp/report.html '],
+      });
+      const openURLSpy = vi.spyOn(browser, 'openURL');
+
+      await browser.performCommand(window, tabOpenFile.TRIGGER);
+
+      expect(openURLSpy).toHaveBeenCalledTimes(1);
+      expect(openURLSpy).toHaveBeenCalledWith('file:///tmp/report.html%20', { selectTab: true });
+    });
+
     test('tab-open-file: does nothing when the file picker is cancelled', async () => {
       const window = browser.activeWindow!;
       vi.spyOn(dialog, 'showOpenDialog').mockResolvedValue({ canceled: true, filePaths: [] });
