@@ -77,7 +77,8 @@ describe('WebStore', () => {
       uninstall: vi.fn(async (id: string) => {
         delete installed[id];
       }),
-      toggle: vi.fn((id: string) => {
+      toggle: vi.fn((id: string, options: { enabled?: boolean } = {}) => {
+        if (options.enabled === installed[id].enabled) return installed[id];
         installed[id] = { ...installed[id], enabled: !installed[id].enabled };
         return installed[id];
       }),
@@ -649,8 +650,40 @@ describe('WebStore', () => {
       expect(extensions.toggle).not.toHaveBeenCalled();
       expect(confirmSetEnabled).not.toHaveBeenCalled();
       expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({});
-      expect(extensions.toggle).toHaveBeenCalledWith(ID);
+      expect(extensions.toggle).toHaveBeenCalledWith(ID, {
+        enabled: false,
+        expectSource: 'webstore',
+        expectManifestPath: '/tmp/manifest.json',
+      });
       expect(installed[ID].enabled).toBe(false);
+    });
+
+    test('passes the confirmed install even if the entry changes during confirmation', async () => {
+      installed[ID] = makeExtension({ enabled: true });
+      confirmSetEnabled.mockImplementationOnce(async () => {
+        installed[ID] = makeExtension({ enabled: true, manifestPath: '/tmp/updated.json' });
+        return true;
+      });
+      extensions.toggle.mockImplementationOnce(() => {
+        throw new Error(`Extension ${ID} changed before it could be enabled or disabled`);
+      });
+      expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({
+        error: `Failed to find extension with id ${ID}.`,
+      });
+      expect(extensions.toggle).toHaveBeenCalledWith(ID, {
+        enabled: false,
+        expectSource: 'webstore',
+        expectManifestPath: '/tmp/manifest.json',
+      });
+      expect(installed[ID].enabled).toBe(true);
+    });
+
+    test('an extension removed during confirmation is reported as not found', async () => {
+      installed[ID] = makeExtension({ enabled: true });
+      extensions.toggle.mockImplementationOnce(() => null);
+      expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({
+        error: `Failed to find extension with id ${ID}.`,
+      });
     });
 
     test.each([true, false])('asks for confirmation before setting enabled %s', async (enabled) => {
@@ -694,7 +727,10 @@ describe('WebStore', () => {
         return true;
       });
       expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({});
-      expect(extensions.toggle).not.toHaveBeenCalled();
+      expect(extensions.toggle).toHaveBeenCalledWith(
+        ID,
+        expect.objectContaining({ enabled: false }),
+      );
       expect(installed[ID].enabled).toBe(false);
     });
   });

@@ -12,6 +12,10 @@ export function uninstallTargetChangedError(id: string): string {
   return `Extension ${id} changed before it could be uninstalled`;
 }
 
+export function toggleTargetChangedError(id: string): string {
+  return `Extension ${id} changed before it could be enabled or disabled`;
+}
+
 export type TWebStoreResult =
   | ''
   | 'success'

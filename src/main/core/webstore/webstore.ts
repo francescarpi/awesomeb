@@ -10,6 +10,7 @@ import {
   extensionStatus,
   isCrossDocumentNavigation,
   toManagementInfo,
+  toggleTargetChangedError,
   uninstallTargetChangedError,
   WEBSTORE_EVENT_CHANNEL,
   type TWebStoreResult,
@@ -40,7 +41,10 @@ export interface IWebStoreExtensions {
     id: TExtensionId,
     options: { expectSource: 'webstore'; expectManifestPath: string },
   ): Promise<void>;
-  toggle(id: TExtensionId): IExtension | null;
+  toggle(
+    id: TExtensionId,
+    options: { enabled: boolean; expectSource: 'webstore'; expectManifestPath: string },
+  ): IExtension | null;
 }
 
 export interface IWebStoreSessions {
@@ -287,12 +291,17 @@ export class WebStore {
       if (!(await this._host.confirmSetEnabled(extension, enabled, event.sender))) {
         return { error: `User cancelled ${enabled ? 'enable' : 'disable'}` };
       }
-      const current = this.storeExtension(id);
-      if (!current) return { error: notFound(id) };
-      if (current.enabled !== enabled) this._extensions.toggle(id);
-      return {};
+      const toggled = this._extensions.toggle(id, {
+        enabled,
+        expectSource: 'webstore',
+        expectManifestPath: extension.manifestPath,
+      });
+      return toggled ? {} : { error: notFound(id) };
     } catch (err) {
       scopeLog.warn(`Failed to change the state of ${id} from the Web Store`, err);
+      if (err instanceof Error && err.message === toggleTargetChangedError(id)) {
+        return { error: notFound(id) };
+      }
       return { error: err instanceof Error ? err.message : String(err) };
     }
   }

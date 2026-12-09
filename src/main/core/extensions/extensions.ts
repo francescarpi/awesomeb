@@ -27,7 +27,7 @@ import {
   rollbackCommittedExtension,
 } from './install';
 import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
-import { uninstallTargetChangedError } from '@/core/webstore/helpers';
+import { toggleTargetChangedError, uninstallTargetChangedError } from '@/core/webstore/helpers';
 import { ExtensionUpdater, type IInstallOptions } from './updates';
 
 const scopeLog = log.scope('Extensions');
@@ -36,13 +36,27 @@ export interface IExtensionInstallOptions extends IInstallOptions {
   requireAbsent?: boolean;
 }
 
-export interface IExtensionUninstallOptions {
+export interface IExtensionTargetExpectation {
   expectSource?: IExtension['source'];
   expectManifestPath?: string;
 }
 
+export type IExtensionUninstallOptions = IExtensionTargetExpectation;
+
+export interface IExtensionToggleOptions extends IExtensionTargetExpectation {
+  enabled?: boolean;
+}
+
 function alreadyInstalled(id: TExtensionId): Error {
   return new Error(`Extension ${id} is already installed`);
+}
+
+function matchesExpectation(extension: IExtension, expected: IExtensionTargetExpectation) {
+  return (
+    (expected.expectSource === undefined || extension.source === expected.expectSource) &&
+    (expected.expectManifestPath === undefined ||
+      path.resolve(extension.manifestPath) === path.resolve(expected.expectManifestPath))
+  );
 }
 
 export class Extensions {
@@ -122,7 +136,7 @@ export class Extensions {
     return this.all.filter((ext) => ext.enabled);
   }
 
-  toggle(id: TExtensionId): IExtension | null {
+  toggle(id: TExtensionId, options: IExtensionToggleOptions = {}): IExtension | null {
     const extension = this.getExtension(id);
     if (!extension) {
       scopeLog.warn(`Extension with id ${id} not found`);
@@ -131,6 +145,10 @@ export class Extensions {
     if (this._installing.has(id)) {
       throw new Error(`Extension ${id} is being installed`);
     }
+    if (!matchesExpectation(extension, options)) {
+      throw new Error(toggleTargetChangedError(id));
+    }
+    if (options.enabled === extension.enabled) return extension;
 
     const enabled = !extension.enabled;
     const extensions = this._store.get('extensions');
@@ -164,11 +182,7 @@ export class Extensions {
 
     this._installing.add(id);
     try {
-      if (
-        (options.expectSource !== undefined && extension.source !== options.expectSource) ||
-        (options.expectManifestPath !== undefined &&
-          path.resolve(extension.manifestPath) !== path.resolve(options.expectManifestPath))
-      ) {
+      if (!matchesExpectation(extension, options)) {
         throw new Error(uninstallTargetChangedError(id));
       }
 

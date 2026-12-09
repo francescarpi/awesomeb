@@ -707,6 +707,13 @@ describe('Extensions install from CRX', () => {
 
     const install = extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.1.0')), keys), id);
     expect(() => extensions.toggle(id)).toThrow(`Extension ${id} is being installed`);
+    expect(() =>
+      extensions.toggle(id, {
+        enabled: false,
+        expectSource: 'webstore',
+        expectManifestPath: path.join(extensionsPath(), id, '1.0.0'),
+      }),
+    ).toThrow(`Extension ${id} is being installed`);
     expect(emit).not.toHaveBeenCalledWith('extensions:toggled', id, expect.anything());
     await install;
 
@@ -1009,6 +1016,86 @@ describe('Extensions install from CRX', () => {
     });
   });
 
+  describe('toggle expectations', () => {
+    test.each([
+      ['source', (dir: string) => ({ expectSource: 'unpacked' as const, expectManifestPath: dir })],
+      [
+        'manifestPath',
+        (dir: string) => ({
+          expectSource: 'webstore' as const,
+          expectManifestPath: path.join(path.dirname(dir), '2.0.0'),
+        }),
+      ],
+    ])('an unexpected %s changes nothing', async (_name, expected) => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      const finalDir = path.join(extensionsPath(), id, '1.0.0');
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+      for (const ses of sessions) ses.extensions.removeExtension.mockClear();
+
+      expect(() => extensions.toggle(id, { enabled: false, ...expected(finalDir) })).toThrow(
+        `Extension ${id} changed before it could be enabled or disabled`,
+      );
+
+      expect(readStore()).toBe(storeBefore);
+      expect(extensions.isInstalling(id)).toBe(false);
+      expect(emit).not.toHaveBeenCalled();
+      for (const ses of sessions) {
+        expect(ses.extensions.removeExtension).not.toHaveBeenCalled();
+        expect(ses.loaded.has(id)).toBe(true);
+      }
+    });
+
+    test('matching expectations toggle', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      const finalDir = path.join(extensionsPath(), id, '1.0.0');
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+      expect(
+        extensions.toggle(id, {
+          enabled: false,
+          expectSource: 'webstore',
+          expectManifestPath: finalDir,
+        }),
+      ).toMatchObject({ id, enabled: false });
+
+      expect(extensions.getExtension(id)?.enabled).toBe(false);
+      expect(emit).toHaveBeenCalledWith('extensions:toggled', id, false);
+      for (const ses of sessions) expect(ses.loaded.has(id)).toBe(false);
+    });
+
+    test('a desired state already reached changes nothing', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+
+      expect(extensions.toggle(id, { enabled: true })).toMatchObject({ id, enabled: true });
+
+      expect(readStore()).toBe(storeBefore);
+      expect(emit).not.toHaveBeenCalled();
+      for (const ses of sessions) expect(ses.loaded.has(id)).toBe(true);
+    });
+
+    test('without expectations a store install is still toggled', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+
+      expect(extensions.toggle(id)).toMatchObject({ id, enabled: false });
+      expect(extensions.toggle(id)).toMatchObject({ id, enabled: true });
+    });
+  });
+
   describe('Web Store completeInstall', () => {
     const STORE_URL = 'https://chromewebstore.google.com/detail/sample';
     const storeSession = { name: 'default' };
@@ -1108,6 +1195,96 @@ describe('Extensions install from CRX', () => {
         expect(ses.extensions.removeExtension).not.toHaveBeenCalled();
         expect(ses.loaded.has(id)).toBe(true);
       }
+    });
+
+    function setEnabledStore(extensions: Extensions, onConfirm: () => Promise<void>) {
+      return new WebStore(
+        extensions,
+        { isPrivateSession: () => false, isExtensionSession: () => true },
+        {
+          confirmUninstall: async () => true,
+          confirmSetEnabled: async () => {
+            await onConfirm();
+            return true;
+          },
+          confirmInstall: async () => true,
+          installPrompt: () => null,
+          respondInstallPrompt: () => false,
+          targets: () => [],
+        },
+      );
+    }
+
+    test('management.setEnabled leaves a version installed by an update during confirmation', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      const updatedDir = path.join(extensionsPath(), id, '1.1.0');
+      const webstore = setEnabledStore(extensions, async () => {
+        await extensions.installFromCrx(
+          buildCrx3(extensionZip(manifest('1.1.0')), keys),
+          id,
+          undefined,
+          { update: { fromVersion: '1.0.0' } },
+        );
+      });
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+      expect(await webstore.setEnabled(storeEvent(1), id, false)).toEqual({
+        error: `Failed to find extension with id ${id}.`,
+      });
+
+      expect(extensions.getExtension(id)).toMatchObject({
+        enabled: true,
+        source: 'webstore',
+        manifestPath: updatedDir,
+      });
+      expect(emit).not.toHaveBeenCalledWith('extensions:toggled', id, expect.anything());
+      for (const ses of sessions) expect(ses.loaded.get(id)?.path).toBe(updatedDir);
+    });
+
+    test('management.setEnabled leaves a folder selected by Refresh during confirmation', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      extensions.toggle(id);
+      const manualDir = path.join(extensionsPath(), id, '2.0.0');
+      const webstore = setEnabledStore(extensions, async () => {
+        fs.mkdirSync(manualDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(manualDir, 'manifest.json'),
+          JSON.stringify({ ...manifest('2.0.0'), key: keys.publicDer.toString('base64') }),
+        );
+        extensions.refresh();
+      });
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+
+      expect(await webstore.setEnabled(storeEvent(1), id, true)).toEqual({
+        error: `Failed to find extension with id ${id}.`,
+      });
+
+      expect(extensions.getExtension(id)).toMatchObject({
+        enabled: false,
+        source: 'unpacked',
+        manifestPath: manualDir,
+      });
+      expect(emit).not.toHaveBeenCalledWith('extensions:toggled', id, expect.anything());
+      for (const ses of sessions) expect(ses.loaded.has(id)).toBe(false);
+    });
+
+    test('management.setEnabled toggles the confirmed install when it is unchanged', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      const webstore = setEnabledStore(extensions, async () => {});
+
+      expect(await webstore.setEnabled(storeEvent(1), id, false)).toEqual({});
+
+      expect(extensions.getExtension(id)?.enabled).toBe(false);
+      for (const ses of sessions) expect(ses.loaded.has(id)).toBe(false);
     });
 
     test('an internal reinstall without requireAbsent still replaces the extension', async () => {
