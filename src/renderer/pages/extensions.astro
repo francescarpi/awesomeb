@@ -25,7 +25,17 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     { key: 'pages:extensions.noDescription' },
     { key: 'pages:extensions.id' },
     { key: 'pages:extensions.version' },
+    { key: 'pages:extensions.uninstall' },
+    { key: 'pages:extensions.uninstallConfirm' },
+    { key: 'pages:extensions.uninstallError' },
+    { key: 'pages:extensions.toggleError' },
+    { key: 'cancel' },
   ]);
+
+  let current: IExtension[] = resp.extensions;
+  let confirmingId: string | null = null;
+  let failedId: string | null = null;
+  let toggleFailedId: string | null = null;
 
   // Update the info section with instructions and refresh button
   infoRenderer.update(
@@ -53,7 +63,83 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
   const extensionsRenderer = new Renderer(h('div', null, '')).render('extensions');
   renderExtensions(resp.extensions);
 
+  async function uninstall(ext: IExtension) {
+    confirmingId = null;
+    try {
+      const result = await abExtensions.uninstall(ext.id);
+      if (!result) throw new Error('Uninstall rejected');
+      failedId = null;
+      renderExtensions(result.extensions);
+    } catch {
+      failedId = ext.id;
+      renderExtensions((await abExtensions.get()).extensions);
+    }
+  }
+
+  async function toggle(ext: IExtension, input: HTMLInputElement) {
+    try {
+      await abExtensions.toggle(ext.id);
+      toggleFailedId = null;
+    } catch {
+      toggleFailedId = ext.id;
+    }
+    const { extensions } = await abExtensions.get();
+    renderExtensions(extensions);
+    const reloaded = extensions.find((e) => e.id === ext.id);
+    if (reloaded) input.checked = reloaded.enabled;
+  }
+
+  function uninstallActions(ext: IExtension) {
+    if (confirmingId !== ext.id) {
+      return h(
+        'div',
+        { class: 'flex gap-2 items-center' },
+        toggleFailedId === ext.id
+          ? h('span', { class: 'text-xs text-error' }, t['pages:extensions.toggleError'])
+          : null,
+        failedId === ext.id
+          ? h('span', { class: 'text-xs text-error' }, t['pages:extensions.uninstallError'])
+          : null,
+        h(
+          'button',
+          {
+            class: 'btn btn-error btn-outline btn-xs',
+            onclick: () => {
+              confirmingId = ext.id;
+              failedId = null;
+              renderExtensions(current);
+            },
+          },
+          t['pages:extensions.uninstall'],
+        ),
+      );
+    }
+
+    return h(
+      'div',
+      { class: 'flex gap-2 items-center' },
+      h('span', { class: 'text-xs' }, t['pages:extensions.uninstallConfirm']),
+      h(
+        'button',
+        {
+          class: 'btn btn-xs',
+          onclick: () => {
+            confirmingId = null;
+            renderExtensions(current);
+          },
+        },
+        t['cancel'],
+      ),
+      h(
+        'button',
+        { class: 'btn btn-error btn-xs', onclick: () => uninstall(ext) },
+        t['pages:extensions.uninstall'],
+      ),
+    );
+  }
+
   function renderExtensions(extensions: IExtension[]) {
+    current = extensions;
     if (extensions.length === 0) {
       extensionsRenderer.update(h('p', null, t['pages:extensions.noExtensions']));
       return;
@@ -74,9 +160,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
             type: 'checkbox',
             checked: ext.enabled,
             class: 'toggle',
-            onchange: async () => {
-              await abExtensions.toggle(ext.id);
-            },
+            onchange: (event: Event) => toggle(ext, event.target as HTMLInputElement),
           }),
         );
 
@@ -101,7 +185,16 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
           ),
         );
 
-        return h('div', { class: 'bg-white/10 p-2 rounded' }, header, descp, footer);
+        const actions = h('div', { class: 'flex justify-end mt-2' }, uninstallActions(ext));
+
+        return h(
+          'div',
+          { class: 'bg-white/10 p-2 rounded', key: ext.id },
+          header,
+          descp,
+          footer,
+          actions,
+        );
       }),
     );
 

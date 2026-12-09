@@ -19,6 +19,7 @@ export async function confirmButtons({
   onCancel,
   confirmDisabled = false,
   cancelDisabled = false,
+  confirmDelayMs = 0,
 }: {
   winId: TWindowId;
   confirmText?: string;
@@ -26,6 +27,7 @@ export async function confirmButtons({
   onCancel?: () => void;
   confirmDisabled?: boolean;
   cancelDisabled?: boolean;
+  confirmDelayMs?: number;
 }): Promise<IConfirmButtons> {
   const t = await abI18n.t({ winId }, [{ key: 'ok' }, { key: 'cancel' }]);
   const confText = confirmText || t['ok'];
@@ -34,8 +36,10 @@ export async function confirmButtons({
   let confirmEnabled = !confirmDisabled;
   let cancelEnabled = !cancelDisabled;
   let loading = false;
+  let delayed = confirmDelayMs > 0;
+  let delayStarted = false;
 
-  const confirmIsEnabled = () => confirmEnabled && !loading;
+  const confirmIsEnabled = () => confirmEnabled && !loading && !delayed;
   const cancelIsEnabled = () => cancelEnabled;
 
   const findButton = (id: 'confirm' | 'cancel'): HTMLButtonElement | null =>
@@ -72,8 +76,18 @@ export async function confirmButtons({
 
   let unregister: (() => void) | null = null;
 
+  const startDelay = () => {
+    if (!delayed || delayStarted) return;
+    delayStarted = true;
+    setTimeout(() => {
+      delayed = false;
+      applyConfirmState();
+    }, confirmDelayMs);
+  };
+
   const registerEvents = () => {
     if (unregister) unregister();
+    startDelay();
     window.addEventListener('keydown', onKeydown);
     unregister = () => {
       window.removeEventListener('keydown', onKeydown);
@@ -100,8 +114,10 @@ export async function confirmButtons({
     'button',
     {
       class: 'btn btn-sm btn-primary',
-      onclick: onConfirm,
-      disabled: confirmDisabled,
+      onclick: () => {
+        if (!delayed) onConfirm();
+      },
+      disabled: confirmDisabled || delayed,
       id: 'confirm',
     },
     h(

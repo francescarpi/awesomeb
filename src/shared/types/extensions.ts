@@ -7,4 +7,12 @@ export interface IExtensions {
 
 export type TExtensionId = string;
 
+export interface IWebStoreInstallPrompt {
+  id: TExtensionId;
+  name: string;
+  iconUrl: string | null;
+  permissions: string[];
+  optionalPermissions: string[];
+}
+
 export type { IExtension, IExtensionManifest, IExtensionAction };

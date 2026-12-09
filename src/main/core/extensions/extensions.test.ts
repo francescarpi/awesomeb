@@ -159,6 +159,113 @@ describe('Extensions', () => {
     expect(extensions.all[0].id).toBe('test-ext');
   });
 
+  test('refresh() accepts a manifest without description', () => {
+    const manifestDir = path.join(extensionsPath(), 'no-desc', '1.0.0');
+    fs.mkdirSync(manifestDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(manifestDir, 'manifest.json'),
+      JSON.stringify({ manifest_version: 3, name: 'No Desc', version: '1.0.0' }),
+    );
+
+    const extensions = new Extensions(browser);
+    expect(() => extensions.refresh()).not.toThrow();
+    expect(extensions.all.map((ext) => ext.id)).toEqual(['no-desc']);
+    expect(extensions.getExtension('no-desc')?.source).toBe('unpacked');
+  });
+
+  test('refresh() skips an invalid manifest and keeps the others', () => {
+    const validDir = path.join(extensionsPath(), 'good-ext', '1.0.0');
+    const invalidDir = path.join(extensionsPath(), 'bad-ext', '1.0.0');
+    const brokenDir = path.join(extensionsPath(), 'broken-ext', '1.0.0');
+    fs.mkdirSync(validDir, { recursive: true });
+    fs.mkdirSync(invalidDir, { recursive: true });
+    fs.mkdirSync(brokenDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(validDir, 'manifest.json'),
+      JSON.stringify(createValidExtensionJson('good-ext').manifest),
+    );
+    fs.writeFileSync(
+      path.join(invalidDir, 'manifest.json'),
+      JSON.stringify({ manifest_version: 'three', version: '1.0.0' }),
+    );
+    fs.writeFileSync(path.join(brokenDir, 'manifest.json'), '{not json');
+
+    const extensions = new Extensions(browser);
+    expect(() => extensions.refresh()).not.toThrow();
+    expect(extensions.all.map((ext) => ext.id)).toEqual(['good-ext']);
+  });
+
+  test('legacy stored entries without source load as unpacked and are migrated', () => {
+    const filePath = getExtensionsFilePath();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const legacy = createValidExtensionJson('legacy-ext', true);
+    fs.writeFileSync(filePath, JSON.stringify({ extensions: { 'legacy-ext': legacy } }));
+
+    const extensions = new Extensions(browser);
+
+    expect(extensions.getExtension('legacy-ext')).toEqual({ ...legacy, source: 'unpacked' });
+    const persisted = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    expect(persisted.extensions['legacy-ext']).toEqual({ ...legacy, source: 'unpacked' });
+  });
+
+  test('refresh() preserves the webstore source of a stored entry', () => {
+    const manifestDir = path.join(extensionsPath(), 'store-ext', '1.0.0');
+    fs.mkdirSync(manifestDir, { recursive: true });
+    const stored = {
+      ...createValidExtensionJson('store-ext', true),
+      manifestPath: manifestDir,
+      source: 'webstore',
+    };
+    fs.writeFileSync(path.join(manifestDir, 'manifest.json'), JSON.stringify(stored.manifest));
+    const filePath = getExtensionsFilePath();
+    fs.writeFileSync(filePath, JSON.stringify({ extensions: { 'store-ext': stored } }));
+
+    const extensions = new Extensions(browser);
+    extensions.refresh();
+
+    expect(extensions.getExtension('store-ext')).toMatchObject({
+      enabled: true,
+      manifestPath: manifestDir,
+      source: 'webstore',
+    });
+  });
+
+  test('refresh() marks a store entry unpacked when another folder replaces it', () => {
+    const storeDir = path.join(extensionsPath(), 'store-ext', '1.0.0');
+    const manualDir = path.join(extensionsPath(), 'store-ext', '2.0.0');
+    const stored = {
+      ...createValidExtensionJson('store-ext', true),
+      manifestPath: storeDir,
+      source: 'webstore',
+    };
+    for (const [dir, version] of [
+      [storeDir, '1.0.0'],
+      [manualDir, '2.0.0'],
+    ]) {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'manifest.json'),
+        JSON.stringify({ ...stored.manifest, version }),
+      );
+    }
+    fs.writeFileSync(
+      getExtensionsFilePath(),
+      JSON.stringify({ extensions: { 'store-ext': stored } }),
+    );
+
+    const extensions = new Extensions(browser);
+    extensions.refresh();
+
+    expect(extensions.getExtension('store-ext')).toMatchObject({
+      enabled: true,
+      manifestPath: manualDir,
+      manifest: { version: '2.0.0' },
+      source: 'unpacked',
+    });
+    const persisted = JSON.parse(fs.readFileSync(getExtensionsFilePath(), 'utf-8'));
+    expect(persisted.extensions['store-ext'].source).toBe('unpacked');
+  });
+
   test('getExtension() returns null for missing extension', () => {
     const extensions = new Extensions(browser);
     expect(extensions.getExtension('non-existent')).toBeNull();

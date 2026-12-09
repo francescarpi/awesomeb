@@ -15,7 +15,7 @@ export const ExtensionActionScheme = z
 export const ExtensionManifestScheme = z
   .object({
     action: ExtensionActionScheme.optional(),
-    description: z.string(),
+    description: z.string().optional(),
     homepage_url: z.string().optional(),
     host_permissions: z.array(z.string()).optional(),
     icons: z.record(z.string(), z.string()).optional(),
@@ -36,6 +36,7 @@ export const ExtensionScheme = z
     manifestPath: z.string(),
     icon: z.string().nullable().optional(),
     enabled: z.boolean(),
+    source: z.enum(['webstore', 'unpacked']).default('unpacked'),
   })
   .strict();
 
@@ -46,6 +47,7 @@ export const ExtensionsStoreScheme = z
   .strict();
 
 export type IExtension = z.infer<typeof ExtensionScheme>;
+export type TExtensionSource = IExtension['source'];
 export type IExtensionManifest = z.infer<typeof ExtensionManifestScheme>;
 export type IExtensionAction = z.infer<typeof ExtensionActionScheme>;
 export type IExtensionsStore = z.infer<typeof ExtensionsStoreScheme>;

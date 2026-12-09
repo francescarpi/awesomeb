@@ -4,23 +4,68 @@ title: Instalar
 
 import FeatureAccess from '../../../../components/FeatureAccess.astro'
 
-Como no hay una integración (todavía) con el *Chrome Store*, las extensiones se tienen que instalar manualmente.
+Podrás instalar extensiones directamente desde la *Chrome Web Store* o, si lo prefieres, manualmente desde una carpeta.
 
 <FeatureAccess entity="extensions" command="manageExtensions" />
 
-La primera vez que accedas a la página de gestión de extensiones solo verás esto:
+## Desde la Chrome Web Store
+
+Abre la [Chrome Web Store](https://chromewebstore.google.com) en una pestaña normal, busca la extensión que quieras y pulsa el botón **Añadir a Chrome**.
+
+Antes de instalarla, **AwesomeB** te mostrará un diálogo de confirmación con el nombre de la extensión y lo que podrá hacer (por ejemplo, leer y cambiar tus datos en algunos sitios web). Si además solicita permisos opcionales, los verás en una lista aparte.
+
+* Pulsa **Añadir extensión** para instalarla.
+* Pulsa **Cancelar** para anular la instalación. No se descargará ni se guardará nada.
+
+Las extensiones instaladas desde la tienda quedan **activadas** al momento, así que al **abrir una pestaña** las verás en la barra superior.
+
+:::note
+No podrás instalar extensiones desde una pestaña privada. Abre la tienda en una pestaña normal para hacerlo.
+:::
+
+## Instalación manual
+
+Si una extensión no está en la tienda, o quieres usar una propia, también podrás instalarla a mano.
+
+La página de gestión de extensiones te indica la ruta de tu carpeta de extensiones:
 
 ![Gestión de extensiones](../../../../assets/extensions-1.jpeg)
 
-Verás que el texto de ayuda te indica la ruta de tu carpeta de configuración, donde tienen que ir las extensiones.
-
-Lo que tienes que hacer es bajarte la extensión con el navegador *Chrome*, localizar la carpeta y copiarla a la ruta donde te indica **AwesomeB**. Después solo tienes que pulsar el botón **Refresh Extensions**.
+Cada extensión necesita su propia carpeta con esta estructura dentro de esa carpeta: `<id>/<versión>`, donde la carpeta de la versión contiene el archivo `manifest.json`. Copia allí la extensión y pulsa el botón **Actualizar extensiones**.
 
 ![Listado de extensiones](../../../../assets/extensions-2.png)
 
-Por defecto las nuevas extensiones aparecen desactivadas. Activa las que necesites y al **abrir una pestaña** las verás en la barra superior.
+Las extensiones instaladas manualmente aparecen desactivadas. Activa las que necesites y al **abrir una pestaña** las verás en la barra superior.
 
 ![Extensiones activas](../../../../assets/extensions-3.png)
+
+### Actualizar una extensión manual
+
+Para sustituir una extensión que ya está cargada por una versión nueva:
+
+1. Desactiva la extensión.
+2. Sustituye su carpeta por la versión nueva.
+3. Pulsa **Actualizar extensiones**.
+4. Vuelve a activar la extensión.
+
+Una extensión instalada desde la tienda solo pasará a ser manual, y dejará de actualizarse automáticamente, cuando **Actualizar extensiones** seleccione una carpeta de versión distinta. Si sustituyes los archivos dentro de su carpeta de versión actual de la tienda, no se convertirá, y una actualización posterior de la tienda podrá sobrescribirlos.
+
+## Desinstalar
+
+Podrás desinstalar una extensión de dos maneras:
+
+* Desde la *Chrome Web Store*: en la página de la extensión, pulsa **Quitar de Chrome**. **AwesomeB** te pedirá confirmación antes de quitarla.
+* Desde la página de gestión de extensiones: pulsa el botón **Desinstalar** de la tarjeta de la extensión y confírmalo en la misma tarjeta. Funciona tanto para las extensiones de la tienda como para las instaladas manualmente.
+
+Al desinstalar una extensión, sus archivos se eliminan de **AwesomeB**.
+
+## Actualizaciones automáticas
+
+**AwesomeB** comprobará si hay actualizaciones de las extensiones instaladas desde la tienda poco después de arrancar y, a partir de entonces, cada 5 horas. Cuando haya una versión nueva, se descargará y se aplicará sin que tengas que hacer nada. Las extensiones desactivadas también se actualizan y siguen desactivadas.
+
+:::note
+Si una versión nueva solicita más permisos que la instalada, no se aplicará automáticamente. Las extensiones instaladas manualmente no se actualizan nunca: para actualizarlas, sigue los pasos de [Actualizar una extensión manual](#actualizar-una-extensión-manual).
+:::
 
 :::note
 Ten en cuenta que las extensiones van por **perfil**. Esto quiere decir que si una extensión guarda algún setting en el local storage y trabajas con múltiples perfiles, tendrás que acceder a la extensión y configurarla para cada uno de ellos.

@@ -42,7 +42,8 @@ import dayjs from 'dayjs';
 import { extensionsPath } from '@/paths';
 import { type WebContentsView, type WebContents, app } from 'electron';
 import { webContentsMemoryAndCPU, getPartitionInfo } from './helpers';
-import { t } from '~/i18n';
+import { currentLocale, t } from '~/i18n';
+import { localizeExtensions } from '@/core/extensions/messages';
 
 export class BrowserRenderer {
   constructor(private readonly browser: Browser) {}
@@ -425,7 +426,10 @@ export class BrowserRenderer {
   extensions(active = false): IExtensions {
     return {
       path: extensionsPath(),
-      extensions: active ? this.browser.extensions.active : this.browser.extensions.all,
+      extensions: localizeExtensions(
+        active ? this.browser.extensions.active : this.browser.extensions.all,
+        currentLocale(),
+      ),
     };
   }
 

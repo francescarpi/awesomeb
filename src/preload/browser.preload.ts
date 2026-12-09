@@ -32,6 +32,7 @@ import type {
   TMediaAction,
   IAppUpdaterInfo,
   IBookmarkEntry,
+  IWebStoreInstallPrompt,
 } from '~/types';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
@@ -360,6 +361,9 @@ const abExtensions = {
   toggle: (id: TExtensionId) => {
     return ipcRenderer.invoke('extensions:toggle', { id });
   },
+  uninstall: (id: TExtensionId) => {
+    return ipcRenderer.invoke('extensions:uninstall', { id });
+  },
   onRefresh: (callback: (event: IpcRendererEvent, extensions: IExtension[]) => void) => {
     ipcRenderer.on('extensions:on-refresh', callback);
   },
@@ -375,6 +379,16 @@ const abExtensions = {
 const abPrompts = {
   response: (winId: TWindowId, response: unknown) => {
     ipcRenderer.send('prompts:response', { winId, response });
+  },
+};
+
+//--------------------------------------------------------------------------------------
+const abWebStore = {
+  getInstallPrompt: (winId: TWindowId): Promise<IWebStoreInstallPrompt | null> => {
+    return ipcRenderer.invoke('webstore:install-prompt-get', { winId });
+  },
+  respondInstallPrompt: (winId: TWindowId, accepted: boolean): Promise<boolean> => {
+    return ipcRenderer.invoke('webstore:install-prompt-respond', { winId, accepted });
   },
 };
 
@@ -698,6 +712,7 @@ contextBridge.exposeInMainWorld('abConfig', abConfig);
 contextBridge.exposeInMainWorld('abExtensions', abExtensions);
 contextBridge.exposeInMainWorld('abPrompts', abPrompts);
 contextBridge.exposeInMainWorld('abPermissions', abPermissions);
+contextBridge.exposeInMainWorld('abWebStore', abWebStore);
 contextBridge.exposeInMainWorld('abShortcuts', abShortcuts);
 contextBridge.exposeInMainWorld('abDebug', abDebug);
 contextBridge.exposeInMainWorld('abBrowser', abBrowser);

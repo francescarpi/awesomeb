@@ -27,5 +27,23 @@
     "goToPage": "Ir a {{label}}",
     "nextShortcut": "Tab",
     "prevShortcut": "Mayús+Tab"
+  },
+  "extensionUninstall": {
+    "title": "Desinstalar extensión",
+    "message": "¿Quitar «{{name}}»?",
+    "detail": "La extensión y sus archivos se eliminarán de AwesomeB.",
+    "confirm": "Quitar"
+  },
+  "extensionEnable": {
+    "title": "Habilitar extensión",
+    "message": "¿Habilitar «{{name}}»?",
+    "detail": "La extensión volverá a ejecutarse con los permisos que ya tiene.",
+    "confirm": "Habilitar"
+  },
+  "extensionDisable": {
+    "title": "Inhabilitar extensión",
+    "message": "¿Inhabilitar «{{name}}»?",
+    "detail": "La extensión dejará de ejecutarse hasta que la vuelvas a habilitar.",
+    "confirm": "Inhabilitar"
   }
 }

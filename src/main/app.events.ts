@@ -110,6 +110,7 @@ export function registerAppEvents(browser: Browser) {
     event.preventDefault();
 
     stopClosedTabsPurge();
+    browser.extensions.updater.stop();
 
     for (const window of browser.windows) {
       window.modal.open('quitting');

@@ -1,4 +1,5 @@
-import type { IExtension, IExtensionManifest, TExtensionId } from '~/types';
+import type { IExtension, TExtensionId } from '~/types';
+import { ExtensionManifestScheme } from './schemes';
 import * as fs from 'fs';
 import * as path from 'path';
 import log from 'electron-log';
@@ -7,6 +8,8 @@ import { lookup as lookupMimeType } from 'mime-types';
 import { sessionName } from '@/core';
 
 const scopeLog = log.scope('ExtensionsHelper');
+
+const sessionsWithListeners = new WeakSet<Session>();
 
 /**
  * Loads the latest manifest for each extension found in the given root directory.
@@ -63,7 +66,12 @@ export function loadLatestExtensionManifests(rootDir: string): IExtension[] {
     if (fs.existsSync(manifestPath)) {
       try {
         const raw = fs.readFileSync(manifestPath, 'utf-8');
-        const manifest = JSON.parse(raw) as IExtensionManifest;
+        const result = ExtensionManifestScheme.safeParse(JSON.parse(raw));
+        if (!result.success) {
+          scopeLog.warn(`Skipping invalid manifest for ${extId}@${latestVersion}`, result.error);
+          continue;
+        }
+        const manifest = result.data;
         const manifestFullPath = path.join(extPath, latestVersion);
 
         manifests.push({
@@ -72,6 +80,7 @@ export function loadLatestExtensionManifests(rootDir: string): IExtension[] {
           manifestPath: manifestFullPath,
           icon: loadIcon(manifestFullPath, manifest.action?.default_icon),
           enabled: false,
+          source: 'unpacked',
         });
       } catch (err) {
         scopeLog.error(`Error reading manifest for ${extId}@${latestVersion}`, err);
@@ -280,23 +289,7 @@ export async function loadExtensionToSession(ses: Session, extension: IExtension
     return;
   }
 
-  ses.extensions.on('extension-unloaded', (_event, unloadedExtension) => {
-    if (unloadedExtension.id === extension.id) {
-      scopeLog.debug(`Extension ${extension.id} was unloaded from session ${sessionName(ses)}`);
-    }
-  });
-
-  ses.extensions.on('extension-ready', (_event, readyExtension) => {
-    if (readyExtension.id === extension.id) {
-      scopeLog.debug(`Extension ${extension.id} is ready in session ${sessionName(ses)}`);
-    }
-  });
-
-  ses.extensions.on('extension-loaded', (_event, loadedExt) => {
-    if (loadedExt.id === extension.id) {
-      scopeLog.debug(`Extension ${extension.id} has been loaded in session ${sessionName(ses)}`);
-    }
-  });
+  registerSessionListeners(ses);
 
   // ses.serviceWorkers.on('console-message', (_event, details) => {
   //   scopeLog.debug('[SW console]', {
@@ -307,6 +300,25 @@ export async function loadExtensionToSession(ses: Session, extension: IExtension
   //     versionId: details.versionId,
   //   });
   // });
+}
+
+function registerSessionListeners(ses: Session) {
+  if (sessionsWithListeners.has(ses)) return;
+  sessionsWithListeners.add(ses);
+
+  ses.extensions.on('extension-unloaded', (_event, unloadedExtension) => {
+    scopeLog.debug(
+      `Extension ${unloadedExtension.id} was unloaded from session ${sessionName(ses)}`,
+    );
+  });
+
+  ses.extensions.on('extension-ready', (_event, readyExtension) => {
+    scopeLog.debug(`Extension ${readyExtension.id} is ready in session ${sessionName(ses)}`);
+  });
+
+  ses.extensions.on('extension-loaded', (_event, loadedExt) => {
+    scopeLog.debug(`Extension ${loadedExt.id} has been loaded in session ${sessionName(ses)}`);
+  });
 }
 
 export function unloadExtensionFromSession(ses: Session, extensionId: TExtensionId) {

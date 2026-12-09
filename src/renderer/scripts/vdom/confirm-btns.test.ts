@@ -266,3 +266,69 @@ describe('confirmButtons — state setters', () => {
     expect(() => result.setCancelEnabled(true)).not.toThrow();
   });
 });
+
+describe('confirmButtons — confirm delay', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('confirm stays inactive until the delay elapses after registering events', async () => {
+    const onConfirm = vi.fn();
+    const { result, confirmBtn } = await mount({ onConfirm, confirmDelayMs: 500 });
+    expect(confirmBtn.disabled).toBe(true);
+    result.registerEvents();
+
+    vi.advanceTimersByTime(499);
+    pressKey('Enter');
+    confirmBtn.click();
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(confirmBtn.disabled).toBe(true);
+
+    vi.advanceTimersByTime(1);
+    expect(confirmBtn.disabled).toBe(false);
+    pressKey('Enter');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  test('Escape and cancel work during the delay', async () => {
+    const onCancel = vi.fn();
+    const { result, cancelBtn } = await mount({ onCancel, confirmDelayMs: 500 });
+    result.registerEvents();
+
+    pressKey('Escape');
+    cancelBtn?.click();
+
+    expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+
+  test('the delay does not enable a confirm disabled by the caller', async () => {
+    const onConfirm = vi.fn();
+    const { result, confirmBtn } = await mount({
+      onConfirm,
+      confirmDelayMs: 500,
+      confirmDisabled: true,
+    });
+    result.registerEvents();
+    vi.advanceTimersByTime(500);
+
+    expect(confirmBtn.disabled).toBe(true);
+    pressKey('Enter');
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  test('registering events again does not restart the delay', async () => {
+    const onConfirm = vi.fn();
+    const { result } = await mount({ onConfirm, confirmDelayMs: 500 });
+    result.registerEvents();
+    vi.advanceTimersByTime(300);
+    result.registerEvents();
+    vi.advanceTimersByTime(200);
+
+    pressKey('Enter');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+});

@@ -35,6 +35,7 @@ import type {
   IAppUpdaterInfo,
   IConfigInfo,
   IBookmarkEntry,
+  IWebStoreInstallPrompt,
 } from '~/types';
 import { IpcRendererEvent } from 'electron';
 
@@ -202,6 +203,7 @@ declare global {
     active: (winId?: TWindowId) => Promise<IExtensions>;
     refresh: () => Promise<IExtensions>;
     toggle: (id: TExtensionId) => Promise<IExtension[]>;
+    uninstall: (id: TExtensionId) => Promise<IExtensions>;
     onRefresh: (callback: (event: IpcRendererEvent, extensions: IExtension[]) => void) => void;
     openPopup: (winId: TWindowId, extensionId: TExtensionId, x: number, y: number) => Promise<void>;
     closePopup: (winId: TWindowId) => Promise<void>;
@@ -210,6 +212,12 @@ declare global {
   //--------------------------------------------------------------------------------------
   const abPrompts: {
     response: (winId: TWindowId, response: unknown) => void;
+  };
+
+  //--------------------------------------------------------------------------------------
+  const abWebStore: {
+    getInstallPrompt: (winId: TWindowId) => Promise<IWebStoreInstallPrompt | null>;
+    respondInstallPrompt: (winId: TWindowId, accepted: boolean) => Promise<boolean>;
   };
 
   //--------------------------------------------------------------------------------------

@@ -48,6 +48,18 @@ export function setupExtensionsIPC(browser: Browser) {
   );
 
   //--------------------------------------------------------------------------------
+  createHandler<{ tabData: IWinDesConTab; id: TExtensionId }>(
+    'extensions:uninstall',
+    'handle',
+    browser,
+    [internalPageChecker.bind(null, ['extensions'])],
+    async ({ id: extensionId }) => {
+      await browser.extensions.uninstall(extensionId);
+      return browser.renderer.extensions();
+    },
+  );
+
+  //--------------------------------------------------------------------------------
   createHandler<{ win: Window; winId: TWindowId; extensionId: TExtensionId; x: number; y: number }>(
     'extensions:open-popup',
     'on',
