@@ -55,9 +55,9 @@ export const MAX_TAB_NAME_LENGTH = 50;
 
 export const DEFAULT_SHORTCUTS_MAP = 'generic-ansi';
 
-export const URLBAR_HEIGHT = 24;
+export const URLBAR_HEIGHT = 36;
 
-export const LAYOUT_MARGIN = 5;
+export const LAYOUT_MARGIN = 8;
 
 export const EXTENSION_ICON_SIZE = 20;
 

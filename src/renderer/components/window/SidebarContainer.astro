@@ -3,14 +3,17 @@
 
 <div
   id="sidebar-container"
-  class="w-62.5 shrink-0 h-full flex flex-col gap-4 group/sidebar select-none outline-none dragable [&.collapsed]:gap-1"
+  class="w-62.5 shrink-0 h-full flex flex-col gap-5 px-1 group/sidebar select-none outline-none dragable [&.collapsed]:gap-1 [&.collapsed]:px-0"
 >
   <div
     id="sidebar-window-btns"
-    class="flex gap-1 mt-1 mx-1 group-[.collapsed]/sidebar:hidden"
+    class="flex items-center gap-3 h-9 shrink-0 group-[.collapsed]/sidebar:hidden"
   ></div>
-  <div id="sidebar-actions" class="flex gap-2 mx-2 group-[.collapsed]/sidebar:mx-0"></div>
-  <div id="sidebar-updater"></div>
+  <div
+    id="sidebar-actions"
+    class="flex items-center gap-3 -mt-3 group-[.collapsed]/sidebar:mt-0 group-[.collapsed]/sidebar:h-9"
+  ></div>
+  <div id="sidebar-updater" class="has-[>div:empty]:hidden"></div>
   <div class="relative">
     <svg class="absolute h-0 w-0" aria-hidden="true">
       <filter id="sidebar-desktops-goo">
@@ -38,15 +41,15 @@
     </div>
     <div
       id="sidebar-desktops"
-      class="relative grid group-[.collapsed]/sidebar:grid-cols-1 grid-cols-5 items-center"
+      class="relative grid grid-cols-[repeat(5,2.25rem)] justify-between gap-y-3 items-center group-[.collapsed]/sidebar:grid-cols-1 group-[.collapsed]/sidebar:justify-stretch group-[.collapsed]/sidebar:gap-y-2"
     ></div>
   </div>
   <div
     id="sidebar-tabs"
-    class="flex flex-col flex-1 mt-1 overflow-y-auto gap-1.5 outline-none group"
+    class="flex flex-col flex-1 overflow-y-auto gap-1.5 outline-none group"
   ></div>
-  <div id="sidebar-media"></div>
-  <div class="flex justify-between mx-1 mb-1">
+  <div id="sidebar-media" class="has-[>div:empty]:hidden"></div>
+  <div class="flex items-center justify-between h-7 shrink-0">
     <div id="sidebar-downloads"></div>
     <div id="sidebar-win-id"></div>
   </div>

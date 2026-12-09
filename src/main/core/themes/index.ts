@@ -2,7 +2,7 @@ import { Theme } from './theme';
 export { Theme } from './theme';
 import { config } from '@/core';
 
-const themeBlue = new Theme('blue', '#2b7fff', '#1c398e', 238);
+const themeBlue = new Theme('blue', '#2f58cf', '#253a91', 160);
 const themePurple = new Theme('purple', '#ad46ff', '#59168b', 338);
 const themeEmerald = new Theme('emerald', '#00bc7d', '#004f3b', 8);
 const themePink = new Theme('pink', '#f6339a', '#861043', 8);
