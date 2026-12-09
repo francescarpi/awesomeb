@@ -26,18 +26,21 @@ export function renderWindowButtons(winId: TWindowId, renderer: Renderer) {
     btnIcon(BtnClose, {
       classNames: ['text-white'],
       size: 4,
+      padded: true,
       onClick: () => abCommands.perform(winId, 'close-window'),
       key: 'close',
     }),
     btnIcon(BtnMinimize, {
       classNames: ['text-white'],
       size: 4,
+      padded: true,
       onClick: () => abCommands.perform(winId, 'minimize-window'),
       key: 'minimize',
     }),
     btnIcon(BtnMaximize, {
       classNames: ['text-white'],
       size: 4,
+      padded: true,
       onClick: () => abCommands.perform(winId, 'maximize-window'),
       key: 'maximize',
     }),
@@ -48,18 +51,21 @@ export function renderActions(winId: TWindowId, renderer: Renderer) {
   renderer.update([
     btnIcon(BtnSidebar, {
       size: 5,
-      classNames: ['text-white', 'group-[.collapsed]/sidebar:ml-1.5'],
+      padded: true,
+      classNames: ['text-white', 'group-[.collapsed]/sidebar:ml-0.5'],
       onClick: () => abCommands.perform(winId, 'toggle-sidebar'),
       key: 'toggle',
     }),
     btnIcon(BtnNewTab, {
       size: 5,
+      padded: true,
       classNames: ['text-white', 'group-[.collapsed]/sidebar:hidden'],
       onClick: () => abModal.open(winId, 'new-tab'),
       key: 'new-tab',
     }),
     btnIcon(BtnPerformCommand, {
       size: 5,
+      padded: true,
       classNames: ['text-white', 'group-[.collapsed]/sidebar:hidden'],
       onClick: () => abModal.open(winId, 'perform-command'),
       key: 'perform',
@@ -247,7 +253,7 @@ export function renderDownloadsButton(winId: TWindowId, renderer: Renderer, data
       'div',
       {
         style: 'app-region: no-drag;',
-        class: 'relative select-none group-[.collapsed]/sidebar:ml-1',
+        class: 'relative select-none -ml-1 group-[.collapsed]/sidebar:ml-0',
       },
       h(
         'span',
@@ -264,8 +270,8 @@ export function renderDownloadsButton(winId: TWindowId, renderer: Renderer, data
             'items-center',
             'justify-center',
             'absolute',
-            '-top-2',
-            '-right-1.5',
+            '-top-1',
+            '-right-0.5',
           ),
         },
         data?.activeCount,
@@ -273,6 +279,7 @@ export function renderDownloadsButton(winId: TWindowId, renderer: Renderer, data
       btnIcon(icon, {
         classNames: ['text-white', 'w-4.5!', 'h-4.5!' /*completedFlash && 'icon-bounce'*/],
         size: 5,
+        padded: true,
         id: 'downloads-icon',
         onClick: () => {
           const bounds = (
