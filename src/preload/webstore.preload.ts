@@ -6,8 +6,10 @@ import {
   withChromeBrandList,
 } from '@/core/webstore/helpers';
 import { WEBSTORE_API, createWebStoreCall, installWebStoreApi } from './webstore/api';
+import { watchChromeLabels } from './webstore/labels';
 
 if (isWebStoreUrl(location.href)) {
+  watchChromeLabels(document);
   contextBridge.executeInMainWorld({
     func: installWebStoreApi,
     args: [

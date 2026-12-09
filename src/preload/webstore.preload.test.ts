@@ -2,6 +2,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const executeInMainWorld = vi.fn();
 const on = vi.fn();
+const watchChromeLabels = vi.fn();
+
+vi.mock('./webstore/labels', () => ({ watchChromeLabels }));
 
 vi.mock('electron', () => ({
   contextBridge: { executeInMainWorld },
@@ -11,7 +14,9 @@ vi.mock('electron', () => ({
 async function loadAt(href: string) {
   vi.resetModules();
   executeInMainWorld.mockReset();
+  watchChromeLabels.mockReset();
   vi.stubGlobal('location', { href });
+  vi.stubGlobal('document', { title: 'store' });
   await import('./webstore.preload');
 }
 
@@ -32,6 +37,11 @@ describe('webstore preload', () => {
     expect(args[3]).not.toMatch(/Electron\//);
   });
 
+  test('replaces the Chrome wording of the install button on store pages', async () => {
+    await loadAt('https://chromewebstore.google.com/detail/x');
+    expect(watchChromeLabels).toHaveBeenCalledWith(document);
+  });
+
   test('forwards management events from the main process to the page', async () => {
     await loadAt('https://chromewebstore.google.com/detail/x');
     const [{ args }] = executeInMainWorld.mock.calls[0];
@@ -50,6 +60,7 @@ describe('webstore preload', () => {
     async (href) => {
       await loadAt(href);
       expect(executeInMainWorld).not.toHaveBeenCalled();
+      expect(watchChromeLabels).not.toHaveBeenCalled();
     },
   );
 });
