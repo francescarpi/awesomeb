@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi, beforeEach } from 'vitest';
-import { clipboard, Notification } from 'electron';
+import { clipboard, dialog, Notification } from 'electron';
 import { Browser, partitions, Window } from '@/core';
 import { initI18n } from '~/i18n';
 
@@ -34,6 +34,7 @@ import * as urlCopy from './url-copy';
 import * as tabcontainerMoveUp from './tabcontainer-move-up';
 import * as tabcontainerMoveDown from './tabcontainer-move-down';
 import * as appCheckForUpdates from './app-check-for-updates';
+import * as tabOpenFile from './tab-open-file';
 
 describe('Commands', () => {
   let browser: Browser;
@@ -883,6 +884,79 @@ describe('Commands', () => {
         title: 'URL Copied',
         body: 'https://example.com/',
       });
+    });
+  });
+
+  describe('Open File Command (issue #596)', () => {
+    test('tab-open-file: opens the selected file in a new selected tab using file://', async () => {
+      const window = browser.activeWindow!;
+      const dialogSpy = vi
+        .spyOn(dialog, 'showOpenDialog')
+        .mockResolvedValue({ canceled: false, filePaths: ['/tmp/My Docs/report.pdf'] });
+      const openURLSpy = vi.spyOn(browser, 'openURL');
+
+      await browser.performCommand(window, tabOpenFile.TRIGGER);
+
+      expect(dialogSpy).toHaveBeenCalledTimes(1);
+      expect(dialogSpy).toHaveBeenCalledWith(window.bw, { properties: ['openFile'] });
+      expect(openURLSpy).toHaveBeenCalledTimes(1);
+      expect(openURLSpy).toHaveBeenCalledWith('file:///tmp/My%20Docs/report.pdf', {
+        selectTab: true,
+      });
+    });
+
+    test('tab-open-file: keeps the exact selected path, including trailing spaces', async () => {
+      const window = browser.activeWindow!;
+      vi.spyOn(dialog, 'showOpenDialog').mockResolvedValue({
+        canceled: false,
+        filePaths: ['/tmp/report.html '],
+      });
+      const openURLSpy = vi.spyOn(browser, 'openURL');
+
+      await browser.performCommand(window, tabOpenFile.TRIGGER);
+
+      expect(openURLSpy).toHaveBeenCalledTimes(1);
+      expect(openURLSpy).toHaveBeenCalledWith('file:///tmp/report.html%20', { selectTab: true });
+    });
+
+    test('tab-open-file: keeps the invoking tab profile when selection changes during the picker', async () => {
+      const window = browser.activeWindow!;
+      await browser.openURL('https://private.example.com', {
+        partitionId: partitions.private.id,
+        selectTab: true,
+      });
+      vi.spyOn(dialog, 'showOpenDialog').mockImplementation(async () => {
+        await browser.openURL('https://default.example.com', {
+          partitionId: partitions.default.id,
+          selectTab: true,
+        });
+        return { canceled: false, filePaths: ['/tmp/report.html'] };
+      });
+
+      await browser.performCommand(window, tabOpenFile.TRIGGER);
+
+      const opened = browser.tabs.find(({ tab }) => tab.url === 'file:///tmp/report.html');
+      expect(opened).toBeDefined();
+      expect(opened!.tab.partition.id).toBe(partitions.private.id);
+    });
+
+    test('tab-open-file: does nothing when the file picker is cancelled', async () => {
+      const window = browser.activeWindow!;
+      vi.spyOn(dialog, 'showOpenDialog').mockResolvedValue({ canceled: true, filePaths: [] });
+      const openURLSpy = vi.spyOn(browser, 'openURL');
+      const tabCountBefore = browser.tabs.length;
+
+      await browser.performCommand(window, tabOpenFile.TRIGGER);
+
+      expect(openURLSpy).not.toHaveBeenCalled();
+      expect(browser.tabs.length).toBe(tabCountBefore);
+    });
+
+    test('tab-open-file: is listed as a visible command with a name and description', () => {
+      const window = browser.activeWindow!;
+      expect(tabOpenFile.Command.visible?.({ browser, window } as never)).toBe(true);
+      expect(tabOpenFile.Command.name()).toBe('Open file');
+      expect(tabOpenFile.Command.description()).toBe('Open a local file in a new tab.');
     });
   });
 

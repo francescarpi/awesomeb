@@ -255,6 +255,10 @@
     "name": "Pegar e ir",
     "description": "Abre una nueva pestaña con la URL del portapapeles."
   },
+  "tabOpenFile": {
+    "name": "Abrir archivo",
+    "description": "Abre un archivo local en una nueva pestaña."
+  },
   "toggleCollapseChildren": {
     "name": "Alternar colapsar hijas",
     "description": ""

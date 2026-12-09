@@ -19,6 +19,7 @@ import * as desktopRename from './desktop-rename';
 import * as desktopTheme from './desktop-theme';
 import * as tabNew from './tab-new';
 import * as tabNewFromClipboard from './tab-new-from-clipboard';
+import * as tabOpenFile from './tab-open-file';
 import * as tabNext from './tab-next';
 import * as tabPrev from './tab-prev';
 import * as tabSuspend from './tab-suspend';
@@ -96,6 +97,7 @@ const COMMANDS = {
   [desktopTheme.TRIGGER]: desktopTheme.Command,
   [tabNew.TRIGGER]: tabNew.Command,
   [tabNewFromClipboard.TRIGGER]: tabNewFromClipboard.Command,
+  [tabOpenFile.TRIGGER]: tabOpenFile.Command,
   [tabNext.TRIGGER]: tabNext.Command,
   [tabPrev.TRIGGER]: tabPrev.Command,
   [tabSuspend.TRIGGER]: tabSuspend.Command,

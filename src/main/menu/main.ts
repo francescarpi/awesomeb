@@ -141,6 +141,16 @@ function fileMenu(
         },
       },
       {
+        label: t('menu:file.openFile'),
+        enabled: !!window,
+        icon: getIcon(EIcon.File),
+        click: async () => {
+          if (window) {
+            await browser.performCommand(window, 'tab-open-file');
+          }
+        },
+      },
+      {
         label: openRecentlyClosed.label,
         accelerator: openRecentlyClosed.key,
         enabled: browser.hasClosedTabs,

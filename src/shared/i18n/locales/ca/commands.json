@@ -255,6 +255,10 @@
     "name": "Enganxa i vés",
     "description": "Obre una pestanya nova amb l'URL del porta-retalls."
   },
+  "tabOpenFile": {
+    "name": "Obre un fitxer",
+    "description": "Obre un fitxer local en una pestanya nova."
+  },
   "toggleCollapseChildren": {
     "name": "Mostra/amaga les filles",
     "description": ""

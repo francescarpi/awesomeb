@@ -59,6 +59,7 @@ describe('mainMenu translations', () => {
       'Nueva ventana',
       'Nueva pestaña',
       'Pegar e ir',
+      'Abrir archivo...',
       'Abrir pestaña cerrada recientemente',
     ];
     for (const label of expected) {
@@ -171,5 +172,26 @@ describe('appMenu check for updates', () => {
     const checkingItem = findLabel(checkingAppMenu!.submenu, 'Check for Updates');
     expect(checkingItem, 'check for updates item should exist').toBeDefined();
     expect(checkingItem!.enabled, 'item should be disabled while checking').toBe(false);
+  });
+});
+
+describe('File menu Open File item (issue #596)', () => {
+  test('performs the tab-open-file command when clicked', async () => {
+    await i18next.changeLanguage('en');
+    const template = await buildTemplate();
+    const window = browser.activeWindow!;
+    const performSpy = vi.spyOn(browser, 'performCommand').mockResolvedValue(undefined);
+
+    const file = findLabel(template, 'File');
+    const openFile = findLabel(file!.submenu, 'Open file...') as TemplateItem & {
+      click: () => Promise<void>;
+    };
+    expect(openFile).toBeDefined();
+    expect(openFile.enabled).toBe(true);
+
+    await openFile.click();
+
+    expect(performSpy).toHaveBeenCalledTimes(1);
+    expect(performSpy).toHaveBeenCalledWith(window, 'tab-open-file');
   });
 });

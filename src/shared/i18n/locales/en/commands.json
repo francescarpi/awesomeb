@@ -255,6 +255,10 @@
     "name": "Paste & Go",
     "description": "Open a new tab from the URL in the clipboard."
   },
+  "tabOpenFile": {
+    "name": "Open file",
+    "description": "Open a local file in a new tab."
+  },
   "toggleCollapseChildren": {
     "name": "Toggle Collapse Children",
     "description": ""
