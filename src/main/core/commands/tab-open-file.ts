@@ -12,7 +12,8 @@ export const Command: ICommand<ICommandParams> = {
   name: () => t('commands:tabOpenFile.name'),
   description: () => t('commands:tabOpenFile.description'),
   visible: ({ window }) => !!window,
-  async handler({ browser, window }) {
+  async handler({ browser, window, tab }) {
+    const partitionId = tab?.partition.id;
     const result = await dialog.showOpenDialog(window.bw, { properties: ['openFile'] });
 
     if (result.canceled) {
@@ -25,6 +26,9 @@ export const Command: ICommand<ICommandParams> = {
       return;
     }
 
-    await browser.openURL(pathToFileURL(filePath).toString(), { selectTab: true });
+    await browser.openURL(pathToFileURL(filePath).toString(), {
+      partitionId,
+      selectTab: true,
+    });
   },
 };

@@ -919,6 +919,27 @@ describe('Commands', () => {
       expect(openURLSpy).toHaveBeenCalledWith('file:///tmp/report.html%20', { selectTab: true });
     });
 
+    test('tab-open-file: keeps the invoking tab profile when selection changes during the picker', async () => {
+      const window = browser.activeWindow!;
+      await browser.openURL('https://private.example.com', {
+        partitionId: partitions.private.id,
+        selectTab: true,
+      });
+      vi.spyOn(dialog, 'showOpenDialog').mockImplementation(async () => {
+        await browser.openURL('https://default.example.com', {
+          partitionId: partitions.default.id,
+          selectTab: true,
+        });
+        return { canceled: false, filePaths: ['/tmp/report.html'] };
+      });
+
+      await browser.performCommand(window, tabOpenFile.TRIGGER);
+
+      const opened = browser.tabs.find(({ tab }) => tab.url === 'file:///tmp/report.html');
+      expect(opened).toBeDefined();
+      expect(opened!.tab.partition.id).toBe(partitions.private.id);
+    });
+
     test('tab-open-file: does nothing when the file picker is cancelled', async () => {
       const window = browser.activeWindow!;
       vi.spyOn(dialog, 'showOpenDialog').mockResolvedValue({ canceled: true, filePaths: [] });
