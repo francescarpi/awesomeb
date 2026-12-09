@@ -58,6 +58,41 @@ describe('getActiveMap', () => {
   });
 });
 
+describe('getShortcut', () => {
+  let originalOverrides: Record<string, string> | undefined;
+
+  beforeEach(() => {
+    originalOverrides = { ...(config.config.shortcutsOverrides ?? {}) };
+    config.save({ ...config.config, shortcutsOverrides: {} });
+  });
+
+  afterEach(() => {
+    config.save({ ...config.config, shortcutsOverrides: originalOverrides ?? {} });
+  });
+
+  test('returns the default key when there are no overrides', () => {
+    expect(getShortcut('newTab').key).toBe('CmdOrCtrl+T');
+  });
+
+  test('returns the saved override key (issue #599)', () => {
+    config.save({
+      ...config.config,
+      shortcutsOverrides: { newTab: 'CmdOrCtrl+Shift+Y' },
+    });
+
+    expect(getShortcut('newTab').key).toBe('CmdOrCtrl+Shift+Y');
+    expect(getShortcut('newWindow').key).toBe(
+      getShortcutMaps()['generic-ansi'].shortcuts.newWindow.key,
+    );
+  });
+
+  test('throws for an unknown shortcut id', () => {
+    expect(() => getShortcut('nonExistentShortcut')).toThrow(
+      'Shortcut with id "nonExistentShortcut" not found in map "generic-ansi".',
+    );
+  });
+});
+
 describe('openFile shortcut (issue #596)', () => {
   test('is not exposed as an editable shortcut in any map', () => {
     for (const map of Object.values(getShortcutMaps())) {
