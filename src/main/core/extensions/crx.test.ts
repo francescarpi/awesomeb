@@ -6,6 +6,8 @@ import path from 'path';
 import { zipSync, strToU8 } from 'fflate';
 import {
   buildCrxDownloadUrl,
+  CRX_DOWNLOAD_TIMEOUT_MS,
+  MAX_CRX_BYTES,
   downloadCrx,
   extensionIdFromPublicKey,
   extractCrxZip,
@@ -279,6 +281,7 @@ describe('downloadCrx', () => {
     expect([...data]).toEqual([1, 2, 3]);
     expect(fetchFn).toHaveBeenCalledWith(
       buildCrxDownloadUrl('abcdefghijklmnopabcdefghijklmnop', '140'),
+      { signal: expect.any(AbortSignal) },
     );
   });
 
@@ -294,5 +297,81 @@ describe('downloadCrx', () => {
     await expect(downloadCrx('abcdefghijklmnopabcdefghijklmnop', '140', fetchFn)).rejects.toThrow(
       'CRX download returned an empty body',
     );
+  });
+
+  function endlessBody(headers?: HeadersInit) {
+    const state = { pulled: 0 };
+    const cancel = vi.fn();
+    const chunk = new Uint8Array(64).fill(1);
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          state.pulled += chunk.length;
+          controller.enqueue(chunk);
+        },
+        cancel,
+      },
+      { highWaterMark: 0 },
+    );
+    return { response: new Response(body, { headers }), state, cancel };
+  }
+
+  test('rejects an oversized streamed body and cancels it early', async () => {
+    const { response, state, cancel } = endlessBody();
+    const fetchFn = vi.fn(async () => response);
+
+    await expect(
+      downloadCrx('abcdefghijklmnopabcdefghijklmnop', '140', fetchFn, { maxBytes: 1024 }),
+    ).rejects.toThrow('CRX download is too large');
+
+    expect(state.pulled).toBeLessThan(2048);
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  test('rejects a Content-Length above the cap without reading the body', async () => {
+    const { response, state, cancel } = endlessBody({
+      'content-length': String(MAX_CRX_BYTES + 1),
+    });
+    const fetchFn = vi.fn(async () => response);
+
+    await expect(downloadCrx('abcdefghijklmnopabcdefghijklmnop', '140', fetchFn)).rejects.toThrow(
+      'CRX download is too large',
+    );
+
+    expect(state.pulled).toBe(0);
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  describe('timeout', () => {
+    afterEach(() => vi.useRealTimers());
+
+    test('a download whose response never arrives times out', async () => {
+      vi.useFakeTimers();
+      const fetchFn = vi.fn(() => new Promise<Response>(() => {}));
+      const outcome = downloadCrx('abcdefghijklmnopabcdefghijklmnop', '140', fetchFn).catch(
+        (err: Error) => err.message,
+      );
+
+      await vi.advanceTimersByTimeAsync(CRX_DOWNLOAD_TIMEOUT_MS);
+
+      expect(await outcome).toBe('CRX download timed out');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test('a stalled body times out and is cancelled', async () => {
+      vi.useFakeTimers();
+      const cancel = vi.fn();
+      const fetchFn = vi.fn(
+        async () => new Response(new ReadableStream<Uint8Array>({ pull() {}, cancel })),
+      );
+      const outcome = downloadCrx('abcdefghijklmnopabcdefghijklmnop', '140', fetchFn, {
+        timeoutMs: 500,
+      }).catch((err: Error) => err.message);
+
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(await outcome).toBe('CRX download timed out');
+      expect(cancel).toHaveBeenCalled();
+    });
   });
 });

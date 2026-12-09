@@ -9,6 +9,7 @@ import {
   buildUpdateCheckUrl,
   ExtensionUpdater,
   parseUpdateCheckResponse,
+  UPDATE_CHECK_TIMEOUT_MS,
   type IExtensionUpdaterDeps,
 } from './updates';
 import { Browser, partitions } from '@/core';
@@ -712,6 +713,60 @@ describe('ExtensionUpdater', () => {
 
     expect(await first).toEqual({ checked: [id], updated: [], pending: [], failed: [] });
     expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  describe('deadlines', () => {
+    beforeEach(async () => {
+      await installStore(manifest('1.0.0'));
+      vi.useFakeTimers();
+    });
+
+    test('a stalled update check times out, releases the run and the next check proceeds', async () => {
+      checkXml = () => new Promise<Response>(() => {});
+      const before = snapshot();
+      const updater = new ExtensionUpdater(extensions, deps());
+
+      const first = updater.checkNow();
+      await vi.advanceTimersByTimeAsync(UPDATE_CHECK_TIMEOUT_MS - 1);
+      expect(await updater.checkNow()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(await first).toEqual({ checked: [id], updated: [], pending: [], failed: [id] });
+      expect(snapshot()).toEqual(before);
+      checkXml = () => gupdate(app(id, NO_UPDATE));
+      expect(await updater.checkNow()).toEqual({
+        checked: [id],
+        updated: [],
+        pending: [],
+        failed: [],
+      });
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    test('a stalled update check body is cancelled at the injected deadline', async () => {
+      const cancel = vi.fn();
+      checkXml = () =>
+        Promise.resolve(new Response(new ReadableStream<Uint8Array>({ pull() {}, cancel })));
+      const updater = new ExtensionUpdater(extensions, { ...deps(), checkTimeoutMs: 500 });
+
+      const run = updater.checkNow();
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(await run).toEqual({ checked: [id], updated: [], pending: [], failed: [id] });
+      expect(cancel).toHaveBeenCalled();
+    });
+
+    test('a stalled CRX download times out at the injected deadline and nothing changes', async () => {
+      crx = () => new Promise<Response>(() => {});
+      const before = snapshot();
+      const updater = new ExtensionUpdater(extensions, { ...deps(), downloadTimeoutMs: 500 });
+
+      const run = updater.checkNow();
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(await run).toEqual({ checked: [id], updated: [], pending: [], failed: [id] });
+      expect(snapshot()).toEqual(before);
+    });
   });
 
   describe('installFromCrx update option', () => {

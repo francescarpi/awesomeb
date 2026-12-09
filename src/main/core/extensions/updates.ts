@@ -2,6 +2,7 @@ import log from 'electron-log';
 import type { IExtension } from './schemes';
 import { downloadCrx, parseCrx } from './crx';
 import { readCrxManifest } from './install';
+import { fetchWithSignal, readLimitedBody, withTimeout, type TFetchWithSignal } from './stream';
 import { compareChromeVersions, parseChromeVersion } from './version';
 import { grantsWithin, sameGrants } from '@/core/webstore/permissions';
 
@@ -13,6 +14,7 @@ const MAX_RESPONSE_LENGTH = 1024 * 1024;
 const MAX_IDS_PER_REQUEST = 25;
 export const UPDATE_INITIAL_DELAY_MS = 60 * 1000;
 export const UPDATE_INTERVAL_MS = 5 * 60 * 60 * 1000;
+export const UPDATE_CHECK_TIMEOUT_MS = 60 * 1000;
 
 export type TUpdateCheckResult =
   { status: 'ok'; version: string } | { status: 'noupdate' } | { status: 'error'; reason: string };
@@ -52,9 +54,11 @@ export interface IUpdatableExtensions {
 }
 
 export interface IExtensionUpdaterDeps {
-  fetch: (url: string) => Promise<Response>;
+  fetch: TFetchWithSignal;
   chromeVersion: string;
   isOnline: () => boolean;
+  checkTimeoutMs?: number;
+  downloadTimeoutMs?: number;
 }
 
 interface IXmlElement {
@@ -170,24 +174,6 @@ export function parseUpdateCheckResponse(xml: string): Map<string, TUpdateCheckR
     results.set(id, readApp(app));
   }
   return results;
-}
-
-async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
-  if (!response.body) return '';
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel();
-      throw unexpected();
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString('utf-8');
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -322,15 +308,24 @@ export class ExtensionUpdater {
       group.map((ext) => ({ id: ext.id, version: ext.manifest.version })),
       this._deps.chromeVersion,
     );
-    const response = await this._deps.fetch(url);
-    if (!response.ok) throw new Error(`Update check failed with status ${response.status}`);
-    return parseUpdateCheckResponse(await readLimitedText(response, MAX_RESPONSE_LENGTH));
+    const timeoutMs = this._deps.checkTimeoutMs ?? UPDATE_CHECK_TIMEOUT_MS;
+    return withTimeout(timeoutMs, 'Update check timed out', async (signal) => {
+      const response = await fetchWithSignal(this._deps.fetch, url, signal);
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error(`Update check failed with status ${response.status}`);
+      }
+      const body = await readLimitedBody(response, MAX_RESPONSE_LENGTH, unexpected, signal);
+      return parseUpdateCheckResponse(body.toString('utf-8'));
+    });
   }
 
   private async apply(extension: IExtension): Promise<TApplyOutcome> {
     const { id } = extension;
     const currentVersion = extension.manifest.version;
-    const crx = await downloadCrx(id, this._deps.chromeVersion, this._deps.fetch);
+    const crx = await downloadCrx(id, this._deps.chromeVersion, this._deps.fetch, {
+      timeoutMs: this._deps.downloadTimeoutMs,
+    });
     if (this._stopped) return 'skipped';
     const { publicKey, zip } = parseCrx(crx, id);
     const next = readCrxManifest(zip, publicKey);

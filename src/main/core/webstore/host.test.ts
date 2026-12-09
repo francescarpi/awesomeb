@@ -83,6 +83,47 @@ describe('createWebStoreHost', () => {
     expect(show).toHaveBeenCalledWith(expect.objectContaining({ type: 'question' }));
   });
 
+  test.each([
+    [true, 'Enable extension', 'Enable "Vimium"?', 'Enable'],
+    [false, 'Disable extension', 'Disable "Vimium"?', 'Disable'],
+  ])('asks to set enabled %s on the owning window', async (enabled, title, message, confirm) => {
+    await initI18n();
+    const bw = { id: 'window' };
+    const browser = { getTabByWebContentsId: vi.fn(() => ({ window: { bw } }) as never) };
+    const show = vi
+      .spyOn(dialog, 'showMessageBox')
+      .mockResolvedValueOnce({ response: 0 } as never)
+      .mockResolvedValueOnce({ response: 1 } as never);
+    const host = createWebStoreHost(browser, () => []);
+    const sender = { id: 7 } as WebContents;
+
+    expect(await host.confirmSetEnabled(extension, enabled, sender)).toBe(true);
+    expect(await host.confirmSetEnabled(extension, enabled, sender)).toBe(false);
+
+    expect(browser.getTabByWebContentsId).toHaveBeenCalledWith(7);
+    expect(show).toHaveBeenCalledWith(
+      bw,
+      expect.objectContaining({
+        type: 'question',
+        defaultId: 1,
+        cancelId: 1,
+        title,
+        message,
+        buttons: [confirm, 'Cancel'],
+        detail: expect.any(String),
+      }),
+    );
+  });
+
+  test('a failing set-enabled dialog rejects', async () => {
+    vi.spyOn(dialog, 'showMessageBox').mockRejectedValueOnce(new Error('dialog failed'));
+    const host = createWebStoreHost({ getTabByWebContentsId: () => null }, () => []);
+
+    await expect(
+      host.confirmSetEnabled(extension, false, { id: 9 } as WebContents),
+    ).rejects.toThrow('dialog failed');
+  });
+
   test('confirms an install with a modal in the window owning the tab', async () => {
     const modalWindow = new EventEmitter();
     const window = {

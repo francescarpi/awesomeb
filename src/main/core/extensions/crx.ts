@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { unzipSync } from 'fflate';
+import { fetchWithSignal, readLimitedBody, withTimeout, type TFetchWithSignal } from './stream';
 
 const CRX_MAGIC = 'Cr24';
 const CRX3_SIGNED_DATA_PREFIX = Buffer.from('CRX3 SignedData\x00', 'binary');
@@ -15,6 +16,8 @@ const PROOF_PUBLIC_KEY = 1;
 const PROOF_SIGNATURE = 2;
 const SIGNED_DATA_CRX_ID = 1;
 const MAX_EXTRACTED_BYTES = 512 * 1024 * 1024;
+export const MAX_CRX_BYTES = MAX_EXTRACTED_BYTES / 2;
+export const CRX_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
 export interface ICrxContents {
   id: string;
@@ -22,7 +25,12 @@ export interface ICrxContents {
   zip: Buffer;
 }
 
-type TFetch = (url: string) => Promise<Response>;
+type TFetch = TFetchWithSignal;
+
+export interface IDownloadCrxOptions {
+  timeoutMs?: number;
+  maxBytes?: number;
+}
 
 function readVarint(data: Buffer, offset: number): [number, number] {
   let result = 0;
@@ -212,14 +220,24 @@ export async function downloadCrx(
   extensionId: string,
   chromeVersion: string,
   fetchFn: TFetch,
+  { timeoutMs = CRX_DOWNLOAD_TIMEOUT_MS, maxBytes = MAX_CRX_BYTES }: IDownloadCrxOptions = {},
 ): Promise<Buffer> {
-  const response = await fetchFn(buildCrxDownloadUrl(extensionId, chromeVersion));
-  if (!response.ok) {
-    throw new Error(`CRX download failed with status ${response.status}`);
-  }
-  const data = Buffer.from(await response.arrayBuffer());
-  if (data.length === 0) {
-    throw new Error('CRX download returned an empty body');
-  }
-  return data;
+  const url = buildCrxDownloadUrl(extensionId, chromeVersion);
+  return withTimeout(timeoutMs, 'CRX download timed out', async (signal) => {
+    const response = await fetchWithSignal(fetchFn, url, signal);
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`CRX download failed with status ${response.status}`);
+    }
+    const data = await readLimitedBody(
+      response,
+      maxBytes,
+      () => new Error('CRX download is too large'),
+      signal,
+    );
+    if (data.length === 0) {
+      throw new Error('CRX download returned an empty body');
+    }
+    return data;
+  });
 }
