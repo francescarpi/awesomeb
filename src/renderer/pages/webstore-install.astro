@@ -69,13 +69,17 @@ import Modal from '#/layouts/Modal.astro';
           ),
         ),
         h('p', { class: 'text-sm' }, t['pages:webstoreInstall.canDo']),
-        list(prompt.permissions),
-        ...(prompt.optionalPermissions.length
-          ? [
-              h('p', { class: 'text-sm mt-2' }, t['pages:webstoreInstall.optional']),
-              list(prompt.optionalPermissions),
-            ]
-          : []),
+        h(
+          'div',
+          { class: 'flex flex-col gap-3 max-h-[50vh] overflow-y-auto' },
+          list(prompt.permissions),
+          ...(prompt.optionalPermissions.length
+            ? [
+                h('p', { class: 'text-sm mt-2' }, t['pages:webstoreInstall.optional']),
+                list(prompt.optionalPermissions),
+              ]
+            : []),
+        ),
         h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
       ),
     ).render('content', { onRendered: registerBtnsEvents });

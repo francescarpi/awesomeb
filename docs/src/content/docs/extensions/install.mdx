@@ -27,17 +27,28 @@ You can't install extensions from a private tab. Open the store in a normal tab 
 
 If an extension isn't available in the store, or you want to use your own, you can still install it by hand.
 
-The extensions management page shows you the path of your configuration folder, where extensions need to go:
+The extensions management page shows you the path of your extensions folder:
 
 ![Extensions management](../../../assets/extensions-1.jpeg)
 
-Each extension needs its own folder with this structure: `extensions/<id>/<version>`, where the version folder contains the `manifest.json` file. Copy the extension there and click the **Refresh Extensions** button.
+Each extension needs its own folder with this structure inside that folder: `<id>/<version>`, where the version folder contains the `manifest.json` file. Copy the extension there and click the **Refresh Extensions** button.
 
 ![Extensions list](../../../assets/extensions-2.png)
 
 Extensions installed manually appear disabled. Enable the ones you need and when you **open a tab** you'll see them in the top bar.
 
 ![Active extensions](../../../assets/extensions-3.png)
+
+### Update a manual extension
+
+To replace an extension that is already loaded with a new version:
+
+1. Disable the extension.
+2. Replace its folder with the new version.
+3. Click **Refresh Extensions**.
+4. Enable the extension again.
+
+If you copy a folder by hand for an extension installed from the store, it becomes a manual extension and won't be updated automatically anymore.
 
 ## Uninstall
 
@@ -53,7 +64,7 @@ When you uninstall an extension, its files are deleted from **AwesomeB**.
 **AwesomeB** will check for updates to the extensions installed from the store shortly after startup and then every 5 hours. When a new version is available, it will be downloaded and applied without you having to do anything. Disabled extensions are updated too, and they stay disabled.
 
 :::note
-If a new version requests more permissions than the installed one, it won't be applied automatically. Extensions installed manually are never updated: to update them, replace the folder with the new version and click **Refresh Extensions**.
+If a new version requests more permissions than the installed one, it won't be applied automatically. Extensions installed manually are never updated: to update them, follow the steps in [Update a manual extension](#update-a-manual-extension).
 :::
 
 :::note

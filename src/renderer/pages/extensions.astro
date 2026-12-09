@@ -76,14 +76,17 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     }
   }
 
-  async function toggle(ext: IExtension) {
+  async function toggle(ext: IExtension, input: HTMLInputElement) {
     try {
       await abExtensions.toggle(ext.id);
       toggleFailedId = null;
     } catch {
       toggleFailedId = ext.id;
     }
-    renderExtensions((await abExtensions.get()).extensions);
+    const { extensions } = await abExtensions.get();
+    renderExtensions(extensions);
+    const reloaded = extensions.find((e) => e.id === ext.id);
+    if (reloaded) input.checked = reloaded.enabled;
   }
 
   function uninstallActions(ext: IExtension) {
@@ -157,7 +160,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
             type: 'checkbox',
             checked: ext.enabled,
             class: 'toggle',
-            onchange: () => toggle(ext),
+            onchange: (event: Event) => toggle(ext, event.target as HTMLInputElement),
           }),
         );
 

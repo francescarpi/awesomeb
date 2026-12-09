@@ -27,17 +27,28 @@ No podràs instal·lar extensions des d'una pestanya privada. Obre la botiga en 
 
 Si una extensió no és a la botiga, o en vols fer servir una de pròpia, també la podràs instal·lar a mà.
 
-La pàgina de gestió d'extensions t'indica la ruta de la teva carpeta de configuració, on han d'anar les extensions:
+La pàgina de gestió d'extensions t'indica la ruta de la teva carpeta d'extensions:
 
 ![Gestionar les extensions](../../../../assets/extensions-1.jpeg)
 
-Cada extensió necessita la seva pròpia carpeta amb aquesta estructura: `extensions/<id>/<versió>`, on la carpeta de la versió conté el fitxer `manifest.json`. Copia-hi l'extensió i prem el botó **Actualitza les extensions**.
+Cada extensió necessita la seva pròpia carpeta amb aquesta estructura dins d'aquesta carpeta: `<id>/<versió>`, on la carpeta de la versió conté el fitxer `manifest.json`. Copia-hi l'extensió i prem el botó **Actualitza les extensions**.
 
 ![Llistat d'extensions](../../../../assets/extensions-2.png)
 
 Les extensions instal·lades manualment apareixen desactivades. Activa les que necessitis i al moment d'**obrir una pestanya** les veuràs a la barra superior.
 
 ![Extensions actives](../../../../assets/extensions-3.png)
+
+### Actualitzar una extensió manual
+
+Per a substituir una extensió que ja està carregada per una versió nova:
+
+1. Desactiva l'extensió.
+2. Substitueix la seva carpeta per la versió nova.
+3. Prem **Actualitza les extensions**.
+4. Torna a activar l'extensió.
+
+Si copies a mà una carpeta d'una extensió instal·lada des de la botiga, passarà a ser una extensió manual i deixarà d'actualitzar-se automàticament.
 
 ## Desinstal·lar
 
@@ -53,7 +64,7 @@ En desinstal·lar una extensió, els seus fitxers s'eliminen d'**AwesomeB**.
 **AwesomeB** comprovarà si hi ha actualitzacions de les extensions instal·lades des de la botiga poc després d'arrencar i, a partir de llavors, cada 5 hores. Quan hi hagi una versió nova, es baixarà i s'aplicarà sense que hagis de fer res. Les extensions desactivades també s'actualitzen i continuen desactivades.
 
 :::note
-Si una versió nova sol·licita més permisos que la instal·lada, no s'aplicarà automàticament. Les extensions instal·lades manualment no s'actualitzen mai: per a actualitzar-les, substitueix la carpeta per la versió nova i prem **Actualitza les extensions**.
+Si una versió nova sol·licita més permisos que la instal·lada, no s'aplicarà automàticament. Les extensions instal·lades manualment no s'actualitzen mai: per a actualitzar-les, segueix els passos d'[Actualitzar una extensió manual](#actualitzar-una-extensió-manual).
 :::
 
 :::note
