@@ -92,6 +92,7 @@ function fileMenu(
   const newTab = getShortcut('newTab');
   const newWindow = getShortcut('newWindow');
   const pasteAndGo = getShortcut('pasteAndGo');
+  const openFile = getShortcut('openFile');
   const openRecentlyClosed = getShortcut('openRecentlyClosed');
 
   return {
@@ -137,6 +138,16 @@ function fileMenu(
         click: async () => {
           if (window) {
             await browser.performCommand(window, 'tab-new-from-clipboard');
+          }
+        },
+      },
+      {
+        label: openFile.label,
+        enabled: !!window,
+        icon: getIcon(EIcon.File),
+        click: async () => {
+          if (window) {
+            await browser.performCommand(window, 'tab-open-file');
           }
         },
       },
