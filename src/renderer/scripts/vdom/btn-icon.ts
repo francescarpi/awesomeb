@@ -13,6 +13,7 @@ export function btnIcon(
     dataAction?: string;
     disabled?: boolean;
     key?: string;
+    padded?: boolean;
   },
 ): VNode {
   const {
@@ -23,6 +24,7 @@ export function btnIcon(
     dataAction,
     disabled = false,
     key,
+    padded = false,
   } = props || {};
   let numClicks = 0;
   let timeout: ReturnType<typeof setTimeout> | null = null;
@@ -31,7 +33,7 @@ export function btnIcon(
     'text-base-content',
     'transition-colors',
     'duration-300',
-    'rounded',
+    padded ? 'box-content p-1 rounded-md' : 'rounded',
     'flex',
     'items-center',
     'justify-center',
@@ -39,7 +41,9 @@ export function btnIcon(
     '[&>svg]:h-full',
     `w-${size}`,
     `h-${size}`,
-    disabled ? 'opacity-40' : 'hover:bg-white/30 cursor-pointer',
+    disabled
+      ? 'opacity-40'
+      : c(padded ? 'hover:bg-white/15' : 'hover:bg-white/30', 'cursor-pointer'),
     ...(classNames || []),
   );
 
