@@ -4,7 +4,7 @@ import { getShortcutMaps } from './index';
 import { DEFAULT_SHORTCUTS_MAP } from '~/constants';
 
 export function getShortcut(id: string): IShortcut {
-  const map = getDefaultMap();
+  const map = getActiveMap();
   const shortcut = map.shortcuts[id];
   if (!shortcut) {
     throw new Error(`Shortcut with id "${id}" not found in map "${map.id}".`);
