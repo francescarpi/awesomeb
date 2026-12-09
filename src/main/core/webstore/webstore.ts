@@ -33,6 +33,7 @@ export interface IWebStoreExtensions {
   installFromWebStore(
     id: TExtensionId,
     confirmedManifest: Record<string, unknown>,
+    options: { requireAbsent: boolean },
   ): Promise<IExtension>;
   uninstall(id: TExtensionId): Promise<void>;
   toggle(id: TExtensionId): IExtension | null;
@@ -55,6 +56,7 @@ export interface IWebStoreTarget {
 
 export interface IWebStoreHost {
   confirmUninstall(extension: IExtension, sender: WebContents): Promise<boolean>;
+  confirmSetEnabled(extension: IExtension, enabled: boolean, sender: WebContents): Promise<boolean>;
   confirmInstall(request: IWebStoreInstallRequest, sender: WebContents): Promise<boolean>;
   installPrompt(windowId: TWindowId, wcId: number): IWebStoreInstallPrompt | null;
   respondInstallPrompt(windowId: TWindowId, wcId: number, accepted: boolean): boolean;
@@ -91,18 +93,18 @@ export class WebStore {
   watch(events: EventEmitter) {
     events.on('extensions:installed', (id: TExtensionId) => {
       const extension = this.storeExtension(id);
-      if (extension) this.broadcast('management.onInstalled', toManagementInfo(extension));
+      if (extension) this.broadcast('management.onInstalled', managementInfo(extension));
     });
     events.on('extensions:toggled', (id: TExtensionId, enabled: boolean) => {
       const extension = this.storeExtension(id);
       if (!extension) return;
       this.broadcast(
         enabled ? 'management.onEnabled' : 'management.onDisabled',
-        toManagementInfo(extension),
+        managementInfo(extension),
       );
     });
-    events.on('extensions:uninstalled', (id: TExtensionId) => {
-      this.broadcast('management.onUninstalled', id);
+    events.on('extensions:uninstalled', (id: TExtensionId, source?: IExtension['source']) => {
+      if (source === 'webstore') this.broadcast('management.onUninstalled', id);
     });
   }
 
@@ -199,7 +201,7 @@ export class WebStore {
     }
 
     try {
-      await this._extensions.installFromWebStore(id, confirmedManifest);
+      await this._extensions.installFromWebStore(id, confirmedManifest, { requireAbsent: true });
       return {};
     } catch (err) {
       scopeLog.error(`Failed to install ${id} from the Web Store`, err);
@@ -269,15 +271,20 @@ export class WebStore {
     if (typeof enabled !== 'boolean') return { error: 'Invalid enabled value' };
     const extension = this.storeExtension(id);
     if (!extension) return { error: notFound(id) };
-    if (extension.enabled !== enabled) {
-      try {
-        this._extensions.toggle(id);
-      } catch (err) {
-        scopeLog.warn(`Failed to change the state of ${id} from the Web Store`, err);
-        return { error: err instanceof Error ? err.message : String(err) };
+    if (extension.enabled === enabled) return {};
+
+    try {
+      if (!(await this._host.confirmSetEnabled(extension, enabled, event.sender))) {
+        return { error: `User cancelled ${enabled ? 'enable' : 'disable'}` };
       }
+      const current = this.storeExtension(id);
+      if (!current) return { error: notFound(id) };
+      if (current.enabled !== enabled) this._extensions.toggle(id);
+      return {};
+    } catch (err) {
+      scopeLog.warn(`Failed to change the state of ${id} from the Web Store`, err);
+      return { error: err instanceof Error ? err.message : String(err) };
     }
-    return {};
   }
 
   private addApproval(

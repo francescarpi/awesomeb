@@ -119,6 +119,28 @@ function contentScriptMatches(value: unknown): string[] {
   );
 }
 
+function sortedStrings(value: unknown): string[] {
+  return [...new Set(strings(value))].sort();
+}
+
+function contentScriptScopes(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((script) => {
+    if (!script || typeof script !== 'object') return [];
+    const entry = script as Record<string, unknown>;
+    return JSON.stringify([
+      sortedStrings(entry.matches),
+      sortedStrings(entry.exclude_matches),
+      sortedStrings(entry.include_globs),
+      sortedStrings(entry.exclude_globs),
+      entry.all_frames === true,
+      entry.match_about_blank === true,
+      entry.match_origin_as_fallback === true,
+      entry.world === 'MAIN' ? 'MAIN' : 'ISOLATED',
+    ]);
+  });
+}
+
 function hostLines(patterns: string[]): { all: boolean; lines: IPermissionLine[] } {
   const lines = new Map<string, IPermissionLine>();
   for (const pattern of patterns) {
@@ -182,17 +204,14 @@ export function grantsWithin(
   return (
     next.manifest_version === current.manifest_version &&
     GRANT_FIELDS.every((field) => subset(strings(next[field]), strings(current[field]))) &&
-    subset(
-      contentScriptMatches(next.content_scripts),
-      contentScriptMatches(current.content_scripts),
-    )
+    subset(contentScriptScopes(next.content_scripts), contentScriptScopes(current.content_scripts))
   );
 }
 
 export function sameGrants(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
   if (a.manifest_version !== b.manifest_version) return false;
   if (!GRANT_FIELDS.every((field) => sameSet(strings(a[field]), strings(b[field])))) return false;
-  if (!sameSet(contentScriptMatches(a.content_scripts), contentScriptMatches(b.content_scripts))) {
+  if (!sameSet(contentScriptScopes(a.content_scripts), contentScriptScopes(b.content_scripts))) {
     return false;
   }
   const left = describePermissions(a);

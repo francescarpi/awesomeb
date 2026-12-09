@@ -2,11 +2,25 @@ import fs from 'fs';
 import path from 'path';
 import type { IExtension } from '~/types';
 
-const MESSAGE_PATTERN = /__MSG_([A-Za-z0-9_@]+)__/g;
+const MESSAGE_PATTERN = /__MSG_([A-Za-z0-9_@]+?)__/g;
+const PLACEHOLDER_PATTERN = /\$([A-Za-z0-9_@]+)\$/g;
 const LOCALE_NAME = /^[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*$/;
 const FALLBACK_LOCALE = 'en';
 
 type TMessages = Map<string, string>;
+
+function expandPlaceholders(message: string, placeholders: unknown): string {
+  if (!placeholders || typeof placeholders !== 'object') return message;
+  const contents = new Map<string, string>();
+  for (const [name, placeholder] of Object.entries(placeholders)) {
+    const content = (placeholder as { content?: unknown } | null)?.content;
+    if (typeof content === 'string') contents.set(name.toLowerCase(), content);
+  }
+  return message.replace(
+    PLACEHOLDER_PATTERN,
+    (raw, name: string) => contents.get(name.toLowerCase()) ?? raw,
+  );
+}
 
 function readMessages(extensionDir: string, locale: string): TMessages | null {
   if (!LOCALE_NAME.test(locale)) return null;
@@ -22,8 +36,10 @@ function readMessages(extensionDir: string, locale: string): TMessages | null {
   const messages: TMessages = new Map();
   for (const [key, entry] of Object.entries(parsed as Record<string, unknown>)) {
     if (!entry || typeof entry !== 'object') continue;
-    const message = (entry as { message?: unknown }).message;
-    if (typeof message === 'string') messages.set(key.toLowerCase(), message);
+    const { message, placeholders } = entry as { message?: unknown; placeholders?: unknown };
+    if (typeof message === 'string') {
+      messages.set(key.toLowerCase(), expandPlaceholders(message, placeholders));
+    }
   }
   return messages;
 }

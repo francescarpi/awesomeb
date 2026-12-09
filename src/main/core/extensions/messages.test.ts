@@ -102,6 +102,46 @@ describe('localizeExtension', () => {
     expect(localized.manifest.name).toBe('Acme - Notes');
   });
 
+  test('resolves adjacent tokens separately', () => {
+    writeMessages('en', { brand: { message: 'Acme' }, product: { message: 'Notes' } });
+
+    const localized = localizeExtension(extension({ name: '__MSG_brand____MSG_product__' }), 'en');
+
+    expect(localized.manifest.name).toBe('AcmeNotes');
+  });
+
+  test('resolves message keys containing underscores', () => {
+    writeMessages('en', { app_name: { message: 'Underscored' } });
+
+    const localized = localizeExtension(extension({ name: '__MSG_app_name__' }), 'en');
+
+    expect(localized.manifest.name).toBe('Underscored');
+  });
+
+  test('expands named placeholders case-insensitively', () => {
+    writeMessages('en', {
+      appName: { message: '$PRODUCT$ Pro', placeholders: { product: { content: 'Acme' } } },
+      appDesc: { message: '$Unknown$ by $1', placeholders: { product: { content: 'Acme' } } },
+    });
+
+    const localized = localizeExtension(extension(), 'en');
+
+    expect(localized.manifest.name).toBe('Acme Pro');
+    expect(localized.manifest.description).toBe('$Unknown$ by $1');
+  });
+
+  test('keeps positional content of a named placeholder untouched', () => {
+    writeMessages('en', {
+      appName: { message: 'Hi $who$', placeholders: { WHO: { content: '$1' } } },
+      appDesc: { message: '$a$', placeholders: { a: { content: 42 }, b: 'bad' } },
+    });
+
+    const localized = localizeExtension(extension(), 'en');
+
+    expect(localized.manifest.name).toBe('Hi $1');
+    expect(localized.manifest.description).toBe('$a$');
+  });
+
   test('keeps the raw string when the messages file is missing', () => {
     const localized = localizeExtension(extension(), 'es');
 

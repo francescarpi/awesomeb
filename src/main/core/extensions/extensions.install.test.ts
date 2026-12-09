@@ -3,8 +3,12 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { strToU8, zipSync } from 'fflate';
-import { net } from 'electron';
+import { net, type IpcMainInvokeEvent } from 'electron';
+import { EventEmitter } from 'events';
+import log from 'electron-log';
+import type Store from 'electron-store';
 import { Extensions } from './extensions';
+import { WebStore } from '@/core/webstore/webstore';
 import { extensionIdFromPublicKey } from './crx';
 import { Browser, partitions } from '@/core';
 import { userDataPath, extensionsPath } from '@/paths';
@@ -364,6 +368,138 @@ describe('Extensions install from CRX', () => {
       path.join(userDataPath(), entry, 'previous', 'manifest.json'),
     );
     expect(recovered.filter((file) => fs.existsSync(file))).toHaveLength(1);
+    for (const entry of stagingEntries()) {
+      fs.rmSync(path.join(userDataPath(), entry), { recursive: true, force: true });
+    }
+  });
+
+  describe('a failed store write', () => {
+    function failStoreWrites(extensions: Extensions) {
+      const store = (extensions as unknown as { _store: Store })._store;
+      return vi.spyOn(store, 'set').mockImplementation(() => {
+        throw new Error('store write failed');
+      });
+    }
+
+    test.each([true, false])(
+      'after an update keeps the previous version (enabled: %s)',
+      async (enabled) => {
+        const keys = rsaKeyPair();
+        const id = extensionIdFromPublicKey(keys.publicDer);
+        const extensions = new Extensions(browser);
+        const previousDir = path.join(extensionsPath(), id, '1.0.0');
+        await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+        if (!enabled) extensions.toggle(id);
+        const storeBefore = readStore();
+        const treeBefore = listTree(path.join(extensionsPath(), id));
+        const emit = vi.spyOn(browser.eventsChannel, 'emit');
+        for (const ses of sessions) ses.extensions.loadExtension.mockClear();
+        failStoreWrites(extensions);
+
+        await expect(
+          extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.1.0')), keys), id),
+        ).rejects.toThrow('store write failed');
+
+        expect(readStore()).toBe(storeBefore);
+        expect(listTree(path.join(extensionsPath(), id))).toEqual(treeBefore);
+        expect(extensions.getExtension(id)).toMatchObject({
+          enabled,
+          manifestPath: previousDir,
+          manifest: { version: '1.0.0' },
+        });
+        expect(stagingEntries()).toEqual([]);
+        expect(emit).not.toHaveBeenCalledWith('extensions:installed', id);
+        for (const ses of sessions) {
+          if (enabled) {
+            expect(ses.extensions.loadExtension).toHaveBeenCalledWith(previousDir);
+            expect(ses.loaded.get(id)?.path).toBe(previousDir);
+          } else {
+            expect(ses.extensions.loadExtension).not.toHaveBeenCalled();
+            expect(ses.loaded.has(id)).toBe(false);
+          }
+        }
+      },
+    );
+
+    test('after a same-version reinstall restores the replaced folder', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      const finalDir = path.join(extensionsPath(), id, '1.0.0');
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+      const storeBefore = readStore();
+      const treeBefore = listTree(path.join(extensionsPath(), id));
+      failStoreWrites(extensions);
+
+      await expect(
+        extensions.installFromCrx(
+          buildCrx3(extensionZip(manifest('1.0.0', { name: 'Broken' })), keys),
+          id,
+        ),
+      ).rejects.toThrow('store write failed');
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(path.join(extensionsPath(), id))).toEqual(treeBefore);
+      expect(JSON.parse(fs.readFileSync(path.join(finalDir, 'manifest.json'), 'utf-8')).name).toBe(
+        'Store Ext',
+      );
+      expect(stagingEntries()).toEqual([]);
+      for (const ses of sessions) {
+        expect(ses.loaded.get(id)?.path).toBe(finalDir);
+      }
+    });
+
+    test('on a fresh install leaves nothing installed', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      const storeBefore = readStore();
+      failStoreWrites(extensions);
+
+      await expect(
+        extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id),
+      ).rejects.toThrow('store write failed');
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(path.join(extensionsPath(), id))).toEqual([]);
+      expect(extensions.all).toEqual([]);
+      expect(stagingEntries()).toEqual([]);
+      for (const ses of sessions) {
+        expect(ses.extensions.loadExtension).not.toHaveBeenCalled();
+      }
+    });
+  });
+
+  test('a failed removal of an old version still completes the update', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    const oldDir = path.join(extensionsPath(), id, '1.0.0');
+    const newDir = path.join(extensionsPath(), id, '1.1.0');
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+    const originalRm = fs.rmSync;
+    vi.spyOn(fs, 'rmSync').mockImplementation((target, options) => {
+      if (String(target) === oldDir) throw new Error('locked');
+      originalRm(target, options);
+    });
+    const error = vi.spyOn(log.scope('Extensions'), 'error');
+
+    const updated = await extensions.installFromCrx(
+      buildCrx3(extensionZip(manifest('1.1.0')), keys),
+      id,
+    );
+
+    expect(updated).toMatchObject({ manifestPath: newDir, manifest: { version: '1.1.0' } });
+    expect(JSON.parse(readStore() ?? '{}').extensions[id]).toMatchObject({
+      manifestPath: newDir,
+      manifest: { version: '1.1.0' },
+    });
+    expect(fs.readdirSync(path.join(extensionsPath(), id)).sort()).toEqual(['1.0.0', '1.1.0']);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(oldDir), expect.any(Error));
+    expect(stagingEntries()).toEqual([]);
+    for (const ses of sessions) {
+      expect(ses.loaded.get(id)?.path).toBe(newDir);
+    }
   });
 
   test('a concurrent install of the same id is rejected', async () => {
@@ -397,6 +533,26 @@ describe('Extensions install from CRX', () => {
     expect(url.searchParams.get('x')).toBe(`id=${id}&uc`);
     expect(url.searchParams.get('prodversion')).toBe(String(process.versions.chrome));
     expect(installed).toMatchObject({ id, enabled: true, source: 'webstore' });
+    expect(fetchSpy.mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) });
+  });
+
+  test('the update check passes its abort signal to net.fetch', async () => {
+    const keys = rsaKeyPair();
+    const id = extensionIdFromPublicKey(keys.publicDer);
+    const extensions = new Extensions(browser);
+    await extensions.installFromCrx(buildCrx3(extensionZip(manifest('3.0.0')), keys), id);
+    const fetchSpy = vi
+      .spyOn(net, 'fetch')
+      .mockResolvedValue(new Response('<gupdate protocol="2.0"></gupdate>') as never);
+    Object.assign(net, { isOnline: () => true });
+    try {
+      await extensions.updater.checkNow();
+    } finally {
+      delete (net as { isOnline?: unknown }).isOnline;
+    }
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) });
   });
 
   describe('confirmed manifest', () => {
@@ -552,7 +708,7 @@ describe('Extensions install from CRX', () => {
         expect(ses.extensions.removeExtension).toHaveBeenCalledWith(id);
         expect(ses.loaded.has(id)).toBe(false);
       }
-      expect(emit).toHaveBeenCalledWith('extensions:uninstalled', id);
+      expect(emit).toHaveBeenCalledWith('extensions:uninstalled', id, 'webstore');
       expect(emit).toHaveBeenCalledWith('extensions:enabled-changed');
       expect(uninstallEntries()).toEqual([]);
     });
@@ -564,9 +720,11 @@ describe('Extensions install from CRX', () => {
       const extensions = new Extensions(browser);
       extensions.refresh();
       expect(extensions.getExtension('local-ext')).toMatchObject({ source: 'unpacked' });
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
 
       await extensions.uninstall('local-ext');
 
+      expect(emit).toHaveBeenCalledWith('extensions:uninstalled', 'local-ext', 'unpacked');
       expect(fs.existsSync(path.join(extensionsPath(), 'local-ext'))).toBe(false);
       expect(extensions.all).toEqual([]);
       extensions.refresh();
@@ -644,6 +802,31 @@ describe('Extensions install from CRX', () => {
       expect(JSON.parse(readStore() ?? '{}').extensions).toEqual({});
     });
 
+    test('a failed temporary folder creation unloads nothing and keeps the entry', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest()), keys), id);
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      const storeBefore = readStore();
+      const treeBefore = listTree(extensionsPath());
+      for (const ses of sessions) ses.extensions.removeExtension.mockClear();
+      vi.spyOn(fs, 'mkdtempSync').mockImplementation(() => {
+        throw new Error('no space');
+      });
+
+      await expect(extensions.uninstall(id)).rejects.toThrow('no space');
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(extensionsPath())).toEqual(treeBefore);
+      expect(emit).not.toHaveBeenCalled();
+      expect(extensions.isInstalling(id)).toBe(false);
+      for (const ses of sessions) {
+        expect(ses.extensions.removeExtension).not.toHaveBeenCalled();
+        expect(ses.loaded.has(id)).toBe(true);
+      }
+    });
+
     test('a failed folder removal keeps the store entry and reloads the extension', async () => {
       const keys = rsaKeyPair();
       const id = extensionIdFromPublicKey(keys.publicDer);
@@ -660,11 +843,89 @@ describe('Extensions install from CRX', () => {
 
       expect(readStore()).toBe(storeBefore);
       expect(listTree(extensionsPath())).toEqual(treeBefore);
-      expect(emit).not.toHaveBeenCalledWith('extensions:uninstalled', id);
+      expect(emit.mock.calls.map(([name]) => name)).not.toContain('extensions:uninstalled');
       expect(uninstallEntries()).toEqual([]);
       for (const ses of sessions) {
         expect(ses.loaded.has(id)).toBe(true);
       }
+    });
+  });
+
+  describe('Web Store completeInstall', () => {
+    const STORE_URL = 'https://chromewebstore.google.com/detail/sample';
+    const storeSession = { name: 'default' };
+
+    function storeEvent(senderId: number) {
+      const sender = Object.assign(new EventEmitter(), { id: senderId, session: storeSession });
+      return { sender, senderFrame: { url: STORE_URL } } as unknown as IpcMainInvokeEvent;
+    }
+
+    test('does not replace an extension installed by another approval meanwhile', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const crx = buildCrx3(extensionZip(manifest('1.0.0')), keys);
+      vi.spyOn(net, 'fetch').mockImplementation(
+        async () => new Response(new Uint8Array(crx)) as never,
+      );
+      const extensions = new Extensions(browser);
+      const webstore = new WebStore(
+        extensions,
+        { isPrivateSession: () => false, isExtensionSession: () => true },
+        {
+          confirmUninstall: async () => true,
+          confirmSetEnabled: async () => true,
+          confirmInstall: async () => true,
+          installPrompt: () => null,
+          respondInstallPrompt: () => false,
+          targets: () => [],
+        },
+      );
+      const details = { id, manifest: JSON.stringify(manifest('1.0.0')) };
+      expect(await webstore.beginInstall(storeEvent(1), details)).toEqual({ value: '' });
+      expect(await webstore.beginInstall(storeEvent(2), details)).toEqual({ value: '' });
+      expect(await webstore.completeInstall(storeEvent(1), id)).toEqual({});
+      extensions.toggle(id);
+      const storeBefore = readStore();
+      const treeBefore = listTree(extensionsPath());
+      const emit = vi.spyOn(browser.eventsChannel, 'emit');
+      for (const ses of sessions) {
+        ses.extensions.loadExtension.mockClear();
+        ses.extensions.removeExtension.mockClear();
+      }
+
+      expect(await webstore.completeInstall(storeEvent(2), id)).toEqual({
+        value: 'already_installed',
+        error: `Extension ${id} is already installed`,
+      });
+
+      expect(readStore()).toBe(storeBefore);
+      expect(listTree(extensionsPath())).toEqual(treeBefore);
+      expect(extensions.getExtension(id)?.enabled).toBe(false);
+      expect(emit).not.toHaveBeenCalled();
+      expect(stagingEntries()).toEqual([]);
+      for (const ses of sessions) {
+        expect(ses.extensions.loadExtension).not.toHaveBeenCalled();
+        expect(ses.extensions.removeExtension).not.toHaveBeenCalled();
+      }
+    });
+
+    test('an internal reinstall without requireAbsent still replaces the extension', async () => {
+      const keys = rsaKeyPair();
+      const id = extensionIdFromPublicKey(keys.publicDer);
+      const extensions = new Extensions(browser);
+      await extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id);
+
+      await expect(
+        extensions.installFromCrx(buildCrx3(extensionZip(manifest('1.0.0')), keys), id, undefined, {
+          requireAbsent: true,
+        }),
+      ).rejects.toThrow(`Extension ${id} is already installed`);
+      const reinstalled = await extensions.installFromCrx(
+        buildCrx3(extensionZip(manifest('1.1.0')), keys),
+        id,
+      );
+
+      expect(reinstalled.manifest.version).toBe('1.1.0');
     });
   });
 });

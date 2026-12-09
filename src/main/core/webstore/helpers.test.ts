@@ -157,6 +157,7 @@ describe('rewriteWebStoreHeaders', () => {
 describe('installErrorResult', () => {
   test.each([
     ['Extension x is already being installed', 'install_in_progress'],
+    ['Extension x is already installed', 'already_installed'],
     ['CRX id mismatch', 'invalid_id'],
     ['Invalid extension id: x', 'invalid_id'],
     ['Invalid extension manifest', 'manifest_error'],

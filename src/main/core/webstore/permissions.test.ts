@@ -263,3 +263,53 @@ describe('grantsWithin', () => {
     expect(grantsWithin(after, before)).toBe(false);
   });
 });
+
+describe('content script scope', () => {
+  const script = {
+    matches: ['https://a.com/*'],
+    exclude_matches: ['https://a.com/private/*'],
+    js: ['a.js'],
+  };
+  const other = { matches: ['https://b.com/*'], js: ['b.js'], world: 'ISOLATED' };
+  const current = { manifest_version: 3, content_scripts: [script, other] };
+
+  function withScript(changes: Record<string, unknown>) {
+    return { manifest_version: 3, content_scripts: [{ ...script, ...changes }, other] };
+  }
+
+  test.each([
+    ['all_frames added', withScript({ all_frames: true })],
+    ['exclude_matches removed', withScript({ exclude_matches: undefined })],
+    ['world switched to MAIN', withScript({ world: 'MAIN' })],
+    ['match_about_blank added', withScript({ match_about_blank: true })],
+    ['match_origin_as_fallback added', withScript({ match_origin_as_fallback: true })],
+    ['include_globs added', withScript({ include_globs: ['*a*'] })],
+    ['exclude_globs added', withScript({ exclude_globs: ['*b*'] })],
+  ])('%s is neither the same nor within', (_name, next) => {
+    expect(sameGrants(next, current)).toBe(false);
+    expect(grantsWithin(next, current)).toBe(false);
+  });
+
+  test('reordered but identical scripts are the same', () => {
+    const next = {
+      manifest_version: 3,
+      content_scripts: [
+        { js: ['b.js'], matches: ['https://b.com/*'] },
+        {
+          all_frames: false,
+          exclude_matches: ['https://a.com/private/*'],
+          matches: ['https://a.com/*'],
+          js: ['a.js'],
+        },
+      ],
+    };
+    expect(sameGrants(next, current)).toBe(true);
+    expect(grantsWithin(next, current)).toBe(true);
+  });
+
+  test('removing a whole content script is within but not the same', () => {
+    const next = { manifest_version: 3, content_scripts: [script] };
+    expect(sameGrants(next, current)).toBe(false);
+    expect(grantsWithin(next, current)).toBe(true);
+  });
+});

@@ -211,7 +211,11 @@ describe('Extensions', () => {
   test('refresh() preserves the webstore source of a stored entry', () => {
     const manifestDir = path.join(extensionsPath(), 'store-ext', '1.0.0');
     fs.mkdirSync(manifestDir, { recursive: true });
-    const stored = { ...createValidExtensionJson('store-ext', true), source: 'webstore' };
+    const stored = {
+      ...createValidExtensionJson('store-ext', true),
+      manifestPath: manifestDir,
+      source: 'webstore',
+    };
     fs.writeFileSync(path.join(manifestDir, 'manifest.json'), JSON.stringify(stored.manifest));
     const filePath = getExtensionsFilePath();
     fs.writeFileSync(filePath, JSON.stringify({ extensions: { 'store-ext': stored } }));
@@ -221,8 +225,45 @@ describe('Extensions', () => {
 
     expect(extensions.getExtension('store-ext')).toMatchObject({
       enabled: true,
+      manifestPath: manifestDir,
       source: 'webstore',
     });
+  });
+
+  test('refresh() marks a store entry unpacked when another folder replaces it', () => {
+    const storeDir = path.join(extensionsPath(), 'store-ext', '1.0.0');
+    const manualDir = path.join(extensionsPath(), 'store-ext', '2.0.0');
+    const stored = {
+      ...createValidExtensionJson('store-ext', true),
+      manifestPath: storeDir,
+      source: 'webstore',
+    };
+    for (const [dir, version] of [
+      [storeDir, '1.0.0'],
+      [manualDir, '2.0.0'],
+    ]) {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'manifest.json'),
+        JSON.stringify({ ...stored.manifest, version }),
+      );
+    }
+    fs.writeFileSync(
+      getExtensionsFilePath(),
+      JSON.stringify({ extensions: { 'store-ext': stored } }),
+    );
+
+    const extensions = new Extensions(browser);
+    extensions.refresh();
+
+    expect(extensions.getExtension('store-ext')).toMatchObject({
+      enabled: true,
+      manifestPath: manualDir,
+      manifest: { version: '2.0.0' },
+      source: 'unpacked',
+    });
+    const persisted = JSON.parse(fs.readFileSync(getExtensionsFilePath(), 'utf-8'));
+    expect(persisted.extensions['store-ext'].source).toBe('unpacked');
   });
 
   test('getExtension() returns null for missing extension', () => {

@@ -3,16 +3,46 @@ import log from 'electron-log';
 import type { Browser } from '@/core';
 import { currentLocale, t } from '~/i18n';
 import { localizeExtension } from '@/core/extensions/messages';
+import type { IExtension } from '~/types';
 import type { IWebStoreHost, IWebStoreTarget } from './webstore';
 import { InstallPrompts, buildInstallPrompt, type IPromptWindow } from './prompt';
 
 const scopeLog = log.scope('WebStore');
+
+interface IConfirmText {
+  title: string;
+  message: string;
+  detail: string;
+  confirm: string;
+}
+
+function extensionName(extension: IExtension): string {
+  return localizeExtension(extension, currentLocale()).manifest.name;
+}
 
 export function createWebStoreHost(
   browser: Pick<Browser, 'getTabByWebContentsId'>,
   allWebContents: () => WebContents[] = () => webContents.getAllWebContents(),
   prompts: InstallPrompts = new InstallPrompts(),
 ): IWebStoreHost {
+  async function confirm(sender: WebContents, text: IConfirmText): Promise<boolean> {
+    const options: MessageBoxOptions = {
+      type: 'question',
+      buttons: [text.confirm, t('common:cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+      title: text.title,
+      message: text.message,
+      detail: text.detail,
+    };
+    const owner = browser.getTabByWebContentsId(sender.id)?.window.bw;
+    const { response } = owner
+      ? await dialog.showMessageBox(owner, options)
+      : await dialog.showMessageBox(options);
+    return response === 0;
+  }
+
   return {
     async confirmInstall(request, sender) {
       const window: IPromptWindow | undefined = browser.getTabByWebContentsId(sender.id)?.window;
@@ -29,23 +59,21 @@ export function createWebStoreHost(
       return prompts.respond(windowId, wcId, accepted);
     },
     async confirmUninstall(extension, sender) {
-      const options: MessageBoxOptions = {
-        type: 'question',
-        buttons: [t('common:extensionUninstall.confirm'), t('common:cancel')],
-        defaultId: 1,
-        cancelId: 1,
-        noLink: true,
+      return confirm(sender, {
         title: t('common:extensionUninstall.title'),
-        message: t('common:extensionUninstall.message', {
-          name: localizeExtension(extension, currentLocale()).manifest.name,
-        }),
+        message: t('common:extensionUninstall.message', { name: extensionName(extension) }),
         detail: t('common:extensionUninstall.detail'),
-      };
-      const owner = browser.getTabByWebContentsId(sender.id)?.window.bw;
-      const { response } = owner
-        ? await dialog.showMessageBox(owner, options)
-        : await dialog.showMessageBox(options);
-      return response === 0;
+        confirm: t('common:extensionUninstall.confirm'),
+      });
+    },
+    async confirmSetEnabled(extension, enabled, sender) {
+      const key = enabled ? 'extensionEnable' : 'extensionDisable';
+      return confirm(sender, {
+        title: t(`common:${key}.title`),
+        message: t(`common:${key}.message`, { name: extensionName(extension) }),
+        detail: t(`common:${key}.detail`),
+        confirm: t(`common:${key}.confirm`),
+      });
     },
     targets() {
       const targets: IWebStoreTarget[] = [];

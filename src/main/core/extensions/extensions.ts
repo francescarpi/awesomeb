@@ -23,11 +23,21 @@ import {
   stageExtension,
   commitStagedExtension,
   discardStagedExtension,
+  pruneOtherVersions,
+  rollbackCommittedExtension,
 } from './install';
 import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
 import { ExtensionUpdater, type IInstallOptions } from './updates';
 
 const scopeLog = log.scope('Extensions');
+
+export interface IExtensionInstallOptions extends IInstallOptions {
+  requireAbsent?: boolean;
+}
+
+function alreadyInstalled(id: TExtensionId): Error {
+  return new Error(`Extension ${id} is already installed`);
+}
 
 export class Extensions {
   private readonly _store: Store<IExtensionsStore>;
@@ -38,7 +48,7 @@ export class Extensions {
   constructor(private readonly _browser: Browser) {
     this.chrome = new Chrome(_browser);
     this.updater = new ExtensionUpdater(this, {
-      fetch: (url) => net.fetch(url),
+      fetch: (url, init) => net.fetch(url, init),
       chromeVersion: process.versions.chrome,
       isOnline: () => net.isOnline(),
     });
@@ -66,15 +76,18 @@ export class Extensions {
   }
 
   refresh() {
-    const path = extensionsPath();
-    const data = loadLatestExtensionManifests(path);
+    const data = loadLatestExtensionManifests(extensionsPath());
     const existing = this._store.get('extensions');
 
     for (const extension of data) {
+      const stored = existing[extension.id];
+      const replaced =
+        stored?.source === 'webstore' &&
+        path.resolve(stored.manifestPath) !== path.resolve(extension.manifestPath);
       existing[extension.id] = {
         ...extension,
-        enabled: existing[extension.id]?.enabled ?? false,
-        source: existing[extension.id]?.source ?? extension.source,
+        enabled: stored?.enabled ?? false,
+        source: replaced ? 'unpacked' : (stored?.source ?? extension.source),
       };
     }
 
@@ -145,11 +158,13 @@ export class Extensions {
 
     this._installing.add(id);
     try {
+      const trashRoot = fs.lstatSync(extensionDir, { throwIfNoEntry: false })
+        ? fs.mkdtempSync(path.join(userDataPath(), 'extension-uninstall-'))
+        : null;
+
       await this.loadUnloadExtensionToAllSessions(id, 'unload');
 
-      let trashRoot: string | null = null;
-      if (fs.lstatSync(extensionDir, { throwIfNoEntry: false })) {
-        trashRoot = fs.mkdtempSync(path.join(userDataPath(), 'extension-uninstall-'));
+      if (trashRoot) {
         try {
           fs.renameSync(extensionDir, path.join(trashRoot, 'content'));
         } catch (err) {
@@ -176,7 +191,7 @@ export class Extensions {
 
       scopeLog.info(`Uninstalled extension ${id}`);
       this._browser.eventsChannel.emit('extensions:enabled-changed');
-      this._browser.eventsChannel.emit('extensions:uninstalled', id);
+      this._browser.eventsChannel.emit('extensions:uninstalled', id, extension.source);
     } finally {
       this._installing.delete(id);
     }
@@ -267,16 +282,18 @@ export class Extensions {
   async installFromWebStore(
     id: TExtensionId,
     confirmedManifest?: Record<string, unknown>,
+    options: IExtensionInstallOptions = {},
   ): Promise<IExtension> {
-    const crx = await downloadCrx(id, process.versions.chrome, (url) => net.fetch(url));
-    return this.installFromCrx(crx, id, confirmedManifest);
+    if (options.requireAbsent && this.getExtension(id)) throw alreadyInstalled(id);
+    const crx = await downloadCrx(id, process.versions.chrome, (url, init) => net.fetch(url, init));
+    return this.installFromCrx(crx, id, confirmedManifest, options);
   }
 
   async installFromCrx(
     crx: Buffer,
     expectedId: TExtensionId,
     confirmedManifest?: Record<string, unknown>,
-    options: IInstallOptions = {},
+    options: IExtensionInstallOptions = {},
   ): Promise<IExtension> {
     const { id, publicKey, zip } = parseCrx(crx, expectedId);
     const rawManifest = readCrxManifest(zip, publicKey);
@@ -291,6 +308,7 @@ export class Extensions {
 
     try {
       const previous = this.getExtension(id);
+      if (options.requireAbsent && previous) throw alreadyInstalled(id);
       if (
         options.update &&
         (previous?.source !== 'webstore' ||
@@ -324,10 +342,24 @@ export class Extensions {
           enabled,
           source: 'webstore',
         };
-        const extensions = this._store.get('extensions');
-        extensions[id] = extension;
-        ExtensionsStoreScheme.parse({ extensions });
-        this._store.set('extensions', extensions);
+        try {
+          const extensions = this._store.get('extensions');
+          extensions[id] = extension;
+          ExtensionsStoreScheme.parse({ extensions });
+          this._store.set('extensions', extensions);
+        } catch (err) {
+          try {
+            rollbackCommittedExtension(staged, extensionsPath());
+          } catch (rollbackErr) {
+            scopeLog.error(`Could not roll back ${manifestPath}`, rollbackErr);
+          }
+          if (previous?.enabled) {
+            await this.loadUnloadExtensionToAllSessions(id, 'load');
+          }
+          throw err;
+        }
+
+        pruneOtherVersions(path.dirname(manifestPath), staged.manifest.version);
 
         if (enabled) {
           await this.loadUnloadExtensionToAllSessions(id, 'load');

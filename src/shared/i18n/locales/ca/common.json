@@ -33,5 +33,17 @@
     "message": "Vols suprimir «{{name}}»?",
     "detail": "L'extensió i els seus fitxers s'eliminaran d'AwesomeB.",
     "confirm": "Suprimeix"
+  },
+  "extensionEnable": {
+    "title": "Activa l'extensió",
+    "message": "Vols activar «{{name}}»?",
+    "detail": "L'extensió es tornarà a executar amb els permisos que ja té.",
+    "confirm": "Activa"
+  },
+  "extensionDisable": {
+    "title": "Desactiva l'extensió",
+    "message": "Vols desactivar «{{name}}»?",
+    "detail": "L'extensió deixarà d'executar-se fins que la tornis a activar.",
+    "confirm": "Desactiva"
   }
 }

@@ -56,6 +56,7 @@ describe('WebStore', () => {
     toggle: ReturnType<typeof vi.fn>;
   };
   let confirmUninstall: ReturnType<typeof vi.fn<IWebStoreHost['confirmUninstall']>>;
+  let confirmSetEnabled: ReturnType<typeof vi.fn<IWebStoreHost['confirmSetEnabled']>>;
   let confirmInstall: ReturnType<typeof vi.fn<IWebStoreHost['confirmInstall']>>;
   let installPrompt: ReturnType<typeof vi.fn<IWebStoreHost['installPrompt']>>;
   let respondInstallPrompt: ReturnType<typeof vi.fn<IWebStoreHost['respondInstallPrompt']>>;
@@ -82,6 +83,7 @@ describe('WebStore', () => {
       }),
     };
     confirmUninstall = vi.fn<IWebStoreHost['confirmUninstall']>(async () => true);
+    confirmSetEnabled = vi.fn<IWebStoreHost['confirmSetEnabled']>(async () => true);
     confirmInstall = vi.fn<IWebStoreHost['confirmInstall']>(async () => true);
     installPrompt = vi.fn<IWebStoreHost['installPrompt']>(() => null);
     respondInstallPrompt = vi.fn<IWebStoreHost['respondInstallPrompt']>(() => false);
@@ -94,6 +96,7 @@ describe('WebStore', () => {
       },
       {
         confirmUninstall,
+        confirmSetEnabled,
         confirmInstall,
         installPrompt,
         respondInstallPrompt,
@@ -205,7 +208,9 @@ describe('WebStore', () => {
       expect(await approve()).toEqual({ value: '' });
       expect(confirmInstall).toHaveBeenCalledTimes(1);
       expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({});
-      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, CONFIRMED);
+      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, CONFIRMED, {
+        requireAbsent: true,
+      });
     });
 
     test('a failing confirmation is treated as cancelled', async () => {
@@ -279,14 +284,29 @@ describe('WebStore', () => {
       await approve();
       expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({});
       expect(extensions.installFromWebStore).toHaveBeenCalledTimes(1);
-      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, CONFIRMED);
+      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, CONFIRMED, {
+        requireAbsent: true,
+      });
+    });
+
+    test('an extension installed meanwhile reports already_installed', async () => {
+      extensions.installFromWebStore.mockRejectedValueOnce(
+        new Error(`Extension ${ID} is already installed`),
+      );
+      await approve();
+      expect(await webstore.completeInstall(makeEvent(), ID)).toEqual({
+        value: 'already_installed',
+        error: `Extension ${ID} is already installed`,
+      });
     });
 
     test('installs with the manifest that was confirmed', async () => {
       const confirmed = { ...CONFIRMED, permissions: ['history'] };
       await webstore.beginInstall(makeEvent(), { id: ID, manifest: JSON.stringify(confirmed) });
       await webstore.completeInstall(makeEvent(), ID);
-      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, confirmed);
+      expect(extensions.installFromWebStore).toHaveBeenCalledWith(ID, confirmed, {
+        requireAbsent: true,
+      });
     });
 
     test('a CRX that does not match the confirmation reports manifest_error', async () => {
@@ -601,8 +621,54 @@ describe('WebStore', () => {
       installed[ID] = makeExtension({ enabled: true });
       expect(await webstore.setEnabled(makeEvent(), ID, true)).toEqual({});
       expect(extensions.toggle).not.toHaveBeenCalled();
+      expect(confirmSetEnabled).not.toHaveBeenCalled();
       expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({});
       expect(extensions.toggle).toHaveBeenCalledWith(ID);
+      expect(installed[ID].enabled).toBe(false);
+    });
+
+    test.each([true, false])('asks for confirmation before setting enabled %s', async (enabled) => {
+      installed[ID] = makeExtension({ enabled: !enabled });
+      const extension = installed[ID];
+      expect(await webstore.setEnabled(makeEvent(), ID, enabled)).toEqual({});
+      expect(confirmSetEnabled).toHaveBeenCalledWith(
+        extension,
+        enabled,
+        expect.objectContaining({ id: 7 }),
+      );
+      expect(extensions.toggle).toHaveBeenCalledTimes(1);
+      expect(installed[ID].enabled).toBe(enabled);
+    });
+
+    test.each([
+      [true, 'User cancelled enable'],
+      [false, 'User cancelled disable'],
+    ])('a cancelled confirmation to set enabled %s changes nothing', async (enabled, error) => {
+      installed[ID] = makeExtension({ enabled: !enabled });
+      confirmSetEnabled.mockResolvedValueOnce(false);
+      expect(await webstore.setEnabled(makeEvent(), ID, enabled)).toEqual({ error });
+      expect(extensions.toggle).not.toHaveBeenCalled();
+      expect(installed[ID].enabled).toBe(!enabled);
+    });
+
+    test('a failing confirmation reports the error and changes nothing', async () => {
+      installed[ID] = makeExtension({ enabled: true });
+      confirmSetEnabled.mockRejectedValueOnce(new Error('dialog failed'));
+      expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({
+        error: 'dialog failed',
+      });
+      expect(extensions.toggle).not.toHaveBeenCalled();
+      expect(installed[ID].enabled).toBe(true);
+    });
+
+    test('a state already reached while confirming is not toggled back', async () => {
+      installed[ID] = makeExtension({ enabled: true });
+      confirmSetEnabled.mockImplementationOnce(async () => {
+        installed[ID] = { ...installed[ID], enabled: false };
+        return true;
+      });
+      expect(await webstore.setEnabled(makeEvent(), ID, false)).toEqual({});
+      expect(extensions.toggle).not.toHaveBeenCalled();
       expect(installed[ID].enabled).toBe(false);
     });
   });
@@ -633,7 +699,7 @@ describe('WebStore', () => {
       installed[ID] = makeExtension({ enabled: true });
       channel.emit('extensions:toggled', ID, true);
       delete installed[ID];
-      channel.emit('extensions:uninstalled', ID);
+      channel.emit('extensions:uninstalled', ID, 'webstore');
 
       const expected = [
         [WEBSTORE_EVENT_CHANNEL, 'management.onInstalled', expect.objectContaining({ id: ID })],
@@ -666,7 +732,7 @@ describe('WebStore', () => {
       const channel = new EventEmitter();
       webstore.watch(channel);
 
-      channel.emit('extensions:uninstalled', ID);
+      channel.emit('extensions:uninstalled', ID, 'webstore');
 
       expect(store.send).toHaveBeenCalledWith(
         WEBSTORE_EVENT_CHANNEL,
@@ -686,6 +752,60 @@ describe('WebStore', () => {
       channel.emit('extensions:toggled', ID, true);
 
       expect(store.send).not.toHaveBeenCalled();
+    });
+
+    test('does not announce removals of extensions not installed from the store', () => {
+      const store = frame(STORE_URL);
+      targets = [{ session: defaultSession, frames: [store] }];
+      const channel = new EventEmitter();
+      webstore.watch(channel);
+
+      channel.emit('extensions:uninstalled', 'c'.repeat(32), 'unpacked');
+      channel.emit('extensions:uninstalled', 'local-folder', 'unpacked');
+      channel.emit('extensions:uninstalled', ID);
+
+      expect(store.send).not.toHaveBeenCalled();
+    });
+
+    test('event payloads carry the localized manifest strings', () => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'ab-webstore-event-msg-'));
+      try {
+        mkdirSync(path.join(dir, '_locales', 'en'), { recursive: true });
+        writeFileSync(
+          path.join(dir, '_locales', 'en', 'messages.json'),
+          JSON.stringify({ appName: { message: 'Vimium' }, appDesc: { message: 'Keys' } }),
+        );
+        const store = frame(STORE_URL);
+        targets = [{ session: defaultSession, frames: [store] }];
+        const channel = new EventEmitter();
+        webstore.watch(channel);
+        const manifest = {
+          manifest_version: 3,
+          name: '__MSG_appName__',
+          description: '__MSG_appDesc__',
+          version: '1.0.0',
+        };
+
+        installed[ID] = makeExtension({ manifestPath: dir, manifest, enabled: true });
+        channel.emit('extensions:installed', ID);
+        installed[ID] = makeExtension({ manifestPath: dir, manifest, enabled: false });
+        channel.emit('extensions:toggled', ID, false);
+        installed[ID] = makeExtension({ manifestPath: dir, manifest, enabled: true });
+        channel.emit('extensions:toggled', ID, true);
+
+        const localized = expect.objectContaining({
+          name: 'Vimium',
+          shortName: 'Vimium',
+          description: 'Keys',
+        });
+        expect(store.send.mock.calls).toEqual([
+          [WEBSTORE_EVENT_CHANNEL, 'management.onInstalled', localized],
+          [WEBSTORE_EVENT_CHANNEL, 'management.onDisabled', localized],
+          [WEBSTORE_EVENT_CHANNEL, 'management.onEnabled', localized],
+        ]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
 
     test('skips install and toggle events for unknown extensions', () => {

@@ -104,6 +104,7 @@ export function installErrorResult(error: unknown): TWebStoreResult {
   if (!(error instanceof Error)) return 'unknown_error';
   const message = error.message;
   if (message.includes('already being installed')) return 'install_in_progress';
+  if (message.endsWith(' is already installed')) return 'already_installed';
   if (message === 'CRX id mismatch' || message.startsWith('Invalid extension id')) {
     return 'invalid_id';
   }

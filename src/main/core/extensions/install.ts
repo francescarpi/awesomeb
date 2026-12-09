@@ -1,12 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { unzipSync } from 'fflate';
+import log from 'electron-log';
 import { ExtensionManifestScheme, type IExtensionManifest } from './schemes';
 import { extractCrxZip } from './crx';
 import { parseChromeVersion } from './version';
 
 const MANIFEST_FILE = 'manifest.json';
 const STAGING_PREFIX = 'extension-install-';
+const BACKUP_DIR = 'previous';
+
+const scopeLog = log.scope('Extensions');
 
 export interface IStagedExtension {
   id: string;
@@ -14,6 +18,7 @@ export interface IStagedExtension {
   stagingRoot: string;
   contentDir: string;
   retainStaging?: boolean;
+  replacedPrevious?: boolean;
 }
 
 function invalidManifest(): Error {
@@ -74,7 +79,7 @@ export function stageExtension(
 export function commitStagedExtension(staged: IStagedExtension, extensionsRoot: string): string {
   const extensionDir = path.join(extensionsRoot, staged.id);
   const finalDir = path.join(extensionDir, staged.manifest.version);
-  const backupDir = path.join(staged.stagingRoot, 'previous');
+  const backupDir = path.join(staged.stagingRoot, BACKUP_DIR);
   fs.mkdirSync(extensionDir, { recursive: true });
 
   const hadPrevious = fs.lstatSync(finalDir, { throwIfNoEntry: false }) !== undefined;
@@ -91,13 +96,43 @@ export function commitStagedExtension(staged: IStagedExtension, extensionsRoot: 
     }
     throw err;
   }
+  staged.replacedPrevious = hadPrevious;
+  return finalDir;
+}
 
-  for (const entry of fs.readdirSync(extensionDir)) {
-    if (entry !== staged.manifest.version) {
-      fs.rmSync(path.join(extensionDir, entry), { recursive: true, force: true });
+export function rollbackCommittedExtension(staged: IStagedExtension, extensionsRoot: string): void {
+  const extensionDir = path.join(extensionsRoot, staged.id);
+  const finalDir = path.join(extensionDir, staged.manifest.version);
+  fs.rmSync(finalDir, { recursive: true, force: true });
+  if (staged.replacedPrevious) {
+    try {
+      fs.renameSync(path.join(staged.stagingRoot, BACKUP_DIR), finalDir);
+    } catch (err) {
+      staged.retainStaging = true;
+      throw err;
+    }
+  } else if (fs.readdirSync(extensionDir).length === 0) {
+    fs.rmdirSync(extensionDir);
+  }
+}
+
+export function pruneOtherVersions(extensionDir: string, keepVersion: string): void {
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(extensionDir);
+  } catch (err) {
+    scopeLog.error(`Could not list old versions in ${extensionDir}`, err);
+    return;
+  }
+  for (const entry of entries) {
+    if (entry === keepVersion) continue;
+    const target = path.join(extensionDir, entry);
+    try {
+      fs.rmSync(target, { recursive: true, force: true });
+    } catch (err) {
+      scopeLog.error(`Could not remove old version ${target}`, err);
     }
   }
-  return finalDir;
 }
 
 export function discardStagedExtension(stagingRoot: string): void {
