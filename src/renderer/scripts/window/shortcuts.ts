@@ -11,11 +11,24 @@ export async function renderShortcuts(winId: TWindowId, renderer: Renderer) {
       shortcut?.key?.trim(),
     );
 
-    const shortcutsStringList = shortcuts.map(
-      (shortcut) => `${acceleratorToDisplay(shortcut.key, platform)} ${shortcut.label}`,
+    renderer.update(
+      shortcuts.map((shortcut) => {
+        const keys = acceleratorToDisplay(shortcut.key, platform);
+        return h(
+          'div',
+          { key: `${keys} ${shortcut.label}`, class: 'flex items-center gap-3 mb-2 last:mb-0' },
+          h(
+            'kbd',
+            {
+              class:
+                'min-w-9 px-1.5 py-0.5 rounded-md bg-white/15 text-xs font-medium text-center shadow-[inset_0_-1px_0_rgba(0,0,0,0.12)]',
+            },
+            keys,
+          ),
+          h('span', {}, shortcut.label),
+        );
+      }),
     );
-
-    renderer.update(shortcutsStringList.map((s) => h('div', { key: s }, s)));
   } catch (error) {
     console.error('Failed to load active shortcuts', error);
   }

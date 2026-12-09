@@ -38,21 +38,25 @@ export function renderNavUrl(
         'div',
         { class: 'flex items-center gap-2' },
         btnIcon(BtnBack, {
+          size: 5,
           classNames: ['text-white'],
           disabled: !data.canGoBack,
           onClick: () => abCommands.perform(winId, 'go-back'),
         }),
         btnIcon(BtnForward, {
+          size: 5,
           classNames: ['text-white'],
           disabled: !data.canGoForward,
           onClick: () => abCommands.perform(winId, 'go-forward'),
         }),
         data.loading
           ? btnIcon(BtnCancel, {
+              size: 5,
               classNames: ['text-white'],
               onClick: () => abCommands.perform(winId, 'stop-tab'),
             })
           : btnIcon(BtnReload, {
+              size: 5,
               classNames: ['text-white'],
               disabled: !data.hasURL,
               onClick: () => abCommands.perform(winId, 'reload-tab'),
@@ -63,7 +67,7 @@ export function renderNavUrl(
     // Url box
     h(
       'div',
-      { class: 'bg-white/10 rounded-lg flex-1 h-full pl-2 border border-white/15' },
+      { class: 'bg-white/10 rounded-lg flex-1 h-7.5 pl-3 border border-white/15' },
       h(
         'div',
         { class: 'flex gap-2 items-center w-full h-full' },
@@ -131,6 +135,7 @@ export function renderNavUrl(
     ////////////////////////////////////////////////////////////////////////////
     // Copy url button
     btnIcon(BtnCopy, {
+      size: 5,
       classNames: ['text-white'],
       disabled: !data.hasURL,
       onClick: () => abCommands.perform(winId, 'copy-url'),
@@ -138,6 +143,7 @@ export function renderNavUrl(
     ////////////////////////////////////////////////////////////////////////////
     // Split menu button (if there is split view)
     btnIcon(BtnSplit, {
+      size: 5,
       classNames: ['text-white', data.hasSplit ? '' : 'hidden'],
       disabled: !data.hasURL,
       onClick: () => abMenu.contextMenu(winId, 'split'),
@@ -171,6 +177,7 @@ export function renderExtensions(
 export function renderMenuButton(winId: TWindowId, renderer: Renderer) {
   renderer.update(
     btnIcon(BtnMenu, {
+      size: 5,
       classNames: ['text-white'],
       onClick: () => abMenu.contextMenu(winId, 'main'),
     }),

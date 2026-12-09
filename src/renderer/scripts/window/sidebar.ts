@@ -47,20 +47,19 @@ export function renderWindowButtons(winId: TWindowId, renderer: Renderer) {
 export function renderActions(winId: TWindowId, renderer: Renderer) {
   renderer.update([
     btnIcon(BtnSidebar, {
-      classNames: [
-        'text-white',
-        'group-[.collapsed]/sidebar:mt-0.5',
-        'group-[.collapsed]/sidebar:ml-1.5',
-      ],
+      size: 5,
+      classNames: ['text-white', 'group-[.collapsed]/sidebar:ml-1.5'],
       onClick: () => abCommands.perform(winId, 'toggle-sidebar'),
       key: 'toggle',
     }),
     btnIcon(BtnNewTab, {
+      size: 5,
       classNames: ['text-white', 'group-[.collapsed]/sidebar:hidden'],
       onClick: () => abModal.open(winId, 'new-tab'),
       key: 'new-tab',
     }),
     btnIcon(BtnPerformCommand, {
+      size: 5,
       classNames: ['text-white', 'group-[.collapsed]/sidebar:hidden'],
       onClick: () => abModal.open(winId, 'perform-command'),
       key: 'perform',
@@ -88,7 +87,6 @@ export function renderDesktops(renderer: Renderer, desktops: IDesktop[]) {
           class: c(
             'group/desktop',
             'relative',
-            'mb-2',
             desktop.selected ? 'selected' : `group-[.collapsed]/sidebar:hidden`,
           ),
           style: 'app-region: no-drag;',
@@ -114,6 +112,9 @@ export function renderDesktops(renderer: Renderer, desktops: IDesktop[]) {
               'group-[.collapsed]/sidebar:h-8',
               'mx-auto',
               'desktop',
+              'transition-shadow',
+              'duration-200',
+              'group-[.selected]/desktop:shadow-[0_0_0_3px_rgba(255,255,255,0.12)]',
               desktop.requireAttention && 'bg-red-500/20 border-error',
             ),
             onclick: selectDesktopFromEvent,
@@ -174,7 +175,7 @@ export function renderDesktops(renderer: Renderer, desktops: IDesktop[]) {
               'absolute',
               'inset-0',
               'rounded-full',
-              'bg-white/20',
+              'bg-white/25',
               'transition-opacity',
               'duration-200',
               'ease-out',
@@ -270,7 +271,7 @@ export function renderDownloadsButton(winId: TWindowId, renderer: Renderer, data
         data?.activeCount,
       ),
       btnIcon(icon, {
-        classNames: ['text-white' /*completedFlash && 'icon-bounce'*/],
+        classNames: ['text-white', 'w-4.5!', 'h-4.5!' /*completedFlash && 'icon-bounce'*/],
         size: 5,
         id: 'downloads-icon',
         onClick: () => {
@@ -293,7 +294,13 @@ export function renderDownloadsButton(winId: TWindowId, renderer: Renderer, data
 }
 
 export function renderWindowId(winId: TWindowId, renderer: Renderer) {
-  renderer.update(h('div', { class: 'text-xs group-[.collapsed]/sidebar:hidden' }, `ID: ${winId}`));
+  renderer.update(
+    h(
+      'div',
+      { class: 'text-xs text-white/50 tabular-nums group-[.collapsed]/sidebar:hidden' },
+      `ID: ${winId}`,
+    ),
+  );
 }
 
 export function renderVersionAvailable(
