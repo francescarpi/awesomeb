@@ -1,0 +1,41 @@
+---
+title: Temas
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+**AwesomeB** puede usar los temas de la *Chrome Web Store*. Cada escritorio puede tener un tema distinto, así que podrás combinarlos con los temas propios (azul, violeta...).
+
+## Instalar un tema
+
+Los temas se instalan como cualquier otra extensión: abre la página del tema en la [Chrome Web Store](https://chromewebstore.google.com) y pulsa **Añadir a AwesomeB**. Consulta [Instalar](/es/extensions/install/) para ver los detalles.
+
+A diferencia de otras extensiones, un tema no aparecerá en la barra superior ni se aplicará al momento. Una vez instalado, estará disponible para asignarlo a los escritorios que quieras.
+
+También podrás instalar un tema manualmente desde una carpeta, siempre que su `manifest.json` tenga una sección `theme`.
+
+## Asignar un tema a un escritorio
+
+<FeatureAccess entity="tema del escritorio" command="desktopTheme" contextMenu="contextDesktop.changeTheme" />
+
+En el listado de temas verás los temas instalados con su nombre y una miniatura de su imagen, junto a los temas propios. Elige uno y se aplicará a ese escritorio. Consulta [Tema](/es/desktops/theme/) para más detalles.
+
+El tema que asignes se guarda con el escritorio, así que seguirá allí cuando reinicies **AwesomeB**.
+
+## Qué se aplica
+
+* La imagen de fondo del tema cubre toda la ventana. Si el tema tiene fondo para la *Nueva pestaña*, se usará ese; si no, su imagen de marco.
+* La zona del *sidebar* se oscurece con un color del propio tema para que puedas leer las pestañas.
+* Si el tema no tiene imágenes, la ventana usará su color de marco.
+
+:::note
+De momento solo se aplica el fondo. Los colores de la barra de herramientas y del texto, los tintes de los botones y la página de *Nueva pestaña* del tema todavía no están soportados.
+:::
+
+## Desactivar o desinstalar un tema
+
+Podrás activar, desactivar y desinstalar los temas desde la página de gestión de extensiones, como cualquier otra extensión. Puedes tener varios temas activados a la vez.
+
+Al desactivar o desinstalar un tema, los escritorios que lo usaban vuelven al tema por defecto. Los temas desactivados no aparecen en el listado de temas del escritorio.
+
+Los temas instalados desde la tienda se actualizan automáticamente, y los escritorios que los usan mostrarán la versión nueva.

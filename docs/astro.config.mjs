@@ -118,6 +118,7 @@ export default defineConfig({
           items: [
             { label: 'General', translations: { 'ca': 'General', 'es': 'General' }, slug: 'extensions/general' },
             { label: 'Install', translations: { 'ca': 'Instal·lar', 'es': 'Instalar' }, slug: 'extensions/install' },
+            { label: 'Themes', translations: { 'ca': 'Temes', 'es': 'Temas' }, slug: 'extensions/themes' },
           ],
         },
         { label: 'Auto update', translations: { 'ca': 'Actualitzacions automàtiques', 'es': 'Actualizaciones automáticas' }, slug: 'autoupdate' },

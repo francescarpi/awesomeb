@@ -1,0 +1,41 @@
+---
+title: Themes
+---
+
+import FeatureAccess from '../../../components/FeatureAccess.astro'
+
+**AwesomeB** can use the themes from the *Chrome Web Store*. Each desktop can have a different theme, so you can mix them with the built-in ones (blue, purple...).
+
+## Install a theme
+
+Themes are installed like any other extension: open the theme page in the [Chrome Web Store](https://chromewebstore.google.com) and click **Add to AwesomeB**. See [Install](/extensions/install/) for the details.
+
+Unlike other extensions, a theme won't appear in the top bar and won't be applied right away. Once installed, it will be available to assign it to the desktops you want.
+
+You can also install a theme manually from a folder, as long as its `manifest.json` has a `theme` section.
+
+## Assign a theme to a desktop
+
+<FeatureAccess entity="desktop theme" command="desktopTheme" contextMenu="contextDesktop.changeTheme" />
+
+In the list of themes you'll see the installed themes with their name and a thumbnail of their image, next to the built-in ones. Pick one and it will be applied to that desktop. See [Theme](/desktops/theme/) for more details.
+
+The theme you assign is saved with the desktop, so it will still be there when you restart **AwesomeB**.
+
+## What is applied
+
+* The theme background image covers the whole window. If the theme has a *New Tab* background, that one is used; otherwise, its frame image.
+* The area under the sidebar is darkened with a color from the theme so you can read the tabs.
+* If the theme has no images, the window will use its frame color.
+
+:::note
+For now, only the background is applied. The toolbar and text colors, the button tints and the *New Tab* page of the theme are not supported yet.
+:::
+
+## Disable or uninstall a theme
+
+You can enable, disable and uninstall themes from the extensions management page, as with any other extension. You can have several themes enabled at the same time.
+
+When you disable or uninstall a theme, the desktops that were using it go back to the default theme. Disabled themes don't appear in the list of desktop themes.
+
+Themes installed from the store are updated automatically, and the desktops that use them will show the new version.
