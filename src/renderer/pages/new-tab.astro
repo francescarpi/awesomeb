@@ -22,12 +22,7 @@ import Pagination from '#/components/common/Pagination.astro';
 </Modal>
 
 <script>
-  import {
-    listWithSearchManager,
-    getSearchParams,
-    getPaginatorAsync,
-    highlightString,
-  } from '#/scripts';
+  import { listWithSearchManager, getSearchParams, getPaginatorAsync } from '#/scripts';
   import { IPartitionEntity } from '~/types';
 
   const { winId } = getSearchParams();
@@ -46,7 +41,8 @@ import Pagination from '#/components/common/Pagination.astro';
       return [
         ...matches.map((item) => ({
           id: item.value,
-          label: highlightString(item.value, item.range),
+          label: item.value,
+          highlights: item.range,
         })),
         ...originalEntities.map((item) => ({
           id: item.id,

@@ -13,7 +13,6 @@ import { UIContextualModal } from '@/ui/modal/models';
 import log from 'electron-log';
 import { INTERNAL_PROTOCOL } from '~/constants';
 import type {
-  ITheme,
   TFindInPageId,
   ILayoutData,
   IMediaSession,
@@ -38,12 +37,7 @@ export class BrowserToRenderer {
   }
 
   refreshThemes(window: Window, desktop: Desktop) {
-    const result: ITheme = {
-      primary: desktop.theme.primary,
-      secondary: desktop.theme.secondary,
-      degrees: desktop.theme.degrees,
-    };
-    window.sendMessage('desktop:theme-refresh', result);
+    window.sendMessage('desktop:theme-refresh', this._browser.renderer.theme(desktop));
   }
 
   refreshTabContainers(window: Window) {

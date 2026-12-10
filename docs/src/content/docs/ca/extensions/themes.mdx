@@ -1,0 +1,43 @@
+---
+title: Temes
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+**AwesomeB** pot utilitzar els temes de la *Chrome Web Store*. Cada escriptori pot tenir un tema diferent, així que podràs combinar-los amb els temes propis (blau, violeta...).
+
+## Instal·lar un tema
+
+Els temes s'instal·len com qualsevol altra extensió: obre la pàgina del tema a la [Chrome Web Store](https://chromewebstore.google.com) i prem **Afegeix a AwesomeB**. Consulta [Instal·lar](/ca/extensions/install/) per a veure'n els detalls.
+
+A diferència d'altres extensions, un tema no apareixerà a la barra superior ni s'aplicarà al moment. Un cop instal·lat, estarà disponible per a assignar-lo als escriptoris que vulguis.
+
+També podràs instal·lar un tema manualment des d'una carpeta, sempre que el seu `manifest.json` tingui una secció `theme`.
+
+## Assignar un tema a un escriptori
+
+<FeatureAccess entity="tema de l'escriptori" command="desktopTheme" contextMenu="contextDesktop.changeTheme" />
+
+Al llistat de temes veuràs els temes instal·lats amb el seu nom i una miniatura de la seva imatge, al costat dels temes propis. Tria'n un i s'aplicarà a aquell escriptori. Consulta [Tema](/ca/desktops/theme/) per a més detalls.
+
+El tema que assignis es desa amb l'escriptori, així que continuarà allà quan reiniciïs **AwesomeB**.
+
+## Què s'aplica
+
+* La imatge de fons del tema cobreix tota la finestra. Si el tema té fons per a la *Pestanya nova*, s'utilitzarà aquest; si no, la seva imatge de marc.
+* La zona de la barra lateral s'enfosqueix perquè puguis llegir les pestanyes. S'utilitza un color fosc del mateix tema quan en té i, si no, negre.
+* Si el tema no té imatges, la finestra utilitzarà el seu color de marc.
+
+:::note
+De moment només s'aplica el fons. Els colors de la barra d'eines i del text, els tints dels botons i la pàgina de *Pestanya nova* del tema encara no estan suportats.
+:::
+
+![Exemple de tema](../../../../assets/extensions-4.png)
+
+## Desactivar o desinstal·lar un tema
+
+Podràs activar, desactivar i desinstal·lar els temes des de la pàgina de gestió d'extensions, com qualsevol altra extensió. Pots tenir diversos temes activats alhora.
+
+Quan desactivis o desinstal·lis un tema, els escriptoris que l'utilitzaven tornaran al tema per defecte. Els temes desactivats no apareixen al llistat de temes de l'escriptori.
+
+Els temes instal·lats des de la botiga s'actualitzen automàticament, i els escriptoris que els utilitzen mostraran la versió nova.

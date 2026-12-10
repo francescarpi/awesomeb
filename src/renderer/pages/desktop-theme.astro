@@ -39,8 +39,15 @@ import Title from '#/components/common/Title.astro';
       },
       renderExtra: (item, el) => {
         const entity = item as IThemeEntity;
-        const style = `background-image: linear-gradient(${entity.degrees}deg, ${entity.primary}, ${entity.secondary})`;
-        el.innerHTML = `<div class="w-[15px] h-[15px] bg-white" style="${style}"></div>`;
+        const swatch = document.createElement('div');
+        if (entity.image) {
+          swatch.className = 'w-[15px] h-[15px] bg-cover bg-center';
+          swatch.style.backgroundImage = `url(${JSON.stringify(entity.image)})`;
+        } else {
+          swatch.className = 'w-[15px] h-[15px] bg-white';
+          swatch.style.backgroundImage = `linear-gradient(${entity.degrees}deg, ${entity.primary}, ${entity.secondary})`;
+        }
+        el.replaceChildren(swatch);
       },
     });
   }

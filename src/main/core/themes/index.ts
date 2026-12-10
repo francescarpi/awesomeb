@@ -1,6 +1,19 @@
 import { Theme } from './theme';
 export { Theme } from './theme';
 import { config } from '@/core';
+import type { IChromeTheme } from '~/types';
+
+export const CHROME_THEME_PREFIX = 'chrome:';
+
+let chromeThemesProvider: () => IChromeTheme[] = () => [];
+
+export function setChromeThemesProvider(provider: () => IChromeTheme[]) {
+  chromeThemesProvider = provider;
+}
+
+export function chromeThemeName(extensionId: string): string {
+  return `${CHROME_THEME_PREFIX}${extensionId}`;
+}
 
 const themeBlue = new Theme('blue', '#2f58cf', '#253a91', 160);
 const themePurple = new Theme('purple', '#ad46ff', '#59168b', 338);
@@ -31,6 +44,20 @@ export function getThemes(): Map<string, Theme> {
       );
       themes.set(configTheme.name, theme);
     }
+  }
+
+  for (const chrome of chromeThemesProvider()) {
+    const name = chromeThemeName(chrome.extensionId);
+    themes.set(
+      name,
+      new Theme(
+        name,
+        chrome.frameColor ?? defaultTheme.primary,
+        chrome.shadeColor ?? defaultTheme.secondary,
+        defaultTheme.degrees,
+        chrome,
+      ),
+    );
   }
 
   return themes;

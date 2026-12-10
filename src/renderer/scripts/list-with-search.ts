@@ -1,5 +1,6 @@
 import { TEntityType, IEntity } from '~/types';
 import { getSearchParams } from './url';
+import { renderHighlighted } from './string';
 
 export async function listWithSearchManager(
   listElId: string,
@@ -173,7 +174,7 @@ function renderEntity(
     const extra = clone.querySelector('small') as HTMLElement;
 
     const container = clone.querySelector('p') as HTMLElement;
-    container.innerHTML = item.label;
+    renderHighlighted(container, item.label, item.highlights);
 
     if (item.extra) {
       extra.textContent = `(${item.extra})`;

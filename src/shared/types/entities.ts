@@ -22,6 +22,7 @@ export interface IEntity {
   selected?: boolean;
   extra?: string;
   isDimmed?: boolean;
+  highlights?: Array<[number, number]>;
 }
 
 export interface IDesktopEntity extends IEntity {
@@ -36,6 +37,7 @@ export interface IThemeEntity extends IEntity {
   primary: string;
   secondary: string;
   degrees: number;
+  image?: string;
 }
 
 export interface IPartitionEntity extends IEntity {

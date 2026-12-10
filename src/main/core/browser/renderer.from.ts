@@ -23,6 +23,7 @@ import type {
   IDesConTab,
   IConTab,
   IConfigTag,
+  ITheme,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -69,6 +70,15 @@ export class BrowserRenderer {
     }));
   }
 
+  theme(desktop: Desktop): ITheme {
+    return {
+      primary: desktop.theme.primary,
+      secondary: desktop.theme.secondary,
+      degrees: desktop.theme.degrees,
+      chrome: desktop.theme.chrome,
+    };
+  }
+
   themesEntities(window: Window): IThemeEntity[] {
     const themes = getThemes();
 
@@ -78,11 +88,12 @@ export class BrowserRenderer {
     for (const [name, theme] of themes.entries()) {
       result.push({
         id: name,
-        label: name.charAt(0).toUpperCase() + name.slice(1),
+        label: theme.chrome?.name ?? name.charAt(0).toUpperCase() + name.slice(1),
         selected: selectedDesktop.theme?.name === name,
         primary: theme.primary,
         secondary: theme.secondary,
         degrees: theme.degrees,
+        image: theme.chrome?.backgroundImage,
       });
     }
 

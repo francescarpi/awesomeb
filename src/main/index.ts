@@ -83,7 +83,7 @@ if (!gotTheLock) {
 
     await Promise.all(extPromises);
 
-    registerProtocols();
+    registerProtocols(browser);
 
     registerAppEvents(browser);
 

@@ -1,6 +1,6 @@
 import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
 import { Extensions } from './extensions';
-import { Browser, partitions } from '@/core';
+import { Browser, partitions, getThemes, getTheme, defaultTheme } from '@/core';
 import { ExtensionPopup } from './popup';
 import { webContents } from 'electron';
 import { userDataPath, extensionsPath } from '@/paths';
@@ -338,5 +338,124 @@ describe('Extensions', () => {
 
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+});
+
+describe('Extensions with Chrome themes', () => {
+  let browser: Browser;
+
+  function themeJson(id: string, enabled: boolean) {
+    return {
+      id,
+      manifest: {
+        manifest_version: 2,
+        name: `Theme ${id}`,
+        version: '1',
+        theme: {
+          images: { theme_ntp_background: 'images/bg.png' },
+          colors: { frame: [66, 116, 201] },
+        },
+      },
+      manifestPath: `/path/to/${id}`,
+      icon: null,
+      enabled,
+    };
+  }
+
+  function writeStore(extensions: Record<string, unknown>) {
+    const filePath = getExtensionsFilePath();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify({ extensions }));
+  }
+
+  beforeEach(() => {
+    cleanExtensionsFile();
+    cleanExtensionsDirectory();
+    browser = new Browser();
+  });
+
+  afterEach(() => {
+    cleanExtensionsFile();
+    cleanExtensionsDirectory();
+  });
+
+  test('active excludes themes and themes lists the enabled ones', () => {
+    writeStore({
+      ext: createValidExtensionJson('ext', true),
+      themeA: themeJson('themeA', true),
+      themeB: themeJson('themeB', true),
+      themeC: themeJson('themeC', false),
+    });
+
+    const extensions = new Extensions(browser);
+    expect(extensions.active.map((e) => e.id)).toEqual(['ext']);
+    expect(extensions.themes.map((t) => t.extensionId)).toEqual(['themeA', 'themeB']);
+    expect(extensions.themes[0].frameColor).toBe('rgb(66, 116, 201)');
+  });
+
+  test('enabling a theme keeps the other themes enabled', () => {
+    writeStore({
+      themeA: themeJson('themeA', true),
+      themeB: themeJson('themeB', false),
+    });
+
+    const extensions = new Extensions(browser);
+    extensions.loadUnloadExtensionToAllSessions = async () => {};
+
+    extensions.toggle('themeB');
+    expect(extensions.getExtension('themeA')?.enabled).toBe(true);
+    expect(extensions.getExtension('themeB')?.enabled).toBe(true);
+  });
+
+  test('themes use the localized extension name', () => {
+    const dir = path.join(userDataPath(), 'localized-theme');
+    fs.mkdirSync(path.join(dir, '_locales', 'en'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, '_locales', 'en', 'messages.json'),
+      JSON.stringify({ themeName: { message: 'Spring Flowers' } }),
+    );
+    const theme = themeJson('themeA', true);
+    writeStore({
+      themeA: {
+        ...theme,
+        manifestPath: dir,
+        manifest: { ...theme.manifest, name: '__MSG_themeName__', default_locale: 'en' },
+      },
+    });
+
+    try {
+      const extensions = new Extensions(browser);
+      expect(extensions.themes[0].name).toBe('Spring Flowers');
+      expect(extensions.getExtension('themeA')?.manifest.name).toBe('__MSG_themeName__');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('enabled themes are offered as desktop themes', () => {
+    writeStore({
+      themeA: themeJson('themeA', true),
+      themeB: themeJson('themeB', false),
+    });
+
+    new Extensions(browser);
+    const themes = getThemes();
+    const theme = themes.get('chrome:themeA');
+
+    expect(theme?.chrome?.name).toBe('Theme themeA');
+    expect(theme?.primary).toBe('rgb(66, 116, 201)');
+    expect(themes.has('chrome:themeB')).toBe(false);
+    expect(themes.has('blue')).toBe(true);
+    expect(getTheme('chrome:themeB').name).toBe(defaultTheme.name);
+  });
+
+  test('themes are never loaded into sessions', async () => {
+    writeStore({ themeA: themeJson('themeA', true) });
+    const extensions = new Extensions(browser);
+    const spy = vi.spyOn(partitions, 'allForExtensions', 'get');
+
+    await extensions.loadUnloadExtensionToAllSessions('themeA', 'load');
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

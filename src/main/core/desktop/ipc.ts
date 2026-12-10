@@ -21,12 +21,7 @@ export function setupDesktopIPC(browser: Browser) {
     browser,
     [windowChecker],
     async ({ win }) => {
-      const theme = win.selectedDesktop.theme;
-      const result: ITheme = {
-        primary: theme.primary,
-        secondary: theme.secondary,
-        degrees: theme.degrees,
-      };
+      const result: ITheme = browser.renderer.theme(win.selectedDesktop);
       return result;
     },
   );

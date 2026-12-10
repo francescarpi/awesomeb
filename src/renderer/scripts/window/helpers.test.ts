@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
-import { updateLayout } from './helpers';
+import { applyTheme, updateLayout } from './helpers';
 import type { ILayoutData } from '~/types';
 import { LAYOUT_ANIMATION_DURATION, LAYOUT_MARGIN, BORDER_WIDTH } from '~/constants';
 
@@ -125,5 +125,76 @@ describe('updateLayout', () => {
     updateLayout(buildLayoutData({ areaMaximized: false }));
     expect(sidebar.classList.contains('hidden')).toBe(false);
     expect(urlContainer.classList.contains('hidden')).toBe(false);
+  });
+});
+
+describe('applyTheme', () => {
+  const baseTheme = { primary: '#2f58cf', secondary: '#253a91', degrees: 160 };
+  const chrome = {
+    extensionId: 'abc',
+    name: 'Spring Flowers',
+    frameColor: 'rgb(66, 116, 201)',
+    backgroundImage: 'awesomeb://chrome-theme/abc/bg.png?v=1',
+    backgroundPosition: 'center bottom',
+  };
+
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="main-container"></div>';
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  function mainStyle() {
+    return (document.getElementById('main-container') as HTMLDivElement).getAttribute('style');
+  }
+
+  test('shades the sidebar area with the theme shade color', () => {
+    applyTheme({ ...baseTheme, chrome: { ...chrome, shadeColor: 'rgb(64, 64, 64)' } });
+    expect(mainStyle()).toContain('color-mix(in srgb, rgb(64, 64, 64) 60%, transparent)');
+    expect(mainStyle()).toContain('var(--sidebar-width, 250px)');
+    expect(mainStyle()).toContain('awesomeb://chrome-theme/abc/bg.png?v=1');
+  });
+
+  test('falls back to black when the theme has no dark shade color', () => {
+    applyTheme({ ...baseTheme, chrome });
+    expect(mainStyle()).toContain('color-mix(in srgb, rgb(0, 0, 0) 60%, transparent)');
+  });
+
+  test('keeps the sidebar shade for themes without images', () => {
+    applyTheme({
+      ...baseTheme,
+      chrome: { extensionId: 'abc', name: 'White', frameColor: 'rgb(255, 255, 255)' },
+    });
+    expect(mainStyle()).toContain('background-color: rgb(255, 255, 255)');
+    expect(mainStyle()).toContain('color-mix(in srgb, rgb(0, 0, 0) 60%, transparent)');
+  });
+
+  test('uses the desktop gradient without a Chrome theme', () => {
+    applyTheme(baseTheme);
+    expect(mainStyle()).toContain('linear-gradient(160deg');
+    expect(mainStyle()).not.toContain('awesomeb://');
+  });
+});
+
+describe('updateLayout sidebar width variable', () => {
+  beforeEach(() => {
+    mountLayoutDom();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.style.removeProperty('--sidebar-width');
+  });
+
+  test('exposes the sidebar width as a CSS variable', () => {
+    updateLayout(buildLayoutData({ sidebarWidth: 255 }));
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('255px');
+  });
+
+  test('sets the sidebar width variable to zero when the area is maximized', () => {
+    updateLayout(buildLayoutData({ areaMaximized: true }));
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('0px');
   });
 });

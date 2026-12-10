@@ -29,6 +29,11 @@ import {
 import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
 import { toggleTargetChangedError, uninstallTargetChangedError } from '@/core/webstore/helpers';
 import { ExtensionUpdater, type IInstallOptions } from './updates';
+import { isThemeExtension, parseChromeTheme } from './theme';
+import { setChromeThemesProvider } from '@/core/themes';
+import { localizeExtension } from './messages';
+import { currentLocale } from '~/i18n';
+import type { IChromeTheme } from '~/types';
 
 const scopeLog = log.scope('Extensions');
 
@@ -93,6 +98,8 @@ export class Extensions {
       'Extensions',
       defaults,
     );
+
+    setChromeThemesProvider(() => this.themes);
   }
 
   refresh() {
@@ -133,7 +140,14 @@ export class Extensions {
   get active(): IExtension[] {
     // Validate the full store on read
     ExtensionsStoreScheme.parse(this._store.store);
-    return this.all.filter((ext) => ext.enabled);
+    return this.all.filter((ext) => ext.enabled && !isThemeExtension(ext));
+  }
+
+  get themes(): IChromeTheme[] {
+    return this.all
+      .filter((ext) => ext.enabled && isThemeExtension(ext))
+      .map((ext) => parseChromeTheme(localizeExtension(ext, currentLocale())))
+      .filter((theme): theme is IChromeTheme => theme !== null);
   }
 
   toggle(id: TExtensionId, options: IExtensionToggleOptions = {}): IExtension | null {
@@ -437,6 +451,9 @@ export class Extensions {
     const extension = this.getExtension(extensionId);
     if (!extension) {
       scopeLog.warn(`Extension with id ${extensionId} not found for ${action}`);
+      return;
+    }
+    if (isThemeExtension(extension)) {
       return;
     }
 
