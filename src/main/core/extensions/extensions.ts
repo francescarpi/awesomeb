@@ -31,6 +31,8 @@ import { toggleTargetChangedError, uninstallTargetChangedError } from '@/core/we
 import { ExtensionUpdater, type IInstallOptions } from './updates';
 import { isThemeExtension, parseChromeTheme } from './theme';
 import { setChromeThemesProvider } from '@/core/themes';
+import { localizeExtension } from './messages';
+import { currentLocale } from '~/i18n';
 import type { IChromeTheme } from '~/types';
 
 const scopeLog = log.scope('Extensions');
@@ -144,7 +146,7 @@ export class Extensions {
   get themes(): IChromeTheme[] {
     return this.all
       .filter((ext) => ext.enabled && isThemeExtension(ext))
-      .map((ext) => parseChromeTheme(ext))
+      .map((ext) => parseChromeTheme(localizeExtension(ext, currentLocale())))
       .filter((theme): theme is IChromeTheme => theme !== null);
   }
 

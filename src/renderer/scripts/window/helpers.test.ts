@@ -162,6 +162,15 @@ describe('applyTheme', () => {
     expect(mainStyle()).toContain('color-mix(in srgb, rgb(0, 0, 0) 60%, transparent)');
   });
 
+  test('keeps the sidebar shade for themes without images', () => {
+    applyTheme({
+      ...baseTheme,
+      chrome: { extensionId: 'abc', name: 'White', frameColor: 'rgb(255, 255, 255)' },
+    });
+    expect(mainStyle()).toContain('background-color: rgb(255, 255, 255)');
+    expect(mainStyle()).toContain('color-mix(in srgb, rgb(0, 0, 0) 60%, transparent)');
+  });
+
   test('uses the desktop gradient without a Chrome theme', () => {
     applyTheme(baseTheme);
     expect(mainStyle()).toContain('linear-gradient(160deg');

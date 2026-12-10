@@ -78,6 +78,34 @@ export function chromeThemeAssetUrl(extension: IExtension, relative: string): st
   return `${INTERNAL_PROTOCOL}://${CHROME_THEME_HOST}/${extension.id}/${encoded}?v=${version}`;
 }
 
+const IMAGE_SIGNATURES: [string, number[]][] = [
+  ['image/png', [0x89, 0x50, 0x4e, 0x47]],
+  ['image/jpeg', [0xff, 0xd8, 0xff]],
+  ['image/gif', [0x47, 0x49, 0x46, 0x38]],
+  ['image/bmp', [0x42, 0x4d]],
+];
+
+export function sniffImageType(data: Uint8Array): string | null {
+  for (const [type, signature] of IMAGE_SIGNATURES) {
+    if (signature.every((byte, i) => data[i] === byte)) return type;
+  }
+  const ascii = (start: number, end: number) => String.fromCharCode(...data.subarray(start, end));
+  if (data.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+function imagePath(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const scale = (key: string) => {
+    const n = parseFloat(key);
+    return Number.isFinite(n) ? n : -1;
+  };
+  return Object.entries(value)
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+    .sort(([a], [b]) => scale(b) - scale(a))[0]?.[1];
+}
+
 export function parseChromeTheme(extension: IExtension): IChromeTheme | null {
   const theme = manifestTheme(extension.manifest);
   if (!theme) return null;
@@ -90,8 +118,8 @@ export function parseChromeTheme(extension: IExtension): IChromeTheme | null {
   };
 
   for (const key of BACKGROUND_IMAGES) {
-    const value = theme.images?.[key];
-    if (typeof value !== 'string') continue;
+    const value = imagePath(theme.images?.[key]);
+    if (!value) continue;
     const relative = safeRelativePath(value);
     if (!relative) continue;
 

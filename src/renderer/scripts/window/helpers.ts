@@ -30,7 +30,9 @@ export function applyTheme(theme: ITheme) {
   }
 
   if (chrome?.frameColor) {
-    mainContainer.style = `background: ${chrome.frameColor};`;
+    mainContainer.style =
+      `background-color: ${chrome.frameColor};` +
+      `background-image: ${chromeThemeOverlay(chrome.shadeColor ?? 'rgb(0, 0, 0)')};`;
     return;
   }
 

@@ -6,6 +6,7 @@ import {
   parseChromeTheme,
   rgbToCss,
   safeRelativePath,
+  sniffImageType,
 } from './theme';
 import type { IExtension } from '~/types';
 
@@ -133,6 +134,47 @@ describe('parseChromeTheme', () => {
       properties: { ntp_background_alignment: 'top right' },
     });
     expect(parseChromeTheme(ext)?.backgroundPosition).toBe('right top');
+  });
+});
+
+describe('parseChromeTheme scale maps', () => {
+  test('picks the largest scale of a scale map', () => {
+    const ext = themeExtension({
+      images: { theme_ntp_background: { '100_percent': 'bg.png', '200_percent': 'bg@2x.png' } },
+    });
+    expect(parseChromeTheme(ext)?.backgroundImage).toBe(
+      'awesomeb://chrome-theme/abc/bg%402x.png?v=1',
+    );
+  });
+
+  test('keeps the NTP image precedence with scale maps', () => {
+    const ext = themeExtension({
+      images: { theme_frame: 'frame.png', theme_ntp_background: { '100': 'bg.png' } },
+    });
+    expect(parseChromeTheme(ext)?.backgroundImage).toBe('awesomeb://chrome-theme/abc/bg.png?v=1');
+  });
+
+  test('ignores scale maps without string values', () => {
+    const ext = themeExtension({
+      images: { theme_ntp_background: { '100': 1 }, theme_frame: 'frame.png' },
+    });
+    expect(parseChromeTheme(ext)?.backgroundImage).toBe(
+      'awesomeb://chrome-theme/abc/frame.png?v=1',
+    );
+  });
+});
+
+describe('sniffImageType', () => {
+  test('detects common image formats', () => {
+    expect(sniffImageType(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d]))).toBe('image/png');
+    expect(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg');
+    expect(sniffImageType(new Uint8Array(Buffer.from('GIF89a')))).toBe('image/gif');
+    expect(sniffImageType(new Uint8Array(Buffer.from('RIFF\0\0\0\0WEBPVP8 ')))).toBe('image/webp');
+  });
+
+  test('rejects anything else', () => {
+    expect(sniffImageType(new Uint8Array(Buffer.from('<svg></svg>')))).toBeNull();
+    expect(sniffImageType(new Uint8Array([]))).toBeNull();
   });
 });
 

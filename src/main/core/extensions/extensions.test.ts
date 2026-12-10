@@ -407,6 +407,31 @@ describe('Extensions with Chrome themes', () => {
     expect(extensions.getExtension('themeB')?.enabled).toBe(true);
   });
 
+  test('themes use the localized extension name', () => {
+    const dir = path.join(userDataPath(), 'localized-theme');
+    fs.mkdirSync(path.join(dir, '_locales', 'en'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, '_locales', 'en', 'messages.json'),
+      JSON.stringify({ themeName: { message: 'Spring Flowers' } }),
+    );
+    const theme = themeJson('themeA', true);
+    writeStore({
+      themeA: {
+        ...theme,
+        manifestPath: dir,
+        manifest: { ...theme.manifest, name: '__MSG_themeName__', default_locale: 'en' },
+      },
+    });
+
+    try {
+      const extensions = new Extensions(browser);
+      expect(extensions.themes[0].name).toBe('Spring Flowers');
+      expect(extensions.getExtension('themeA')?.manifest.name).toBe('__MSG_themeName__');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('enabled themes are offered as desktop themes', () => {
     writeStore({
       themeA: themeJson('themeA', true),

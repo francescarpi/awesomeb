@@ -1,23 +1,26 @@
-export function highlightString(str: string, ranges: Array<[number, number]>): string {
+export function renderHighlighted(
+  el: HTMLElement,
+  str: string,
+  ranges: Array<[number, number]> = [],
+) {
   const sortedRanges = [...ranges].sort((a, b) => a[0] - b[0]);
-  let result = str;
-  let offset = 0;
+  const nodes: Node[] = [];
+  let cursor = 0;
 
-  for (const [start, end] of sortedRanges) {
-    const adjustedStart = start + offset;
-    const adjustedEnd = end + offset;
-    const tag = '<mark>';
-    const closeTag = '</mark>';
-    result =
-      result.slice(0, adjustedStart) +
-      tag +
-      result.slice(adjustedStart, adjustedEnd) +
-      closeTag +
-      result.slice(adjustedEnd);
-    offset += tag.length + closeTag.length;
+  for (const [rawStart, rawEnd] of sortedRanges) {
+    const start = Math.max(cursor, Math.min(rawStart, str.length));
+    const end = Math.max(start, Math.min(rawEnd, str.length));
+    if (start > cursor) nodes.push(document.createTextNode(str.slice(cursor, start)));
+    if (end > start) {
+      const mark = document.createElement('mark');
+      mark.textContent = str.slice(start, end);
+      nodes.push(mark);
+    }
+    cursor = end;
   }
 
-  return result;
+  if (cursor < str.length) nodes.push(document.createTextNode(str.slice(cursor)));
+  el.replaceChildren(...nodes);
 }
 
 export function animateString(el: HTMLElement, tmout = 2000): () => void {

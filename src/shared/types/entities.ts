@@ -22,6 +22,7 @@ export interface IEntity {
   selected?: boolean;
   extra?: string;
   isDimmed?: boolean;
+  highlights?: Array<[number, number]>;
 }
 
 export interface IDesktopEntity extends IEntity {
