@@ -174,6 +174,12 @@ describe('sniffImageType', () => {
 
   test('rejects anything else', () => {
     expect(sniffImageType(new Uint8Array(Buffer.from('<svg></svg>')))).toBeNull();
+    expect(
+      sniffImageType(new Uint8Array(Buffer.from('<?xml version="1.0"?><svg onload="x()"/>'))),
+    ).toBeNull();
+    expect(
+      sniffImageType(new Uint8Array(Buffer.from('<html><script></script></html>'))),
+    ).toBeNull();
     expect(sniffImageType(new Uint8Array([]))).toBeNull();
   });
 });

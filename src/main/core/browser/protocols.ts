@@ -43,17 +43,16 @@ async function chromeThemeAsset(browser: Browser, url: URL): Promise<Response> {
   }
   if (!relative) return notFound;
 
-  const lookedUp = mimeTypes.lookup(relative);
-  if (lookedUp && !lookedUp.startsWith('image/')) return notFound;
-
   try {
     const root = await fs.realpath(extension.manifestPath);
     const filePath = await fs.realpath(path.join(root, relative));
     if (!filePath.startsWith(root + path.sep)) return notFound;
     const data = await fs.readFile(filePath);
-    const contentType = lookedUp || sniffImageType(data);
+    const contentType = sniffImageType(data);
     if (!contentType) return notFound;
-    return new Response(data, { headers: { 'content-type': contentType } });
+    return new Response(data, {
+      headers: { 'content-type': contentType, 'x-content-type-options': 'nosniff' },
+    });
   } catch {
     return notFound;
   }
