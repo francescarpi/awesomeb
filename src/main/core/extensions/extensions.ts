@@ -29,6 +29,8 @@ import {
 import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions';
 import { toggleTargetChangedError, uninstallTargetChangedError } from '@/core/webstore/helpers';
 import { ExtensionUpdater, type IInstallOptions } from './updates';
+import { isThemeExtension, parseChromeTheme } from './theme';
+import type { IChromeTheme } from '~/types';
 
 const scopeLog = log.scope('Extensions');
 
@@ -133,7 +135,26 @@ export class Extensions {
   get active(): IExtension[] {
     // Validate the full store on read
     ExtensionsStoreScheme.parse(this._store.store);
-    return this.all.filter((ext) => ext.enabled);
+    return this.all.filter((ext) => ext.enabled && !isThemeExtension(ext));
+  }
+
+  get activeTheme(): IChromeTheme | null {
+    const extension = this.all.find((ext) => ext.enabled && isThemeExtension(ext));
+    return extension ? parseChromeTheme(extension) : null;
+  }
+
+  private disableOtherThemes(keepId: TExtensionId) {
+    const extensions = this._store.get('extensions');
+    let changed = false;
+    for (const ext of Object.values(extensions)) {
+      if (ext.id !== keepId && ext.enabled && isThemeExtension(ext)) {
+        extensions[ext.id] = { ...ext, enabled: false };
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    ExtensionsStoreScheme.parse({ extensions });
+    this._store.set('extensions', extensions);
   }
 
   toggle(id: TExtensionId, options: IExtensionToggleOptions = {}): IExtension | null {
@@ -157,6 +178,9 @@ export class Extensions {
     // Validate before persisting
     ExtensionsStoreScheme.parse({ extensions });
     this._store.set('extensions', extensions);
+    if (enabled && isThemeExtension(extension)) {
+      this.disableOtherThemes(id);
+    }
     this._browser.eventsChannel.emit('extensions:enabled-changed');
 
     this.loadUnloadExtensionToAllSessions(id, enabled ? 'load' : 'unload');
@@ -411,6 +435,10 @@ export class Extensions {
 
         pruneOtherVersions(path.dirname(manifestPath), staged.manifest.version);
 
+        if (enabled && isThemeExtension(extension)) {
+          this.disableOtherThemes(id);
+        }
+
         if (enabled) {
           await this.loadUnloadExtensionToAllSessions(id, 'load');
         }
@@ -437,6 +465,9 @@ export class Extensions {
     const extension = this.getExtension(extensionId);
     if (!extension) {
       scopeLog.warn(`Extension with id ${extensionId} not found for ${action}`);
+      return;
+    }
+    if (isThemeExtension(extension)) {
       return;
     }
 

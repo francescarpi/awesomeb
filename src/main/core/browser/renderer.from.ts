@@ -23,6 +23,7 @@ import type {
   IDesConTab,
   IConTab,
   IConfigTag,
+  ITheme,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -67,6 +68,15 @@ export class BrowserRenderer {
       shortName: desk.shortName,
       longName: desk.longName,
     }));
+  }
+
+  theme(desktop: Desktop): ITheme {
+    return {
+      primary: desktop.theme.primary,
+      secondary: desktop.theme.secondary,
+      degrees: desktop.theme.degrees,
+      chrome: this.browser.extensions.activeTheme,
+    };
   }
 
   themesEntities(window: Window): IThemeEntity[] {

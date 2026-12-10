@@ -1,5 +1,6 @@
 import { protocol } from 'electron';
-import { partitions } from '@/core';
+import { partitions, type Browser } from '@/core';
+import { CHROME_THEME_HOST, isThemeExtension, safeRelativePath } from '@/core/extensions/theme';
 import path from 'path';
 import fs from 'fs/promises';
 import mimeTypes from 'mime-types';
@@ -23,10 +24,42 @@ export function setupProtocols() {
   ]);
 }
 
-export function registerProtocols() {
+async function chromeThemeAsset(browser: Browser, url: URL): Promise<Response> {
+  const notFound = new Response('', { status: 404 });
+  const [extensionId, ...rest] = url.pathname.substring(1).split('/');
+  const extension = extensionId ? browser.extensions.getExtension(extensionId) : null;
+  if (!extension || !isThemeExtension(extension)) return notFound;
+
+  let relative: string | null;
+  try {
+    relative = safeRelativePath(rest.map(decodeURIComponent).join('/'));
+  } catch {
+    return notFound;
+  }
+  if (!relative) return notFound;
+
+  const contentType = mimeTypes.lookup(relative);
+  if (!contentType || !contentType.startsWith('image/')) return notFound;
+
+  try {
+    const root = await fs.realpath(extension.manifestPath);
+    const filePath = await fs.realpath(path.join(root, relative));
+    if (!filePath.startsWith(root + path.sep)) return notFound;
+    const data = await fs.readFile(filePath);
+    return new Response(data, { headers: { 'content-type': contentType } });
+  } catch {
+    return notFound;
+  }
+}
+
+export function registerProtocols(browser: Browser) {
   partitions.internal.ses.protocol.handle(INTERNAL_PROTOCOL, async (request) => {
     const url = new URL(request.url);
     const page = url.hostname;
+
+    if (page === CHROME_THEME_HOST) {
+      return chromeThemeAsset(browser, url);
+    }
 
     if (!ALLOWED_PAGES.includes(page)) {
       return new Response('', { status: 404 });

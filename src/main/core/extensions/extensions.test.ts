@@ -340,3 +340,87 @@ describe('Extensions', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('Extensions with Chrome themes', () => {
+  let browser: Browser;
+
+  function themeJson(id: string, enabled: boolean) {
+    return {
+      id,
+      manifest: {
+        manifest_version: 2,
+        name: `Theme ${id}`,
+        version: '1',
+        theme: {
+          images: { theme_ntp_background: 'images/bg.png' },
+          colors: { frame: [66, 116, 201] },
+        },
+      },
+      manifestPath: `/path/to/${id}`,
+      icon: null,
+      enabled,
+    };
+  }
+
+  function writeStore(extensions: Record<string, unknown>) {
+    const filePath = getExtensionsFilePath();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify({ extensions }));
+  }
+
+  beforeEach(() => {
+    cleanExtensionsFile();
+    cleanExtensionsDirectory();
+    browser = new Browser();
+  });
+
+  afterEach(() => {
+    cleanExtensionsFile();
+    cleanExtensionsDirectory();
+  });
+
+  test('active excludes themes and activeTheme returns the enabled one', () => {
+    writeStore({
+      ext: createValidExtensionJson('ext', true),
+      themeA: themeJson('themeA', true),
+    });
+
+    const extensions = new Extensions(browser);
+    expect(extensions.active.map((e) => e.id)).toEqual(['ext']);
+    expect(extensions.activeTheme?.extensionId).toBe('themeA');
+    expect(extensions.activeTheme?.frameColor).toBe('rgb(66, 116, 201)');
+  });
+
+  test('activeTheme is null when no theme is enabled', () => {
+    writeStore({ themeA: themeJson('themeA', false) });
+    const extensions = new Extensions(browser);
+    expect(extensions.activeTheme).toBeNull();
+  });
+
+  test('enabling a theme disables the other themes but not regular extensions', () => {
+    writeStore({
+      ext: createValidExtensionJson('ext', true),
+      themeA: themeJson('themeA', true),
+      themeB: themeJson('themeB', false),
+    });
+
+    const extensions = new Extensions(browser);
+    extensions.loadUnloadExtensionToAllSessions = async () => {};
+
+    extensions.toggle('themeB');
+    expect(extensions.getExtension('themeB')?.enabled).toBe(true);
+    expect(extensions.getExtension('themeA')?.enabled).toBe(false);
+    expect(extensions.getExtension('ext')?.enabled).toBe(true);
+    expect(extensions.activeTheme?.extensionId).toBe('themeB');
+  });
+
+  test('themes are never loaded into sessions', async () => {
+    writeStore({ themeA: themeJson('themeA', true) });
+    const extensions = new Extensions(browser);
+    const spy = vi.spyOn(partitions, 'allForExtensions', 'get');
+
+    await extensions.loadUnloadExtensionToAllSessions('themeA', 'load');
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});

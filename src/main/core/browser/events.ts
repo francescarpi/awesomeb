@@ -404,6 +404,7 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on('extensions:enabled-changed', async () => {
     for (const window of browser.windows) {
       browser.toRenderer.refreshExtensions(window);
+      browser.toRenderer.refreshThemes(window, window.selectedDesktop);
     }
   });
 

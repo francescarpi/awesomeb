@@ -5,8 +5,35 @@ import { DRAG_IMAGE_SIZE, DRAG_TARGET_BG } from './constants';
 let completedFlashTimer: ReturnType<typeof setTimeout> | undefined;
 let layoutAnimationTimer: ReturnType<typeof setTimeout> | undefined;
 
+function chromeThemeOverlay(shade: string): string {
+  const strong = `color-mix(in srgb, ${shade} 60%, transparent)`;
+  const soft = 'rgba(0, 0, 0, 0.25)';
+  return (
+    `linear-gradient(to right, ${strong} 0, ${strong} var(--sidebar-width, 250px), ` +
+    `${soft} calc(var(--sidebar-width, 250px) + 80px), ${soft} 100%)`
+  );
+}
+
 export function applyTheme(theme: ITheme) {
   const mainContainer = document.getElementById('main-container') as HTMLDivElement;
+  const chrome = theme.chrome;
+
+  if (chrome?.backgroundImage) {
+    const image = JSON.stringify(chrome.backgroundImage);
+    mainContainer.style =
+      `background-color: ${chrome.frameColor ?? theme.primary};` +
+      `background-image: ${chromeThemeOverlay(chrome.shadeColor ?? 'rgb(0, 0, 0)')}, url(${image});` +
+      `background-size: cover;` +
+      `background-position: ${chrome.backgroundPosition ?? 'center center'};` +
+      `background-repeat: no-repeat;`;
+    return;
+  }
+
+  if (chrome?.frameColor) {
+    mainContainer.style = `background: ${chrome.frameColor};`;
+    return;
+  }
+
   mainContainer.style =
     `background-image: linear-gradient(${theme.degrees}deg,` +
     `${theme.primary}, ${theme.secondary})`;
@@ -18,6 +45,10 @@ export function updateLayout(data: ILayoutData) {
   const tabSelected = document.getElementById('tab-container-selected') as HTMLDivElement;
 
   sidebarContainer.style.width = `${data.sidebarWidth - LAYOUT_MARGIN}px`;
+  document.documentElement.style.setProperty(
+    '--sidebar-width',
+    data.areaMaximized ? '0px' : `${data.sidebarWidth}px`,
+  );
 
   if (data.areaMaximized) {
     sidebarContainer.classList.add('hidden');
