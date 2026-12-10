@@ -75,7 +75,7 @@ export class BrowserRenderer {
       primary: desktop.theme.primary,
       secondary: desktop.theme.secondary,
       degrees: desktop.theme.degrees,
-      chrome: this.browser.extensions.activeTheme,
+      chrome: desktop.theme.chrome,
     };
   }
 
@@ -88,11 +88,12 @@ export class BrowserRenderer {
     for (const [name, theme] of themes.entries()) {
       result.push({
         id: name,
-        label: name.charAt(0).toUpperCase() + name.slice(1),
+        label: theme.chrome?.name ?? name.charAt(0).toUpperCase() + name.slice(1),
         selected: selectedDesktop.theme?.name === name,
         primary: theme.primary,
         secondary: theme.secondary,
         degrees: theme.degrees,
+        image: theme.chrome?.backgroundImage,
       });
     }
 

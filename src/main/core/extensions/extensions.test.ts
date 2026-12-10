@@ -1,6 +1,6 @@
 import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
 import { Extensions } from './extensions';
-import { Browser, partitions } from '@/core';
+import { Browser, partitions, getThemes, getTheme, defaultTheme } from '@/core';
 import { ExtensionPopup } from './popup';
 import { webContents } from 'electron';
 import { userDataPath, extensionsPath } from '@/paths';
@@ -379,27 +379,22 @@ describe('Extensions with Chrome themes', () => {
     cleanExtensionsDirectory();
   });
 
-  test('active excludes themes and activeTheme returns the enabled one', () => {
+  test('active excludes themes and themes lists the enabled ones', () => {
     writeStore({
       ext: createValidExtensionJson('ext', true),
       themeA: themeJson('themeA', true),
+      themeB: themeJson('themeB', true),
+      themeC: themeJson('themeC', false),
     });
 
     const extensions = new Extensions(browser);
     expect(extensions.active.map((e) => e.id)).toEqual(['ext']);
-    expect(extensions.activeTheme?.extensionId).toBe('themeA');
-    expect(extensions.activeTheme?.frameColor).toBe('rgb(66, 116, 201)');
+    expect(extensions.themes.map((t) => t.extensionId)).toEqual(['themeA', 'themeB']);
+    expect(extensions.themes[0].frameColor).toBe('rgb(66, 116, 201)');
   });
 
-  test('activeTheme is null when no theme is enabled', () => {
-    writeStore({ themeA: themeJson('themeA', false) });
-    const extensions = new Extensions(browser);
-    expect(extensions.activeTheme).toBeNull();
-  });
-
-  test('enabling a theme disables the other themes but not regular extensions', () => {
+  test('enabling a theme keeps the other themes enabled', () => {
     writeStore({
-      ext: createValidExtensionJson('ext', true),
       themeA: themeJson('themeA', true),
       themeB: themeJson('themeB', false),
     });
@@ -408,10 +403,25 @@ describe('Extensions with Chrome themes', () => {
     extensions.loadUnloadExtensionToAllSessions = async () => {};
 
     extensions.toggle('themeB');
+    expect(extensions.getExtension('themeA')?.enabled).toBe(true);
     expect(extensions.getExtension('themeB')?.enabled).toBe(true);
-    expect(extensions.getExtension('themeA')?.enabled).toBe(false);
-    expect(extensions.getExtension('ext')?.enabled).toBe(true);
-    expect(extensions.activeTheme?.extensionId).toBe('themeB');
+  });
+
+  test('enabled themes are offered as desktop themes', () => {
+    writeStore({
+      themeA: themeJson('themeA', true),
+      themeB: themeJson('themeB', false),
+    });
+
+    new Extensions(browser);
+    const themes = getThemes();
+    const theme = themes.get('chrome:themeA');
+
+    expect(theme?.chrome?.name).toBe('Theme themeA');
+    expect(theme?.primary).toBe('rgb(66, 116, 201)');
+    expect(themes.has('chrome:themeB')).toBe(false);
+    expect(themes.has('blue')).toBe(true);
+    expect(getTheme('chrome:themeB').name).toBe(defaultTheme.name);
   });
 
   test('themes are never loaded into sessions', async () => {

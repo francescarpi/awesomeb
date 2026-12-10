@@ -7,6 +7,7 @@ import {
   TabContainer,
   notification,
   isViewSourceUrl,
+  getTheme,
   FindInPage,
 } from '@/core';
 import { t } from '~/i18n';
@@ -108,6 +109,7 @@ export function registerBrowserEvents(browser: Browser) {
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('desktop:theme-did-change', async (window: Window, desktop: Desktop) => {
+    if (window.selectedDesktop !== desktop) return;
     browser.toRenderer.refreshThemes(window, desktop);
   });
 
@@ -404,7 +406,11 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on('extensions:enabled-changed', async () => {
     for (const window of browser.windows) {
       browser.toRenderer.refreshExtensions(window);
-      browser.toRenderer.refreshThemes(window, window.selectedDesktop);
+      for (const desktop of window.desktops) {
+        if (desktop.theme.chrome) {
+          desktop.updateTheme(getTheme(desktop.theme.name));
+        }
+      }
     }
   });
 

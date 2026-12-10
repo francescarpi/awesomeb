@@ -30,6 +30,7 @@ import { MANIFEST_MISMATCH_ERROR, sameGrants } from '@/core/webstore/permissions
 import { toggleTargetChangedError, uninstallTargetChangedError } from '@/core/webstore/helpers';
 import { ExtensionUpdater, type IInstallOptions } from './updates';
 import { isThemeExtension, parseChromeTheme } from './theme';
+import { setChromeThemesProvider } from '@/core/themes';
 import type { IChromeTheme } from '~/types';
 
 const scopeLog = log.scope('Extensions');
@@ -95,6 +96,8 @@ export class Extensions {
       'Extensions',
       defaults,
     );
+
+    setChromeThemesProvider(() => this.themes);
   }
 
   refresh() {
@@ -138,23 +141,11 @@ export class Extensions {
     return this.all.filter((ext) => ext.enabled && !isThemeExtension(ext));
   }
 
-  get activeTheme(): IChromeTheme | null {
-    const extension = this.all.find((ext) => ext.enabled && isThemeExtension(ext));
-    return extension ? parseChromeTheme(extension) : null;
-  }
-
-  private disableOtherThemes(keepId: TExtensionId) {
-    const extensions = this._store.get('extensions');
-    let changed = false;
-    for (const ext of Object.values(extensions)) {
-      if (ext.id !== keepId && ext.enabled && isThemeExtension(ext)) {
-        extensions[ext.id] = { ...ext, enabled: false };
-        changed = true;
-      }
-    }
-    if (!changed) return;
-    ExtensionsStoreScheme.parse({ extensions });
-    this._store.set('extensions', extensions);
+  get themes(): IChromeTheme[] {
+    return this.all
+      .filter((ext) => ext.enabled && isThemeExtension(ext))
+      .map((ext) => parseChromeTheme(ext))
+      .filter((theme): theme is IChromeTheme => theme !== null);
   }
 
   toggle(id: TExtensionId, options: IExtensionToggleOptions = {}): IExtension | null {
@@ -178,9 +169,6 @@ export class Extensions {
     // Validate before persisting
     ExtensionsStoreScheme.parse({ extensions });
     this._store.set('extensions', extensions);
-    if (enabled && isThemeExtension(extension)) {
-      this.disableOtherThemes(id);
-    }
     this._browser.eventsChannel.emit('extensions:enabled-changed');
 
     this.loadUnloadExtensionToAllSessions(id, enabled ? 'load' : 'unload');
@@ -434,10 +422,6 @@ export class Extensions {
         }
 
         pruneOtherVersions(path.dirname(manifestPath), staged.manifest.version);
-
-        if (enabled && isThemeExtension(extension)) {
-          this.disableOtherThemes(id);
-        }
 
         if (enabled) {
           await this.loadUnloadExtensionToAllSessions(id, 'load');
