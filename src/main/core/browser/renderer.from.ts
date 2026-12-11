@@ -78,6 +78,7 @@ export class BrowserRenderer {
       desktopLabel: desktop.label,
       canGoBack: window.fallbackDesktop !== null,
       theme: this.theme(desktop),
+      desktops: this.desktops(window).filter((desk) => !desk.selected),
     };
   }
 

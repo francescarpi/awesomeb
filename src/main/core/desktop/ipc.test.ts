@@ -58,6 +58,7 @@ describe('setupDesktopIPC lock handlers', () => {
       desktopLabel: '3: Unnamed',
       canGoBack: true,
       theme: browser.renderer.theme(window.getDesktop(3)!),
+      desktops: browser.renderer.desktops(window).filter((desk) => desk.id !== 3),
     });
   });
 

@@ -18,12 +18,13 @@ import Base from '../layouts/Base.astro';
 <script>
   import { Renderer, h, c, input, getSearchParams, type VNode } from '#/scripts';
   import { applyTheme, renderWindowButtons } from '#/scripts/window';
-  import type { IDesktopLockData } from '~/types';
+  import type { IDesktop, IDesktopLockData } from '~/types';
   import LockIcon from '#/icons/lock.svg?raw';
 
   interface IState {
     label: string;
     canGoBack: boolean;
+    desktops: IDesktop[];
     error: boolean;
     loading: boolean;
   }
@@ -40,7 +41,13 @@ import Base from '../layouts/Base.astro';
 
   document.title = t['pages:desktopLock.title'];
 
-  const state: IState = { label: '', canGoBack: false, error: false, loading: false };
+  const state: IState = {
+    label: '',
+    canGoBack: false,
+    desktops: [],
+    error: false,
+    loading: false,
+  };
   let visit: number | null = null;
 
   const passwordField = () => document.getElementById('desktop-lock-password') as HTMLInputElement;
@@ -74,6 +81,53 @@ import Base from '../layouts/Base.astro';
 
     setState({ loading: false, error: !unlocked });
     resetPassword();
+  }
+
+  function selectDesktop(desktopId: number) {
+    abDesktops.select(winId, desktopId);
+  }
+
+  function desktopName(desktop: IDesktop): string {
+    return desktop.longName?.trim() || desktop.shortName?.trim() || '';
+  }
+
+  function desktopButton(desktop: IDesktop): VNode {
+    const name = desktopName(desktop);
+    return h(
+      'button',
+      {
+        key: desktop.id,
+        type: 'button',
+        title: name ? `${desktop.id}: ${name}` : String(desktop.id),
+        class: 'group flex flex-col items-center gap-1 w-14 cursor-pointer select-none',
+        onClick: () => selectDesktop(desktop.id),
+      },
+      h(
+        'span',
+        {
+          class: c(
+            'w-9 h-9 rounded-full border flex items-center justify-center text-sm',
+            'border-base-content/30 transition-colors group-hover:bg-base-content/15',
+            desktop.requireAttention && 'bg-red-500/20 border-error',
+          ),
+        },
+        String(desktop.id),
+      ),
+      h('span', { class: 'w-full truncate text-center text-xs text-base-content/60' }, name),
+    );
+  }
+
+  function desktopsList(): VNode {
+    return h(
+      'div',
+      {
+        class: c(
+          'w-full flex flex-wrap justify-center gap-2 pt-4 border-t border-base-content/10',
+          state.desktops.length === 0 && 'hidden',
+        ),
+      },
+      ...state.desktops.map(desktopButton),
+    );
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -143,6 +197,7 @@ import Base from '../layouts/Base.astro';
           t['pages:desktopLock.unlock'],
         ),
       ),
+      desktopsList(),
     );
   }
 
@@ -150,7 +205,7 @@ import Base from '../layouts/Base.astro';
     applyTheme(data.theme);
 
     if (data.visit === visit) {
-      setState({ label: data.desktopLabel, canGoBack: data.canGoBack });
+      setState({ label: data.desktopLabel, canGoBack: data.canGoBack, desktops: data.desktops });
       return;
     }
 
@@ -158,6 +213,7 @@ import Base from '../layouts/Base.astro';
     setState({
       label: data.desktopLabel,
       canGoBack: data.canGoBack,
+      desktops: data.desktops,
       error: false,
       loading: false,
     });
