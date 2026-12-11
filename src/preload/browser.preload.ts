@@ -108,6 +108,12 @@ const abDesktops = {
   leaveLocked: (winId: TWindowId) => {
     ipcRenderer.send('desktops:leave-locked', { winId });
   },
+  setPassword: async (winId: TWindowId, desktopId: TDesktopId, password: string) => {
+    return await ipcRenderer.invoke('desktops:set-password', { winId, desktopId, password });
+  },
+  removePassword: async (winId: TWindowId, desktopId: TDesktopId, password: string) => {
+    return await ipcRenderer.invoke('desktops:remove-password', { winId, desktopId, password });
+  },
 };
 
 //--------------------------------------------------------------------------------------

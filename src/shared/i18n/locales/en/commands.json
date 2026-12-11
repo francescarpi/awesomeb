@@ -310,5 +310,13 @@
   "bookmarksAddDesktop": {
     "name": "Save Desktop Tabs",
     "description": "Save the desktop tabs to bookmarks"
+  },
+  "protectDesktop": {
+    "name": "Protect Desktop with Password",
+    "description": "Ask for a password before showing the current desktop"
+  },
+  "unprotectDesktop": {
+    "name": "Remove Desktop Password",
+    "description": "Stop asking for a password on the current desktop"
   }
 }

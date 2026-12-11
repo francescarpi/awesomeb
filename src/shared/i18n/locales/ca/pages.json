@@ -496,5 +496,16 @@
     "unlock": "Desbloquejar",
     "back": "Tornar",
     "wrongPassword": "Contrasenya incorrecta"
+  },
+  "desktopPassword": {
+    "protectTitle": "Protegir escriptori",
+    "unprotectTitle": "Treure la contrasenya de l'escriptori",
+    "password": "Contrasenya",
+    "confirmPassword": "Repeteix la contrasenya",
+    "currentPassword": "Contrasenya actual",
+    "emptyPassword": "Escriu una contrasenya",
+    "passwordsDontMatch": "Les contrasenyes no coincideixen",
+    "wrongPassword": "Contrasenya incorrecta",
+    "notice": "La contrasenya amaga l'escriptori a AwesomeB. No xifra les teves pestanyes, l'historial ni les galetes."
   }
 }

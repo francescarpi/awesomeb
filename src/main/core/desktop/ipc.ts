@@ -1,8 +1,14 @@
 import { Browser, Window } from '@/core';
-import { createHandler, windowChecker } from '@/utils';
+import { createHandler, modalChecker, viewChecker, windowChecker } from '@/utils';
 import { TDesktopId, ITheme, IDesktopLockData } from '~/types';
 
-const FAILED_UNLOCK_DELAY = 500;
+const FAILED_PASSWORD_DELAY = 500;
+
+function delayFailedPassword() {
+  return new Promise((resolve) => setTimeout(resolve, FAILED_PASSWORD_DELAY));
+}
+
+const lockViewChecker = viewChecker.bind(null, ['desktop-lock']);
 
 export function setupDesktopIPC(browser: Browser) {
   //--------------------------------------------------------------------------------------
@@ -55,7 +61,7 @@ export function setupDesktopIPC(browser: Browser) {
     'desktops:get-lock-data',
     'handle',
     browser,
-    [windowChecker],
+    [windowChecker, lockViewChecker],
     async ({ win }) => {
       const result: IDesktopLockData = browser.renderer.desktopLock(win);
       return result;
@@ -67,12 +73,12 @@ export function setupDesktopIPC(browser: Browser) {
     'desktops:unlock',
     'handle',
     browser,
-    [windowChecker],
+    [windowChecker, lockViewChecker],
     async ({ win, password }) => {
       if (typeof password === 'string' && win.unlockSelectedDesktop(password)) {
         return true;
       }
-      await new Promise((resolve) => setTimeout(resolve, FAILED_UNLOCK_DELAY));
+      await delayFailedPassword();
       return false;
     },
   );
@@ -82,9 +88,38 @@ export function setupDesktopIPC(browser: Browser) {
     'desktops:leave-locked',
     'on',
     browser,
-    [windowChecker],
+    [windowChecker, lockViewChecker],
     async ({ win }) => {
       win.leaveLockedDesktop();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; desktopId: TDesktopId; password: string }>(
+    'desktops:set-password',
+    'handle',
+    browser,
+    [windowChecker, modalChecker],
+    async ({ win, desktopId, password }) => {
+      if (typeof password !== 'string') {
+        return false;
+      }
+      return win.setDesktopPassword(Number(desktopId), password);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; desktopId: TDesktopId; password: string }>(
+    'desktops:remove-password',
+    'handle',
+    browser,
+    [windowChecker, modalChecker],
+    async ({ win, desktopId, password }) => {
+      if (typeof password === 'string' && win.removeDesktopPassword(Number(desktopId), password)) {
+        return true;
+      }
+      await delayFailedPassword();
+      return false;
     },
   );
 }

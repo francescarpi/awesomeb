@@ -70,7 +70,9 @@
     "rename": "Rename",
     "changeTheme": "Change theme",
     "moveLeft": "Move left",
-    "moveRight": "Move right"
+    "moveRight": "Move right",
+    "protect": "Protect with password…",
+    "unprotect": "Remove password…"
   },
   "contextTab": {
     "reload": "Reload",

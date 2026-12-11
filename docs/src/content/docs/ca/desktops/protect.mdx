@@ -1,0 +1,42 @@
+---
+title: Contrasenya
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="la contrasenya de l'escriptori" command="protectDesktop" contextMenu="contextDesktop.protect" />
+
+Pots protegir un escriptori amb una contrasenya per a mantenir-ne el contingut privat.
+
+En posar la contrasenya l'hauràs d'escriure dues vegades. Si la poses a l'escriptori on ets, continuarà obert fins que en surtis.
+
+## Entrar en un escriptori protegit
+
+Cada vegada que vagis a un escriptori protegit veuràs una pantalla que ocupa tota la finestra i et demana la contrasenya. Fins que no l'escriguis no veuràs les seves pestanyes al *sidebar*, la barra d'adreces ni el contingut de cap de les seves pestanyes.
+
+Des d'aquesta pantalla podràs:
+
+* **Desbloquejar** l'escriptori escrivint la contrasenya.
+* **Tornar** a l'escriptori anterior, o al primer que no tingui contrasenya.
+
+El desbloqueig no es manté: si canvies a un altre escriptori i hi tornes, hauràs d'escriure la contrasenya una altra vegada.
+
+## On s'amaguen les seves pestanyes
+
+Mentre un escriptori estigui protegit, les seves pestanyes no apareixeran a:
+
+* El cercador de pestanyes i el selector de pestanyes.
+* Pestanya següent / anterior, que se'l saltaran.
+* Les pestanyes tancades i les marques de pestanyes.
+* Les pestanyes que poden veure les extensions.
+* El reproductor multimèdia del *sidebar*.
+
+## Treure la contrasenya
+
+<FeatureAccess entity="treure la contrasenya de l'escriptori" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />
+
+Per a treure la protecció hauràs d'escriure la contrasenya actual.
+
+:::note
+La contrasenya amaga l'escriptori dins d'**AwesomeB**, però no xifra res. Les URL de les seves pestanyes continuen desades al disc a la sessió, l'historial i les galetes. Si oblides la contrasenya, AwesomeB no la podrà recuperar.
+:::

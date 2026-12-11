@@ -17,6 +17,8 @@ import * as desktopSelect from './desktop-select';
 import * as windowToggleMaximizeArea from './window-toggle-maximize-area';
 import * as desktopRename from './desktop-rename';
 import * as desktopTheme from './desktop-theme';
+import * as desktopProtect from './desktop-protect';
+import * as desktopUnprotect from './desktop-unprotect';
 import * as tabNew from './tab-new';
 import * as tabNewFromClipboard from './tab-new-from-clipboard';
 import * as tabOpenFile from './tab-open-file';
@@ -95,6 +97,8 @@ const COMMANDS = {
   [windowToggleMaximizeArea.TRIGGER]: windowToggleMaximizeArea.Command,
   [desktopRename.TRIGGER]: desktopRename.Command,
   [desktopTheme.TRIGGER]: desktopTheme.Command,
+  [desktopProtect.TRIGGER]: desktopProtect.Command,
+  [desktopUnprotect.TRIGGER]: desktopUnprotect.Command,
   [tabNew.TRIGGER]: tabNew.Command,
   [tabNewFromClipboard.TRIGGER]: tabNewFromClipboard.Command,
   [tabOpenFile.TRIGGER]: tabOpenFile.Command,

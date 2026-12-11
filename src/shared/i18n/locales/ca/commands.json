@@ -310,5 +310,13 @@
   "bookmarksAddDesktop": {
     "name": "Desa les pestanyes de l'escriptori",
     "description": "Desa les pestanyes de l'escriptori als marcadors"
+  },
+  "protectDesktop": {
+    "name": "Protegir escriptori amb contrasenya",
+    "description": "Demana una contrasenya abans de mostrar l'escriptori actual"
+  },
+  "unprotectDesktop": {
+    "name": "Treure la contrasenya de l'escriptori",
+    "description": "Deixa de demanar contrasenya a l'escriptori actual"
   }
 }

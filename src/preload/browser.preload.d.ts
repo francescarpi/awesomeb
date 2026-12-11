@@ -75,6 +75,8 @@ declare global {
     onLockRefresh: (callback: (event: IpcRendererEvent, data: IDesktopLockData) => void) => void;
     unlock: (winId: TWindowId, password: string) => Promise<boolean>;
     leaveLocked: (winId: TWindowId) => void;
+    setPassword: (winId: TWindowId, desktopId: TDesktopId, password: string) => Promise<boolean>;
+    removePassword: (winId: TWindowId, desktopId: TDesktopId, password: string) => Promise<boolean>;
   };
 
   //--------------------------------------------------------------------------------------

@@ -18,7 +18,7 @@ export function desktopMenu(browser: Browser, window: Window, desktop: Desktop):
     { type: 'separator' },
     {
       label: t('menu:contextDesktop.addTabsToBookmarks'),
-      enabled: desktop.hasTabs,
+      enabled: desktop.hasTabs && !window.isDesktopLocked(desktop),
       icon: getIcon(EIcon.Bookmarks),
       click: () => {
         window.modal.open('bookmarks-desktop-save', {
@@ -42,6 +42,20 @@ export function desktopMenu(browser: Browser, window: Window, desktop: Desktop):
       click: () => {
         window.modal.open('desktop-theme', {
           query: { desktopId: desktop.id.toString() },
+        });
+      },
+    },
+    {
+      label: desktop.isProtected
+        ? t('menu:contextDesktop.unprotect')
+        : t('menu:contextDesktop.protect'),
+      icon: getIcon(EIcon.Lock),
+      click: () => {
+        window.modal.open('desktop-password', {
+          query: {
+            desktopId: desktop.id.toString(),
+            mode: desktop.isProtected ? 'unprotect' : 'protect',
+          },
         });
       },
     },

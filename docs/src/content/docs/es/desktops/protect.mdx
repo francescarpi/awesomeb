@@ -1,0 +1,42 @@
+---
+title: Contraseña
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="la contraseña del escritorio" command="protectDesktop" contextMenu="contextDesktop.protect" />
+
+Puedes proteger un escritorio con una contraseña para mantener su contenido privado.
+
+Al poner la contraseña tendrás que escribirla dos veces. Si la pones en el escritorio en el que estás, seguirá abierto hasta que salgas de él.
+
+## Entrar en un escritorio protegido
+
+Cada vez que vayas a un escritorio protegido verás una pantalla que ocupa toda la ventana y te pide la contraseña. Hasta que la escribas no verás sus pestañas en el *sidebar*, la barra de direcciones ni el contenido de ninguna de sus pestañas.
+
+Desde esa pantalla podrás:
+
+* **Desbloquear** el escritorio escribiendo la contraseña.
+* **Volver** al escritorio anterior, o al primero que no tenga contraseña.
+
+El desbloqueo no se mantiene: si cambias a otro escritorio y vuelves, tendrás que escribir la contraseña otra vez.
+
+## Dónde se ocultan sus pestañas
+
+Mientras un escritorio esté protegido, sus pestañas no aparecerán en:
+
+* El buscador de pestañas y el selector de pestañas.
+* Pestaña siguiente / anterior, que se lo saltarán.
+* Las pestañas cerradas y las marcas de pestañas.
+* Las pestañas que pueden ver las extensiones.
+* El reproductor multimedia del *sidebar*.
+
+## Quitar la contraseña
+
+<FeatureAccess entity="quitar la contraseña del escritorio" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />
+
+Para quitar la protección tendrás que escribir la contraseña actual.
+
+:::note
+La contraseña oculta el escritorio dentro de **AwesomeB**, pero no cifra nada. Las URLs de sus pestañas siguen guardadas en disco en la sesión, el historial y las cookies. Si olvidas la contraseña, AwesomeB no podrá recuperarla.
+:::

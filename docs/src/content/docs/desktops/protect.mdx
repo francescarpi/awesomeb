@@ -1,0 +1,42 @@
+---
+title: Password
+---
+
+import FeatureAccess from '../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="desktop password" command="protectDesktop" contextMenu="contextDesktop.protect" />
+
+You can protect a desktop with a password to keep its contents private.
+
+When you set the password you'll be asked to type it twice. If you set it on the desktop you're using, it will stay open until you leave it.
+
+## Entering a protected desktop
+
+Every time you go to a protected desktop, you'll see a screen that covers the whole window and asks for the password. Until you type it, you won't see its tabs in the sidebar, the URL bar or the contents of any of its tabs.
+
+From that screen you can:
+
+* **Unlock** the desktop by typing the password.
+* Go **Back** to the previous desktop, or to the first one without a password.
+
+The unlock doesn't last: if you switch to another desktop and come back, you'll have to type the password again.
+
+## Where its tabs are hidden
+
+While a desktop is protected, its tabs won't show up in:
+
+* The tab search and the tab switcher.
+* Next tab / previous tab, which will skip it.
+* Closed tabs and tab marks.
+* The tabs that extensions can see.
+* The media player in the sidebar.
+
+## Removing the password
+
+<FeatureAccess entity="remove desktop password" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />
+
+To remove the protection you'll need to type the current password.
+
+:::note
+The password hides the desktop inside **AwesomeB**, but it doesn't encrypt anything. The URLs of its tabs are still stored on disk in the session, the history and the cookies. If you forget the password, AwesomeB can't recover it.
+:::
