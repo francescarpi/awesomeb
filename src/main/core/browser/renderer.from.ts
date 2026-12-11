@@ -334,7 +334,7 @@ export class BrowserRenderer {
     const selectedTab = selectedDesktop.selectedTabContainer?.selectedTab;
 
     return tabs
-      .filter((t) => !t.tab.isClosed)
+      .filter((t) => !t.tab.isClosed && this.browser.isTabAccessible(t))
       .map((item) => ({
         id: item.tab.id.toString(),
         label: item.tab.title,
@@ -425,7 +425,9 @@ export class BrowserRenderer {
 
   tabSwitcherData(window: Window): ITabSwitcherTab[] {
     const sortedTabs = window.tabs
-      .filter((tab) => !tab.tab.suspended && !tab.tab.isClosed)
+      .filter(
+        (tab) => !tab.tab.suspended && !tab.tab.isClosed && !window.isDesktopLocked(tab.desktop),
+      )
       .sort((a, b) => a.tab.lastAccessed - b.tab.lastAccessed)
       .reverse();
 
@@ -445,7 +447,7 @@ export class BrowserRenderer {
   }
 
   closedTabsEntities(): IEntity[] {
-    return this.browser.closedTabs.map((tab) => ({
+    return this.browser.accessibleClosedTabs.map((tab) => ({
       id: tab.tab.id.toString(),
       label: tab.tab.title,
       extra: dayjs(tab.tab.closedAt).format('YYYY-MM-DD HH:mm:ss'),

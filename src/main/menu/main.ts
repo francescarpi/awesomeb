@@ -153,7 +153,7 @@ function fileMenu(
       {
         label: openRecentlyClosed.label,
         accelerator: openRecentlyClosed.key,
-        enabled: browser.hasClosedTabs,
+        enabled: browser.hasAccessibleClosedTabs,
         icon: getIcon(EIcon.Open),
         click: async () => {
           const tab = browser.mostRecentlyClosedTab;

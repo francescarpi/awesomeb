@@ -846,8 +846,20 @@ export class Browser {
     return this.tabs.some((t) => t.tab.isClosed);
   }
 
+  isTabAccessible(tabData: IWinDesConTab): boolean {
+    return !tabData.window.isDesktopLocked(tabData.desktop);
+  }
+
+  get accessibleClosedTabs(): IWinDesConTab[] {
+    return this.closedTabs.filter((t) => this.isTabAccessible(t));
+  }
+
+  get hasAccessibleClosedTabs(): boolean {
+    return this.tabs.some((t) => t.tab.isClosed && this.isTabAccessible(t));
+  }
+
   get mostRecentlyClosedTab(): IWinDesConTab | null {
-    const closedTabs = this.closedTabs;
+    const closedTabs = this.accessibleClosedTabs;
     if (closedTabs.length === 0) {
       return null;
     }

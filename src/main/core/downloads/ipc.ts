@@ -24,6 +24,9 @@ export function setupDownloadsIPC(browser: Browser) {
       let downloadsFound = false;
 
       for (const tabData of win.tabs) {
+        if (win.isDesktopLocked(tabData.desktop)) {
+          continue;
+        }
         if (tabData.tab.url === `${INTERNAL_PROTOCOL}://downloads/`) {
           win.selectTab(tabData.tab.id);
           downloadsFound = true;

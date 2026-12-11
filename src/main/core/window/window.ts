@@ -319,6 +319,9 @@ export class Window extends UIWindow {
       }
     };
     for (const desktop of desktops) {
+      if (this.isDesktopLocked(desktop)) {
+        continue;
+      }
       for (const tc of desktop.tabContainers) {
         walk(desktop, tc);
       }
@@ -559,7 +562,9 @@ export class Window extends UIWindow {
   }
 
   get tabsRequireAttention(): IDesConTab[] {
-    const tabs = this.tabs.filter((conTab) => conTab.tab.requireAttention);
+    const tabs = this.tabs.filter(
+      (conTab) => conTab.tab.requireAttention && !this.isDesktopLocked(conTab.desktop),
+    );
     return tabs;
   }
 
