@@ -1571,6 +1571,36 @@ describe('Window Desktop Lock', () => {
     expect(window.isSelectedDesktopLocked).toBe(false);
   });
 
+  test('setting a password on the selected desktop never renders it locked', () => {
+    const lockedWhenNotified: boolean[] = [];
+    browser.eventsChannel.on('desktop:protection-did-change', () => {
+      lockedWhenNotified.push(window.isSelectedDesktopLocked);
+    });
+
+    window.setDesktopPassword(1, 'other');
+
+    expect(lockedWhenNotified).toEqual([false]);
+  });
+
+  test('a rejected password does not unlock the selected desktop', () => {
+    window.selectDesktop(3);
+
+    expect(window.setDesktopPassword(3, '')).toBe(false);
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('without a previous desktop, back goes to the first unprotected one', () => {
+    const fresh = browser.createWindow(2);
+    fresh.createDefaultDesktops();
+    fresh.getDesktop(1)!.setPassword('other');
+
+    expect(fresh.selectedDesktop.id).toBe(1);
+    expect(fresh.isSelectedDesktopLocked).toBe(true);
+    expect(fresh.fallbackDesktop?.id).toBe(2);
+    expect(fresh.leaveLockedDesktop()?.id).toBe(2);
+    expect(fresh.selectedDesktop.id).toBe(2);
+  });
+
   test('setting a password on another desktop leaves it locked', () => {
     window.setDesktopPassword(2, 'other');
     expect(window.isDesktopLocked(window.getDesktop(2)!)).toBe(true);

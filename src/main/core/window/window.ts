@@ -125,12 +125,18 @@ export class Window extends UIWindow {
 
   setDesktopPassword(id: TDesktopId, password: string): boolean {
     const desktop = this.getDesktop(id);
-    if (!desktop || !desktop.setPassword(password)) {
+    if (!desktop) {
       return false;
     }
 
+    const unlockedBefore = this._unlockedDesktop;
     if (desktop === this.selectedDesktop) {
       this._unlockedDesktop = desktop;
+    }
+
+    if (!desktop.setPassword(password)) {
+      this._unlockedDesktop = unlockedBefore;
+      return false;
     }
 
     return true;
@@ -187,7 +193,9 @@ export class Window extends UIWindow {
       return previous;
     }
 
-    return this.desktops.find((d) => d !== current && !d.isProtected) ?? null;
+    return (
+      this.desktops.sort((a, b) => a.id - b.id).find((d) => d !== current && !d.isProtected) ?? null
+    );
   }
 
   leaveLockedDesktop(): Desktop | null {
