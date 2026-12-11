@@ -51,6 +51,7 @@ describe('Session', () => {
             id: 1,
             shortName: null,
             longName: null,
+            protection: null,
             tabContainers: [],
             theme: 'blue',
           },
@@ -58,6 +59,7 @@ describe('Session', () => {
             id: 2,
             shortName: null,
             longName: null,
+            protection: null,
             tabContainers: [],
             theme: 'blue',
           },
@@ -65,6 +67,7 @@ describe('Session', () => {
             id: 3,
             shortName: null,
             longName: null,
+            protection: null,
             tabContainers: [],
             theme: 'blue',
           },
@@ -72,6 +75,7 @@ describe('Session', () => {
             id: 4,
             shortName: null,
             longName: null,
+            protection: null,
             tabContainers: [],
             theme: 'blue',
           },
@@ -79,6 +83,7 @@ describe('Session', () => {
             id: 5,
             shortName: null,
             longName: null,
+            protection: null,
             tabContainers: [],
             theme: 'blue',
           },
@@ -426,6 +431,7 @@ describe('Session', () => {
         id: 1,
         shortName: 'Work',
         longName: 'Work',
+        protection: null,
         theme: 'blue',
         tabContainers: [],
       });
@@ -433,6 +439,7 @@ describe('Session', () => {
         id: 2,
         shortName: 'Personal',
         longName: 'Personal',
+        protection: null,
         theme: 'purple',
         tabContainers: [],
       });
@@ -505,6 +512,28 @@ describe('Session', () => {
       expect(desktop).toHaveProperty('shortName');
       expect(desktop).toHaveProperty('longName');
       expect(desktop).not.toHaveProperty('name');
+    });
+
+    test('sessionToStore() keeps the protection hash, not the password', () => {
+      browser.windows[0].getDesktop(2)!.setPassword('s3cret');
+
+      const session = new Session(browser);
+      const desktops = session.sessionToStore()[0].desktops;
+
+      expect(desktops[0].protection).toBeNull();
+      expect(desktops[1].protection).toEqual({
+        hash: expect.any(String),
+        salt: expect.any(String),
+      });
+      expect(JSON.stringify(desktops)).not.toContain('s3cret');
+    });
+
+    test('loads a desktop without protection field as unprotected', () => {
+      writeLegacySessionFile([{ id: 1, theme: 'blue', tabContainers: [] }]);
+
+      const session = new Session(browser);
+
+      expect(session.windows[0].desktops[0].protection).toBeNull();
     });
 
     test('save() persists shortName/longName values to disk', async () => {

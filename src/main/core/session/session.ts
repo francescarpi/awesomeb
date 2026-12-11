@@ -85,6 +85,7 @@ export class Session extends Store<ISessionStore> {
         shortName: desktop.shortName,
         longName: desktop.longName,
         theme: desktop.theme.name,
+        protection: desktop.protection,
         tabContainers: desktop.tabContainers.filter(hasPersistedTabs).map(serializeTabContainer),
       })),
     }));

@@ -21,6 +21,8 @@ const scopeLog = log.scope('Window');
 export class Window extends UIWindow {
   private readonly _desktops: Map<TDesktopId, Desktop> = new Map();
   private _selectedDesktopId: TDesktopId;
+  private _previousDesktop: Desktop | null = null;
+  private _unlockedDesktop: Desktop | null = null;
   private _whoInitiateRequireAttention: TTabId | null = null;
   public readonly prompts = new PromptsManager(this);
 
@@ -68,7 +70,7 @@ export class Window extends UIWindow {
       }
     }
 
-    this._selectedDesktopId = deskIds[newIndex];
+    this._setSelectedDesktopId(deskIds[newIndex]);
 
     const selectedTab = this.selectedTab;
     if (selectedTab) {
@@ -82,6 +84,91 @@ export class Window extends UIWindow {
     );
 
     return this.selectedDesktop;
+  }
+
+  private _setSelectedDesktopId(id: TDesktopId) {
+    if (id === this._selectedDesktopId) {
+      return;
+    }
+
+    const current = this._desktops.get(this._selectedDesktopId) ?? null;
+    this._previousDesktop = current;
+    this._unlockedDesktop = null;
+    this._selectedDesktopId = id;
+  }
+
+  isDesktopLocked(desktop: Desktop): boolean {
+    return desktop.isProtected && this._unlockedDesktop !== desktop;
+  }
+
+  get isSelectedDesktopLocked(): boolean {
+    return this.isDesktopLocked(this.selectedDesktop);
+  }
+
+  unlockSelectedDesktop(password: string): boolean {
+    const desktop = this.selectedDesktop;
+    if (!this.isDesktopLocked(desktop) || !desktop.checkPassword(password)) {
+      return false;
+    }
+
+    this._unlockedDesktop = desktop;
+    this.browser.eventsChannel.emit('window:desktop-lock-did-change', this, desktop);
+    return true;
+  }
+
+  setDesktopPassword(id: TDesktopId, password: string): boolean {
+    const desktop = this.getDesktop(id);
+    if (!desktop || !desktop.setPassword(password)) {
+      return false;
+    }
+
+    if (desktop === this.selectedDesktop) {
+      this._unlockedDesktop = desktop;
+    }
+
+    return true;
+  }
+
+  removeDesktopPassword(id: TDesktopId, password: string): boolean {
+    const desktop = this.getDesktop(id);
+    if (!desktop || !desktop.removePassword(password)) {
+      return false;
+    }
+
+    if (this._unlockedDesktop === desktop) {
+      this._unlockedDesktop = null;
+    }
+
+    return true;
+  }
+
+  get fallbackDesktop(): Desktop | null {
+    const current = this.selectedDesktop;
+    const previous = this._previousDesktop;
+
+    if (
+      previous &&
+      previous !== current &&
+      this._desktops.get(previous.id) === previous &&
+      !previous.isProtected
+    ) {
+      return previous;
+    }
+
+    return this.desktops.find((d) => d !== current && !d.isProtected) ?? null;
+  }
+
+  leaveLockedDesktop(): Desktop | null {
+    if (!this.isSelectedDesktopLocked) {
+      return null;
+    }
+
+    const target = this.fallbackDesktop;
+    if (!target) {
+      return null;
+    }
+
+    return this.selectDesktop(target.id);
   }
 
   createDesktop(id: TDesktopId, props?: IDesktopProps): Desktop | null {
@@ -116,6 +203,10 @@ export class Window extends UIWindow {
 
     this._desktops.delete(id);
 
+    if (this._previousDesktop === desktop) {
+      this._previousDesktop = null;
+    }
+
     const allDesktops = Array.from(this._desktops.values()).sort((a, b) => a.id - b.id);
     this._desktops.clear();
     for (let i = 0; i < allDesktops.length; i++) {
@@ -124,6 +215,8 @@ export class Window extends UIWindow {
     }
 
     if (nextSelectedDesktop) {
+      this._previousDesktop = null;
+      this._unlockedDesktop = null;
       this._selectedDesktopId = nextSelectedDesktop.id;
     }
 
@@ -274,7 +367,7 @@ export class Window extends UIWindow {
 
     const { desktop, tabContainer, tab } = result;
 
-    this._selectedDesktopId = desktop.id;
+    this._setSelectedDesktopId(desktop.id);
 
     tabContainer.selectTab(tab.id);
     desktop.selectTabContainer(tabContainer.id);

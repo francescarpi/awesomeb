@@ -39,6 +39,7 @@ const validSessionDesktop = {
   shortName: null,
   longName: null,
   theme: 'blue',
+  protection: null,
   tabContainers: [validSessionTabContainer],
 };
 

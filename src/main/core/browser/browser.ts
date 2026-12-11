@@ -96,9 +96,14 @@ export class Browser {
 
       for (const deskStore of winStore.desktops) {
         const theme = getTheme(deskStore.theme);
-        const { shortName, longName } = deskStore;
+        const { shortName, longName, protection } = deskStore;
 
-        const desktop = newWindow.createDesktop(deskStore.id, { theme, shortName, longName });
+        const desktop = newWindow.createDesktop(deskStore.id, {
+          theme,
+          shortName,
+          longName,
+          protection,
+        });
         if (!desktop) continue;
 
         for (const tabConStore of deskStore.tabContainers) {

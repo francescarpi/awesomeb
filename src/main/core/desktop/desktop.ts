@@ -1,12 +1,14 @@
 import { IConTab, TDesktopId, TTabContainerId, TTabId } from '~/types';
 import { defaultTheme, Theme, Window, TabContainer, ITabContainerProps, Browser } from '@/core';
-import { IProps } from './types';
+import { IDesktopProtection, IProps } from './types';
+import { createProtection, verifyProtection } from './protection';
 
 export class Desktop {
   private _shortName: string | null = null;
   private _longName: string | null = null;
   private _theme: Theme;
   private _id: TDesktopId;
+  private _protection: IDesktopProtection | null = null;
 
   private readonly _tabContainers: Map<TTabContainerId, TabContainer> = new Map();
   private _selectedTabContainerId: TTabContainerId | null = null;
@@ -21,6 +23,7 @@ export class Desktop {
     this._theme = props?.theme || defaultTheme;
     this._shortName = props?.shortName || null;
     this._longName = props?.longName || null;
+    this._protection = props?.protection || null;
   }
 
   get id(): TDesktopId {
@@ -67,6 +70,41 @@ export class Desktop {
 
   get label(): string {
     return `${this.id}: ${this.longName || 'Unnamed'}`;
+  }
+
+  get isProtected(): boolean {
+    return this._protection !== null;
+  }
+
+  get protection(): IDesktopProtection | null {
+    return this._protection;
+  }
+
+  setPassword(password: string): boolean {
+    if (password.length === 0) {
+      return false;
+    }
+
+    this._protection = createProtection(password);
+    this.browser.eventsChannel.emit('desktop:protection-did-change', this.window, this);
+    return true;
+  }
+
+  removePassword(password: string): boolean {
+    if (!this.checkPassword(password)) {
+      return false;
+    }
+
+    this._protection = null;
+    this.browser.eventsChannel.emit('desktop:protection-did-change', this.window, this);
+    return true;
+  }
+
+  checkPassword(password: string): boolean {
+    if (!this._protection) {
+      return false;
+    }
+    return verifyProtection(this._protection, password);
   }
 
   get requireAttention(): boolean {

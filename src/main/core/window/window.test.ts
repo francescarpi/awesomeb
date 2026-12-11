@@ -1464,3 +1464,176 @@ describe('Window Open Closed Tab', () => {
     expect(viewsForReopenedTab.length).toBeGreaterThan(0);
   });
 });
+
+describe('Window Desktop Lock', () => {
+  let browser: Browser;
+  let window: Window;
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+    window = browser.createWindow(1);
+    window.createDefaultDesktops();
+    window.getDesktop(3)!.setPassword('s3cret');
+  });
+
+  test('unprotected desktops are never locked', () => {
+    expect(window.isDesktopLocked(window.getDesktop(1)!)).toBe(false);
+    expect(window.isSelectedDesktopLocked).toBe(false);
+  });
+
+  test('entering a protected desktop locks it', () => {
+    window.selectDesktop(3);
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('protected desktops other than the selected one are locked', () => {
+    expect(window.isDesktopLocked(window.getDesktop(3)!)).toBe(true);
+  });
+
+  test('wrong password keeps the desktop locked', () => {
+    window.selectDesktop(3);
+    expect(window.unlockSelectedDesktop('wrong')).toBe(false);
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('right password unlocks the selected desktop', () => {
+    window.selectDesktop(3);
+    const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
+    expect(window.unlockSelectedDesktop('s3cret')).toBe(true);
+    expect(window.isSelectedDesktopLocked).toBe(false);
+    expect(emitSpy).toHaveBeenCalledWith(
+      'window:desktop-lock-did-change',
+      window,
+      window.getDesktop(3),
+    );
+  });
+
+  test('unlocking an unprotected desktop fails', () => {
+    expect(window.unlockSelectedDesktop('s3cret')).toBe(false);
+  });
+
+  test('unlock is not sticky after leaving and coming back', () => {
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+
+    window.selectDesktop(1);
+    window.selectDesktop(3);
+
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('reselecting the same desktop keeps it unlocked', () => {
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+
+    window.selectDesktop(3);
+
+    expect(window.isSelectedDesktopLocked).toBe(false);
+  });
+
+  test('selecting a tab of another desktop resets the unlock', async () => {
+    const result = await browser.openURL('http://example.com');
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+
+    await window.selectTab(result!.tab.id);
+    window.selectDesktop(3);
+
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('selecting a tab of a protected desktop locks it', async () => {
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+    const result = await browser.openURL('http://example.com');
+    window.selectDesktop(1);
+
+    await window.selectTab(result!.tab.id);
+
+    expect(window.selectedDesktop.id).toBe(3);
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('swapping desktops keeps the selected desktop unlocked', () => {
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+
+    window.swapDesktops(3, 4);
+
+    expect(window.selectedDesktop.id).toBe(4);
+    expect(window.isSelectedDesktopLocked).toBe(false);
+  });
+
+  test('setting a password on the selected desktop keeps it unlocked', () => {
+    window.setDesktopPassword(1, 'other');
+    expect(window.getDesktop(1)!.isProtected).toBe(true);
+    expect(window.isSelectedDesktopLocked).toBe(false);
+  });
+
+  test('setting a password on another desktop leaves it locked', () => {
+    window.setDesktopPassword(2, 'other');
+    expect(window.isDesktopLocked(window.getDesktop(2)!)).toBe(true);
+  });
+
+  test('setDesktopPassword fails for unknown desktops or empty passwords', () => {
+    expect(window.setDesktopPassword(99, 'other')).toBe(false);
+    expect(window.setDesktopPassword(2, '')).toBe(false);
+  });
+
+  test('removeDesktopPassword needs the current password', () => {
+    expect(window.removeDesktopPassword(3, 'wrong')).toBe(false);
+    expect(window.getDesktop(3)!.isProtected).toBe(true);
+    expect(window.removeDesktopPassword(3, 's3cret')).toBe(true);
+    window.selectDesktop(3);
+    expect(window.isSelectedDesktopLocked).toBe(false);
+  });
+
+  test('leaveLockedDesktop goes back to the previous desktop', () => {
+    window.selectDesktop(2);
+    window.selectDesktop(3);
+
+    expect(window.leaveLockedDesktop()?.id).toBe(2);
+    expect(window.selectedDesktop.id).toBe(2);
+  });
+
+  test('leaveLockedDesktop skips a protected previous desktop', () => {
+    window.setDesktopPassword(2, 'other');
+    window.selectDesktop(2);
+    window.selectDesktop(3);
+
+    expect(window.leaveLockedDesktop()?.id).toBe(1);
+  });
+
+  test('leaveLockedDesktop does nothing when the desktop is not locked', () => {
+    window.selectDesktop(2);
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+
+    expect(window.leaveLockedDesktop()).toBeNull();
+    expect(window.selectedDesktop.id).toBe(3);
+  });
+
+  test('leaveLockedDesktop returns null when every desktop is protected', () => {
+    for (const desktop of window.desktops) {
+      if (!desktop.isProtected) {
+        desktop.setPassword('other');
+      }
+    }
+    window.selectDesktop(3);
+
+    expect(window.fallbackDesktop).toBeNull();
+    expect(window.leaveLockedDesktop()).toBeNull();
+    expect(window.selectedDesktop.id).toBe(3);
+  });
+
+  test('leaveLockedDesktop falls back when the previous desktop was closed', () => {
+    window.selectDesktop(2);
+    window.createDesktop(6);
+    window.selectDesktop(6);
+    window.selectDesktop(3);
+    window.closeDesktop(6);
+
+    expect(window.fallbackDesktop?.id).toBe(1);
+  });
+});

@@ -45,6 +45,13 @@ export const SessionTabContainerScheme: z.ZodType<ISessionTabContainer> = z.lazy
     .strict(),
 );
 
+export const SessionDesktopProtectionScheme = z
+  .object({
+    hash: z.string(),
+    salt: z.string(),
+  })
+  .strict();
+
 export const SessionDesktopScheme = z
   .object({
     id: z.number(),
@@ -52,6 +59,7 @@ export const SessionDesktopScheme = z
     longName: z.string().nullable().optional(),
     name: z.string().nullable().optional(), // legacy: kept for read-time migration only, never emitted by new sessions
     theme: z.string(),
+    protection: SessionDesktopProtectionScheme.nullable().optional(),
     tabContainers: z.array(SessionTabContainerScheme),
   })
   // Migration policy: legacy `name` field is copied to BOTH `shortName`
@@ -67,6 +75,7 @@ export const SessionDesktopScheme = z
       tabContainers: rest.tabContainers,
       shortName: rest.shortName || name || null,
       longName: rest.longName || name || null,
+      protection: rest.protection ?? null,
     };
   });
 
