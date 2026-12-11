@@ -5,7 +5,7 @@ import EventEmitter from 'events';
 import { partitions, Window } from '@/core';
 import { UIView } from './view';
 import { TViewId } from './types';
-import { TabSwitcher, TabMarks } from './views';
+import { TabSwitcher, TabMarks, DesktopLock } from './views';
 import log from 'electron-log';
 import type { TWindowId } from '~/types';
 
@@ -69,6 +69,7 @@ export class UIWindow {
   private buildLayout() {
     this.addView(new TabSwitcher(this.winId));
     this.addView(new TabMarks(this.winId));
+    this.addView(new DesktopLock(this.winId));
   }
 
   /**

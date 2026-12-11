@@ -489,5 +489,12 @@
   },
   "tabEmoji": {
     "clear": "Clear emoji"
+  },
+  "desktopLock": {
+    "title": "Protected desktop",
+    "password": "Password",
+    "unlock": "Unlock",
+    "back": "Back",
+    "wrongPassword": "Wrong password"
   }
 }

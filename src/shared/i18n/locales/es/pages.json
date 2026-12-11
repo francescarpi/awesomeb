@@ -489,5 +489,12 @@
   },
   "tabEmoji": {
     "clear": "Quitar emoji"
+  },
+  "desktopLock": {
+    "title": "Escritorio protegido",
+    "password": "Contraseña",
+    "unlock": "Desbloquear",
+    "back": "Volver",
+    "wrongPassword": "Contraseña incorrecta"
   }
 }

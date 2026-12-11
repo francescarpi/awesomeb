@@ -8,7 +8,7 @@ import {
   type IMediaSessionState,
   FindInPage,
 } from '@/core';
-import { TabSwitcher, TabMarks } from '@/ui';
+import { TabSwitcher, TabMarks, DesktopLock } from '@/ui';
 import { UIContextualModal } from '@/ui/modal/models';
 import log from 'electron-log';
 import { INTERNAL_PROTOCOL } from '~/constants';
@@ -29,6 +29,12 @@ export class BrowserToRenderer {
     const desktops = this._browser.renderer.desktops(window);
     window.sendMessage('desktops:refresh-visible', desktops);
     scopeLog.info('Desktops refreshed in renderer');
+  }
+
+  refreshDesktopLock(window: Window) {
+    const view = window.getView<DesktopLock>('desktop-lock');
+    if (!view || !view.visible) return;
+    view.send('desktop-lock:refresh', this._browser.renderer.desktopLock(window));
   }
 
   refreshSelectedDesktop(window: Window) {

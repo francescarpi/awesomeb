@@ -1,0 +1,104 @@
+import { describe, expect, test, beforeEach, afterEach, vi } from 'vitest';
+import { ipcMain, type IpcMain, type IpcMainInvokeEvent } from 'electron';
+import { Browser, partitions, Window } from '@/core';
+import { setupDesktopIPC } from './ipc';
+
+type Handler = (event: IpcMainInvokeEvent, args: Record<string, unknown>) => Promise<unknown>;
+
+const handlers = new Map<string, Handler>();
+const fakeEvent = {} as unknown as IpcMainInvokeEvent;
+
+describe('setupDesktopIPC lock handlers', () => {
+  let browser: Browser;
+  let window: Window;
+
+  beforeEach(() => {
+    handlers.clear();
+    const capture = ((channel: string, fn: Handler): IpcMain => {
+      handlers.set(channel, fn);
+      return ipcMain;
+    }) as never;
+    vi.spyOn(ipcMain, 'on').mockImplementation(capture);
+    vi.spyOn(ipcMain, 'handle').mockImplementation(capture);
+
+    browser = new Browser();
+    partitions.init();
+    window = browser.createWindow(1);
+    window.createDefaultDesktops();
+    window.getDesktop(3)!.setPassword('s3cret');
+    setupDesktopIPC(browser);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function call(channel: string, args: Record<string, unknown> = {}) {
+    return handlers.get(channel)!(fakeEvent, { winId: 1, ...args });
+  }
+
+  test('desktops:get-lock-data describes the selected desktop', async () => {
+    window.selectDesktop(2);
+    window.selectDesktop(3);
+
+    expect(await call('desktops:get-lock-data')).toEqual({
+      desktopLabel: '3: Unnamed',
+      canGoBack: true,
+      theme: browser.renderer.theme(window.getDesktop(3)!),
+    });
+  });
+
+  test('desktops:get-lock-data reports no way back when every desktop is protected', async () => {
+    for (const desktop of window.desktops) {
+      if (!desktop.isProtected) desktop.setPassword('other');
+    }
+    window.selectDesktop(3);
+
+    expect(await call('desktops:get-lock-data')).toMatchObject({ canGoBack: false });
+  });
+
+  test('desktops:unlock unlocks with the right password', async () => {
+    window.selectDesktop(3);
+
+    expect(await call('desktops:unlock', { password: 's3cret' })).toBe(true);
+    expect(window.isSelectedDesktopLocked).toBe(false);
+  });
+
+  test('desktops:unlock waits before answering a wrong password', async () => {
+    vi.useFakeTimers();
+    window.selectDesktop(3);
+
+    let settled = false;
+    const result = call('desktops:unlock', { password: 'wrong' }).then((value) => {
+      settled = true;
+      return value;
+    });
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(settled).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await result).toBe(false);
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('desktops:unlock rejects a non string password', async () => {
+    vi.useFakeTimers();
+    window.selectDesktop(3);
+
+    const result = call('desktops:unlock', { password: 123 });
+    await vi.advanceTimersByTimeAsync(600);
+
+    expect(await result).toBe(false);
+  });
+
+  test('desktops:leave-locked goes back to the previous desktop', async () => {
+    window.selectDesktop(2);
+    window.selectDesktop(3);
+
+    await call('desktops:leave-locked');
+
+    expect(window.selectedDesktop.id).toBe(2);
+  });
+});

@@ -102,7 +102,8 @@ export class Window extends UIWindow {
   }
 
   get isSelectedDesktopLocked(): boolean {
-    return this.isDesktopLocked(this.selectedDesktop);
+    const desktop = this._desktops.get(this._selectedDesktopId);
+    return desktop ? this.isDesktopLocked(desktop) : false;
   }
 
   unlockSelectedDesktop(password: string): boolean {

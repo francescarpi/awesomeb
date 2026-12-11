@@ -25,3 +25,9 @@ export interface IDesktop {
   hasTabs: boolean;
   hasActiveTabs: boolean;
 }
+
+export interface IDesktopLockData {
+  desktopLabel: string;
+  canGoBack: boolean;
+  theme: ITheme;
+}

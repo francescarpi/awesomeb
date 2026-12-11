@@ -489,5 +489,12 @@
   },
   "tabEmoji": {
     "clear": "Esborra l'emoji"
+  },
+  "desktopLock": {
+    "title": "Escriptori protegit",
+    "password": "Contrasenya",
+    "unlock": "Desbloquejar",
+    "back": "Tornar",
+    "wrongPassword": "Contrasenya incorrecta"
   }
 }

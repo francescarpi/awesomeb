@@ -58,7 +58,39 @@ export function registerBrowserEvents(browser: Browser) {
 
       // Important to keep this after renderViews
       browser.toRenderer.refreshLayoutData(window);
+      browser.toRenderer.refreshDesktopLock(window);
 
+      browser.refreshMainMenu();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  browser.eventsChannel.on(
+    'window:desktop-lock-did-change',
+    async (window: Window, desktop: Desktop) => {
+      const selectedTab = window.selectedTab?.desktop.id === desktop.id ? window.selectedTab : null;
+
+      browser.toRenderer.refreshTabContainers(window);
+      browser.toRenderer.refreshURLBar(window, selectedTab);
+      browser.toRenderer.refreshTabSwitcher(window);
+
+      window.renderViews();
+
+      browser.toRenderer.refreshLayoutData(window);
+
+      selectedTab?.tab.focus();
+
+      browser.refreshMainMenu();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  browser.eventsChannel.on(
+    'desktop:protection-did-change',
+    async (window: Window, _desktop: Desktop) => {
+      browser.toRenderer.refreshDesktops(window);
+      window.renderViews();
+      browser.toRenderer.refreshDesktopLock(window);
       browser.refreshMainMenu();
     },
   );
@@ -111,6 +143,7 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on('desktop:theme-did-change', async (window: Window, desktop: Desktop) => {
     if (window.selectedDesktop !== desktop) return;
     browser.toRenderer.refreshThemes(window, desktop);
+    browser.toRenderer.refreshDesktopLock(window);
   });
 
   //--------------------------------------------------------------------------------------
@@ -122,6 +155,7 @@ export function registerBrowserEvents(browser: Browser) {
       browser.toRenderer.refreshURLBar(window, tabData);
       browser.toRenderer.refreshDesktops(window);
       browser.toRenderer.refreshSelectedDesktop(window);
+      browser.toRenderer.refreshDesktopLock(window);
       browser.toRenderer.refreshExtensions(window);
       browser.toRenderer.refreshLayoutData(window);
       browser.toRenderer.refreshMediaSession(window);

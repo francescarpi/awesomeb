@@ -1,6 +1,8 @@
 import { Browser, Window } from '@/core';
 import { createHandler, windowChecker } from '@/utils';
-import { TDesktopId, ITheme } from '~/types';
+import { TDesktopId, ITheme, IDesktopLockData } from '~/types';
+
+const FAILED_UNLOCK_DELAY = 500;
 
 export function setupDesktopIPC(browser: Browser) {
   //--------------------------------------------------------------------------------------
@@ -45,6 +47,44 @@ export function setupDesktopIPC(browser: Browser) {
     [windowChecker],
     async ({ win, desktopId, targetDesktopId }) => {
       win.swapDesktops(desktopId, targetDesktopId);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window }>(
+    'desktops:get-lock-data',
+    'handle',
+    browser,
+    [windowChecker],
+    async ({ win }) => {
+      const result: IDesktopLockData = browser.renderer.desktopLock(win);
+      return result;
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; password: string }>(
+    'desktops:unlock',
+    'handle',
+    browser,
+    [windowChecker],
+    async ({ win, password }) => {
+      if (typeof password === 'string' && win.unlockSelectedDesktop(password)) {
+        return true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, FAILED_UNLOCK_DELAY));
+      return false;
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window }>(
+    'desktops:leave-locked',
+    'on',
+    browser,
+    [windowChecker],
+    async ({ win }) => {
+      win.leaveLockedDesktop();
     },
   );
 }

@@ -1,0 +1,119 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base>
+  <div id="main-container" class="fixed inset-0 flex flex-col p-2" style="app-region: drag">
+    <div
+      id="desktop-lock-window-btns"
+      class="flex items-center gap-1 h-9 shrink-0"
+      style="app-region: no-drag"
+    ></div>
+    <div class="flex-1 flex items-center justify-center">
+      <form
+        id="desktop-lock-form"
+        class="w-80 bg-base-200 text-base-content p-6 rounded-xl shadow-xl flex flex-col items-center gap-4"
+        style="app-region: no-drag"
+      >
+        <div
+          id="desktop-lock-icon"
+          class="w-10 h-10 text-base-content/70 [&>svg]:w-full [&>svg]:h-full"
+        ></div>
+        <div class="flex flex-col items-center gap-1 text-center">
+          <h1 id="desktop-lock-title" class="text-lg font-semibold"></h1>
+          <p id="desktop-lock-label" class="text-sm text-base-content/60 break-all"></p>
+        </div>
+        <label class="input input-sm w-full">
+          <input
+            id="desktop-lock-password"
+            type="password"
+            class="text-base-content"
+            autocomplete="off"
+          />
+        </label>
+        <p id="desktop-lock-error" class="text-sm text-error hidden"></p>
+        <div class="flex w-full gap-2">
+          <button id="desktop-lock-back" type="button" class="btn btn-sm flex-1"></button>
+          <button
+            id="desktop-lock-unlock"
+            type="submit"
+            class="btn btn-sm btn-primary flex-1"
+          ></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { Renderer, h, getSearchParams } from '#/scripts';
+  import { applyTheme, renderWindowButtons } from '#/scripts/window';
+  import type { IDesktopLockData } from '~/types';
+  import LockIcon from '#/icons/lock.svg?raw';
+
+  const { winId } = getSearchParams();
+
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:desktopLock.title' },
+    { key: 'pages:desktopLock.password' },
+    { key: 'pages:desktopLock.unlock' },
+    { key: 'pages:desktopLock.back' },
+    { key: 'pages:desktopLock.wrongPassword' },
+  ]);
+
+  document.title = t['pages:desktopLock.title'];
+
+  const form = document.getElementById('desktop-lock-form') as HTMLFormElement;
+  const password = document.getElementById('desktop-lock-password') as HTMLInputElement;
+  const label = document.getElementById('desktop-lock-label') as HTMLParagraphElement;
+  const error = document.getElementById('desktop-lock-error') as HTMLParagraphElement;
+  const backBtn = document.getElementById('desktop-lock-back') as HTMLButtonElement;
+  const unlockBtn = document.getElementById('desktop-lock-unlock') as HTMLButtonElement;
+
+  (document.getElementById('desktop-lock-icon') as HTMLDivElement).innerHTML = LockIcon;
+  (document.getElementById('desktop-lock-title') as HTMLHeadingElement).textContent =
+    t['pages:desktopLock.title'];
+  password.placeholder = t['pages:desktopLock.password'];
+  error.textContent = t['pages:desktopLock.wrongPassword'];
+  backBtn.textContent = t['pages:desktopLock.back'];
+  unlockBtn.textContent = t['pages:desktopLock.unlock'];
+
+  renderWindowButtons(winId, new Renderer(h('div', {})).render('desktop-lock-window-btns'));
+
+  function setError(visible: boolean) {
+    error.classList.toggle('hidden', !visible);
+    password.parentElement!.classList.toggle('input-error', visible);
+  }
+
+  function refresh(data: IDesktopLockData) {
+    applyTheme(data.theme);
+    label.textContent = data.desktopLabel;
+    backBtn.classList.toggle('hidden', !data.canGoBack);
+    password.value = '';
+    setError(false);
+    password.focus();
+  }
+
+  refresh(await abDesktops.getLockData(winId));
+
+  abDesktops.onLockRefresh((_event, data) => refresh(data));
+
+  password.addEventListener('input', () => setError(false));
+
+  backBtn.addEventListener('click', () => abDesktops.leaveLocked(winId));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (password.value.length === 0) return;
+
+    unlockBtn.disabled = true;
+    const unlocked = await abDesktops.unlock(winId, password.value);
+    unlockBtn.disabled = false;
+
+    password.value = '';
+    if (!unlocked) {
+      setError(true);
+      password.focus();
+    }
+  });
+</script>

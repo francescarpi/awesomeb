@@ -24,6 +24,7 @@ import type {
   IConTab,
   IConfigTag,
   ITheme,
+  IDesktopLockData,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -68,6 +69,15 @@ export class BrowserRenderer {
       shortName: desk.shortName,
       longName: desk.longName,
     }));
+  }
+
+  desktopLock(window: Window): IDesktopLockData {
+    const desktop = window.selectedDesktop;
+    return {
+      desktopLabel: desktop.label,
+      canGoBack: window.fallbackDesktop !== null,
+      theme: this.theme(desktop),
+    };
   }
 
   theme(desktop: Desktop): ITheme {
