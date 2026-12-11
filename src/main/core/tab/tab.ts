@@ -504,6 +504,18 @@ export class Tab extends UIView {
     this._permissionRequests.shift();
   }
 
+  cancelPendingRequests() {
+    this._basicAuthCallback?.();
+    this._basicAuthCallback = null;
+
+    this._clientCertificatesAndCallback?.[1](null as unknown as Certificate);
+    this._clientCertificatesAndCallback = null;
+
+    for (const [, , , callback] of this._permissionRequests.splice(0)) {
+      callback(false);
+    }
+  }
+
   get requestPermission(): TPermissionRequest | null {
     return this._permissionRequests[0] || null;
   }

@@ -72,14 +72,20 @@ import Base from '#/layouts/Base.astro';
 
   abTabMarks.onChangeVisibility((_event, visible) => {
     if (visible) {
+      loadTabMarks();
       registerTimeout();
     } else {
       showShortVersion();
     }
   });
 
+  let marksRequest = 0;
+
   async function loadTabMarks() {
-    marks = await abTabMarks.get(winId);
+    const request = ++marksRequest;
+    const result = await abTabMarks.get(winId);
+    if (request !== marksRequest) return;
+    marks = result;
     updateMarks();
   }
 
@@ -97,12 +103,14 @@ import Base from '#/layouts/Base.astro';
     event.stopPropagation();
 
     if (event.key === 'b') {
+      marksRequest++;
       marks = await abTabMarks.perform(winId, { id: 'deleteAll' });
       updateMarks();
       return;
     }
 
     if (event.key === 'n') {
+      marksRequest++;
       marks = await abTabMarks.perform(winId, { id: 'deleteOne' });
       updateMarks();
       return;
@@ -115,6 +123,7 @@ import Base from '#/layouts/Base.astro';
 
     if (markMode) {
       markMode = false;
+      marksRequest++;
       marks = await abTabMarks.perform(winId, { id: 'add', trigger: event.key });
       updateMarks();
       return;

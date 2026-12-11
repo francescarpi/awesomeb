@@ -39,3 +39,9 @@ export const SYSTEM_MODALS: ReadonlySet<string> = new Set([
   'webstore-install',
   'quitting',
 ]);
+
+export const TAB_REQUEST_MODALS: ReadonlySet<string> = new Set([
+  'login',
+  'request-permission',
+  'client-certificate',
+]);

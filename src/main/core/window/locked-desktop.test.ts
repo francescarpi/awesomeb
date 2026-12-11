@@ -262,3 +262,92 @@ describe('Locked desktop guards', () => {
     });
   });
 });
+
+describe('Pending tab requests when a desktop locks again', () => {
+  let browser: Browser;
+  let window: Window;
+  let protectedTab: IWinDesConTab;
+
+  beforeEach(async () => {
+    browser = new Browser();
+    partitions.init();
+    window = browser.createWindow(1);
+    window.createDefaultDesktops();
+
+    window.selectDesktop(3);
+    protectedTab = (await browser.openURL('http://secret.example.com'))!;
+    await window.selectTab(protectedTab.tab.id);
+    window.setDesktopPassword(3, 's3cret');
+  });
+
+  function leaveAndComeBack() {
+    window.selectDesktop(1);
+    window.closeBlockedModal();
+  }
+
+  test('a login modal of the relocked desktop is closed and cancelled', () => {
+    const callback = vi.fn();
+    protectedTab.tab.setBasicAuthCallback(callback);
+    window.modal.open('login', { query: { tabId: protectedTab.tab.id.toString() } });
+
+    leaveAndComeBack();
+
+    expect(callback).toHaveBeenCalledWith();
+    expect(protectedTab.tab.basicAuthCallback).toBeNull();
+    expect(window.modal.isOpen).toBe(false);
+  });
+
+  test('a client certificate modal of the relocked desktop is closed and cancelled', () => {
+    const callback = vi.fn();
+    protectedTab.tab.setClientCertificates([[], callback]);
+    window.modal.open('client-certificate', { query: { tabId: protectedTab.tab.id.toString() } });
+
+    leaveAndComeBack();
+
+    expect(callback).toHaveBeenCalledWith(null);
+    expect(protectedTab.tab.clientCertificates).toBeNull();
+    expect(window.modal.isOpen).toBe(false);
+  });
+
+  test('pending permission requests of the relocked desktop are denied', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    protectedTab.tab.addPermissionRequest(['geolocation', 'secret.example.com', 'u', first]);
+    protectedTab.tab.addPermissionRequest(['camera', 'secret.example.com', 'u', second]);
+    window.modal.open('request-permission', {
+      query: { tabId: protectedTab.tab.id.toString() },
+    });
+
+    leaveAndComeBack();
+
+    expect(first).toHaveBeenCalledWith(false);
+    expect(second).toHaveBeenCalledWith(false);
+    expect(protectedTab.tab.requestPermission).toBeNull();
+    expect(window.modal.isOpen).toBe(false);
+  });
+
+  test('requests of tabs on unlocked desktops are kept', async () => {
+    window.selectDesktop(1);
+    const visible = (await browser.openURL('http://visible.example.com'))!;
+    const callback = vi.fn();
+    visible.tab.setBasicAuthCallback(callback);
+    window.modal.open('login', { query: { tabId: visible.tab.id.toString() } });
+
+    window.closeBlockedModal();
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(window.modal.isOpen).toBe(true);
+  });
+
+  test('an open alert of the relocked desktop is dismissed', () => {
+    const event = { returnValue: 'unset', sender: { getURL: () => 'http://secret.example.com' } };
+    window.prompts.enqueue(new AlertPrompt(protectedTab, event as unknown as IpcMainEvent, 'hi'));
+    expect(window.prompts.current).not.toBeNull();
+
+    leaveAndComeBack();
+
+    expect(event.returnValue).toBeUndefined();
+    expect(window.prompts.current).toBeNull();
+    expect(window.modal.isOpen).toBe(false);
+  });
+});

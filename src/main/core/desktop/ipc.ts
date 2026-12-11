@@ -81,6 +81,7 @@ export function setupDesktopIPC(browser: Browser) {
       await delayFailedPassword();
       return false;
     },
+    { logArgs: false },
   );
 
   //--------------------------------------------------------------------------------------
@@ -106,6 +107,7 @@ export function setupDesktopIPC(browser: Browser) {
       }
       return win.setDesktopPassword(Number(desktopId), password);
     },
+    { logArgs: false },
   );
 
   //--------------------------------------------------------------------------------------
@@ -121,5 +123,6 @@ export function setupDesktopIPC(browser: Browser) {
       await delayFailedPassword();
       return false;
     },
+    { logArgs: false },
   );
 }

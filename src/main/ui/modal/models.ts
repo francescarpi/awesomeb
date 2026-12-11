@@ -8,6 +8,7 @@ import { UIPageView, type IViewBoundsOptions } from '../view';
 
 export class UIModal {
   public readonly bw: BrowserWindow;
+  public readonly query: Record<string, string>;
   private readonly modal: boolean;
 
   constructor(
@@ -40,13 +41,13 @@ export class UIModal {
       },
     });
 
-    const query = {
+    this.query = {
       winId: this.parent.winId.toString(),
       position: props?.position || 'center',
       ...(props?.query || {}),
     };
 
-    loadPage(this.bw.webContents, this.page, query);
+    loadPage(this.bw.webContents, this.page, this.query);
 
     openDevTools(this.bw.webContents, 'modal');
 

@@ -8,6 +8,7 @@ import {
   LOCKED_DESKTOP_COMMANDS,
   LOCKED_DESKTOP_MODALS,
   SYSTEM_MODALS,
+  TAB_REQUEST_MODALS,
 } from './constants';
 import { MAX_SPLIT_TABS, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '~/constants';
 import {
@@ -29,6 +30,7 @@ export class Window extends UIWindow {
   private _selectedDesktopId: TDesktopId;
   private _previousDesktop: Desktop | null = null;
   private _unlockedDesktop: Desktop | null = null;
+  private _desktopVisit = 0;
   private _whoInitiateRequireAttention: TTabId | null = null;
   public readonly prompts = new PromptsManager(this);
 
@@ -101,6 +103,11 @@ export class Window extends UIWindow {
     this._previousDesktop = current;
     this._unlockedDesktop = null;
     this._selectedDesktopId = id;
+    this._desktopVisit++;
+  }
+
+  get desktopVisit(): number {
+    return this._desktopVisit;
   }
 
   isDesktopLocked(desktop: Desktop): boolean {
@@ -125,7 +132,7 @@ export class Window extends UIWindow {
 
   setDesktopPassword(id: TDesktopId, password: string): boolean {
     const desktop = this.getDesktop(id);
-    if (!desktop) {
+    if (!desktop || desktop.isProtected) {
       return false;
     }
 
@@ -174,8 +181,23 @@ export class Window extends UIWindow {
   }
 
   closeBlockedModal() {
-    const page = this.modal.modal?.page;
-    if (page && !SYSTEM_MODALS.has(page) && !this.canOpenModal(page)) {
+    this.prompts.dismissFromLockedDesktops();
+
+    const modal = this.modal.modal;
+    if (!modal) {
+      return;
+    }
+
+    if (TAB_REQUEST_MODALS.has(modal.page)) {
+      const tabData = this.getTab(Number(modal.query.tabId));
+      if (tabData && this.isDesktopLocked(tabData.desktop)) {
+        tabData.tab.cancelPendingRequests();
+        this.modal.close();
+      }
+      return;
+    }
+
+    if (!SYSTEM_MODALS.has(modal.page) && !this.canOpenModal(modal.page)) {
       this.modal.close();
     }
   }
@@ -258,6 +280,7 @@ export class Window extends UIWindow {
       this._previousDesktop = null;
       this._unlockedDesktop = null;
       this._selectedDesktopId = nextSelectedDesktop.id;
+      this._desktopVisit++;
     }
 
     this.browser.eventsChannel.emit('window:desktop-did-remove', this);

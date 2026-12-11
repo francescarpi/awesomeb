@@ -27,6 +27,7 @@ export interface IDesktop {
 }
 
 export interface IDesktopLockData {
+  visit: number;
   desktopLabel: string;
   canGoBack: boolean;
   theme: ITheme;

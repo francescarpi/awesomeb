@@ -41,6 +41,7 @@ import Base from '../layouts/Base.astro';
   document.title = t['pages:desktopLock.title'];
 
   const state: IState = { label: '', canGoBack: false, error: false, loading: false };
+  let visit: number | null = null;
 
   const passwordField = () => document.getElementById('desktop-lock-password') as HTMLInputElement;
 
@@ -66,8 +67,11 @@ import Base from '../layouts/Base.astro';
     const password = passwordField().value;
     if (password.length === 0 || state.loading) return;
 
+    const attemptVisit = visit;
     setState({ loading: true });
     const unlocked = await abDesktops.unlock(winId, password);
+    if (attemptVisit !== visit) return;
+
     setState({ loading: false, error: !unlocked });
     resetPassword();
   }
@@ -144,7 +148,19 @@ import Base from '../layouts/Base.astro';
 
   function refresh(data: IDesktopLockData) {
     applyTheme(data.theme);
-    setState({ label: data.desktopLabel, canGoBack: data.canGoBack, error: false });
+
+    if (data.visit === visit) {
+      setState({ label: data.desktopLabel, canGoBack: data.canGoBack });
+      return;
+    }
+
+    visit = data.visit;
+    setState({
+      label: data.desktopLabel,
+      canGoBack: data.canGoBack,
+      error: false,
+      loading: false,
+    });
     resetPassword();
   }
 

@@ -1611,6 +1611,29 @@ describe('Window Desktop Lock', () => {
     expect(window.setDesktopPassword(2, '')).toBe(false);
   });
 
+  test('setDesktopPassword does not replace an existing password or unlock it', () => {
+    window.selectDesktop(3);
+
+    expect(window.setDesktopPassword(3, 'other')).toBe(false);
+    expect(window.getDesktop(3)!.checkPassword('s3cret')).toBe(true);
+    expect(window.isSelectedDesktopLocked).toBe(true);
+  });
+
+  test('desktopVisit changes only when the selected desktop changes', () => {
+    const start = window.desktopVisit;
+
+    window.selectDesktop(1);
+    expect(window.desktopVisit).toBe(start);
+
+    window.selectDesktop(3);
+    window.unlockSelectedDesktop('s3cret');
+    expect(window.desktopVisit).toBe(start + 1);
+
+    window.selectDesktop(1);
+    window.selectDesktop(3);
+    expect(window.desktopVisit).toBe(start + 3);
+  });
+
   test('removeDesktopPassword needs the current password', () => {
     expect(window.removeDesktopPassword(3, 'wrong')).toBe(false);
     expect(window.getDesktop(3)!.isProtected).toBe(true);

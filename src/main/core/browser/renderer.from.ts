@@ -74,6 +74,7 @@ export class BrowserRenderer {
   desktopLock(window: Window): IDesktopLockData {
     const desktop = window.selectedDesktop;
     return {
+      visit: window.desktopVisit,
       desktopLabel: desktop.label,
       canGoBack: window.fallbackDesktop !== null,
       theme: this.theme(desktop),
