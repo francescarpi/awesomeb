@@ -28,6 +28,7 @@ export class BrowserToRenderer {
   refreshDesktops(window: Window) {
     const desktops = this._browser.renderer.desktops(window);
     window.sendMessage('desktops:refresh-visible', desktops);
+    this.refreshDesktopLock(window);
     scopeLog.info('Desktops refreshed in renderer');
   }
 

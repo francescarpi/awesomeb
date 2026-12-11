@@ -31,4 +31,5 @@ export interface IDesktopLockData {
   desktopLabel: string;
   canGoBack: boolean;
   theme: ITheme;
+  desktops: IDesktop[];
 }
