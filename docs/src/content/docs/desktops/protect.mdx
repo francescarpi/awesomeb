@@ -31,6 +31,15 @@ While a desktop is protected, its tabs won't show up in:
 * The tabs that extensions can see.
 * The media player in the sidebar.
 
+## While it's locked
+
+As long as you don't type the password:
+
+* You'll only be able to switch desktops, select a tab from another desktop, reopen closed tabs and use the window actions (new window, close, minimize, maximize). Commands such as opening a tab, closing it or reloading it won't do anything.
+* Links you open from other apps will go to the previous desktop, or to the first one without a password.
+* Its pages won't be able to open new tabs or windows.
+* Its pages' dialogs (`alert`, `confirm`, `prompt`) will be dismissed, and their permission, login and client certificate requests will be denied. Permission denials aren't saved, so they'll ask again later.
+
 ## Removing the password
 
 <FeatureAccess entity="remove desktop password" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />

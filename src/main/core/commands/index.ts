@@ -172,6 +172,7 @@ export function getCommands(browser: Browser): ICommand<any, any>[] {
   const tab = tabContainer?.selectedTab || null;
 
   return Object.values(COMMANDS)
+    .filter((c) => !window || window.isCommandAllowed(c.trigger))
     .filter(
       (c) => c.visible === undefined || c.visible({ browser, window, desktop, tabContainer, tab }),
     )

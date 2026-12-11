@@ -247,6 +247,11 @@ export class Browser {
       return;
     }
 
+    if (!window.isCommandAllowed(trigger)) {
+      scopeLog.info(`Command ${trigger} blocked: desktop ${window.selectedDesktop.id} is locked`);
+      return;
+    }
+
     const desktop = window.selectedDesktop;
     const tabContainer = desktop?.selectedTabContainer || null;
     const tab = tabContainer?.selectedTab || null;
@@ -353,7 +358,7 @@ export class Browser {
     }
 
     const selectedTab = this.selectedTab;
-    if (selectedTab && props?.targetId === 'current-tab') {
+    if (selectedTab && props?.targetId === 'current-tab' && this.isTabAccessible(selectedTab)) {
       selectedTab.tab.loadURL(url);
       return selectedTab;
     }

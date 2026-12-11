@@ -139,6 +139,12 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
     const topLevelUrl = webContents.getURL() || urlCandidate;
     const permissionValue = permissions.get(host, permission);
 
+    if (permissionValue === null && !browser.isTabAccessible(tabResult)) {
+      scopeLog.info(`Permission ${permission} for ${host} denied: its desktop is locked`);
+      callback(false);
+      return;
+    }
+
     scopeLog.info(
       `Permission request: host=${host}, permission=${permission}, storedValue=${permissionValue}`,
     );

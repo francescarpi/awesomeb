@@ -1,8 +1,14 @@
-import { UIWindow, UITooltip, type IViewBoundsOptions } from '@/ui';
+import { UIWindow, UITooltip, type IViewBoundsOptions, type IModalProps } from '@/ui';
 import type { IProps, ISelectTabProps } from './types';
 import { Desktop, IDesktopProps, Browser, PromptsManager, Tab, TabContainer } from '@/core';
 import { isRemoteDebuggingEnabled } from '@/core/automation';
-import { MIN_DESKTOPS, MAX_DESKTOPS } from './constants';
+import {
+  MIN_DESKTOPS,
+  MAX_DESKTOPS,
+  LOCKED_DESKTOP_COMMANDS,
+  LOCKED_DESKTOP_MODALS,
+  SYSTEM_MODALS,
+} from './constants';
 import { MAX_SPLIT_TABS, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '~/constants';
 import {
   IContextualModalParams,
@@ -141,6 +147,31 @@ export class Window extends UIWindow {
     }
 
     return true;
+  }
+
+  isCommandAllowed(trigger: string): boolean {
+    return !this.isSelectedDesktopLocked || LOCKED_DESKTOP_COMMANDS.has(trigger);
+  }
+
+  canOpenModal(page: TPage): boolean {
+    return !this.isSelectedDesktopLocked || LOCKED_DESKTOP_MODALS.has(page);
+  }
+
+  openModal(page: TPage, props?: IModalProps): boolean {
+    if (!this.canOpenModal(page)) {
+      scopeLog.info(`Modal ${page} blocked: desktop ${this.selectedDesktop.id} is locked`);
+      return false;
+    }
+
+    this.modal.open(page, props);
+    return true;
+  }
+
+  closeBlockedModal() {
+    const page = this.modal.modal?.page;
+    if (page && !SYSTEM_MODALS.has(page) && !this.canOpenModal(page)) {
+      this.modal.close();
+    }
   }
 
   get fallbackDesktop(): Desktop | null {

@@ -31,6 +31,15 @@ export class PromptBase {
   setReturnValue(response: unknown) {
     this.event.returnValue = response;
   }
+
+  get fromLockedDesktop(): boolean {
+    return this.tabData.window.isDesktopLocked(this.tabData.desktop);
+  }
+
+  dismiss() {
+    const values = { alert: undefined, confirm: false, prompt: null };
+    this.setReturnValue(values[this.type]);
+  }
 }
 
 export class AlertPrompt extends PromptBase {

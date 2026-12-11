@@ -29,6 +29,11 @@ export function setupCommandsIPC(browser: Browser) {
         return;
       }
 
+      if (!win.isCommandAllowed(trigger)) {
+        scopeLog.info(`Command ${trigger} blocked: desktop ${win.selectedDesktop.id} is locked`);
+        return;
+      }
+
       scopeLog.info(`Performing command for trigger: ${trigger}`);
 
       const comesFromPerformCommand = event.sender.getURL().includes('perform-command');
@@ -42,7 +47,7 @@ export function setupCommandsIPC(browser: Browser) {
         query['desktopId'] = selectedDesktop.id.toString();
         query['desktopLabel'] = selectedDesktop.label;
 
-        win.modal.open(command.modal.page, { ...command.modal.props, query });
+        win.openModal(command.modal.page, { ...command.modal.props, query });
         return;
       }
 

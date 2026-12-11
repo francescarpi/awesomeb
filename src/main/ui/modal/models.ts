@@ -12,7 +12,7 @@ export class UIModal {
 
   constructor(
     private readonly parent: UIWindow,
-    private readonly page: TPage,
+    public readonly page: TPage,
     props?: IProps,
   ) {
     this.modal = props?.modal !== undefined ? props.modal : true;

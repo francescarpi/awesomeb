@@ -31,6 +31,15 @@ Mientras un escritorio esté protegido, sus pestañas no aparecerán en:
 * Las pestañas que pueden ver las extensiones.
 * El reproductor multimedia del *sidebar*.
 
+## Mientras está bloqueado
+
+Mientras no escribas la contraseña:
+
+* Solo podrás cambiar de escritorio, seleccionar una pestaña de otro escritorio, reabrir pestañas cerradas y usar las acciones de ventana (nueva ventana, cerrar, minimizar, maximizar). Comandos como abrir una pestaña, cerrarla o recargarla no harán nada.
+* Los enlaces que abras desde otras aplicaciones irán al escritorio anterior, o al primero que no tenga contraseña.
+* Sus páginas no podrán abrir nuevas pestañas ni ventanas.
+* Los diálogos de sus páginas (`alert`, `confirm`, `prompt`) se descartarán, y sus peticiones de permisos, de inicio de sesión y de certificado de cliente se denegarán. Los permisos denegados no se guardan, así que volverán a pedirse más adelante.
+
 ## Quitar la contraseña
 
 <FeatureAccess entity="quitar la contraseña del escritorio" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />

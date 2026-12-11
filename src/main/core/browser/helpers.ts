@@ -132,6 +132,12 @@ export function parseTarget(
       return null;
     }
     desktop = targetDesktop;
+  } else if (
+    window.isDesktopLocked(desktop) &&
+    !props?.tabContainer &&
+    !props?.parentTabContainer
+  ) {
+    desktop = window.fallbackDesktop ?? desktop;
   }
 
   const { selectedTab } = desktop;

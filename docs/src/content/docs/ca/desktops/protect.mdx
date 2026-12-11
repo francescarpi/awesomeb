@@ -31,6 +31,15 @@ Mentre un escriptori estigui protegit, les seves pestanyes no apareixeran a:
 * Les pestanyes que poden veure les extensions.
 * El reproductor multimèdia del *sidebar*.
 
+## Mentre està bloquejat
+
+Mentre no escriguis la contrasenya:
+
+* Només podràs canviar d'escriptori, seleccionar una pestanya d'un altre escriptori, reobrir pestanyes tancades i utilitzar les accions de finestra (finestra nova, tancar, minimitzar, maximitzar). Comandes com obrir una pestanya, tancar-la o recarregar-la no faran res.
+* Els enllaços que obris des d'altres aplicacions aniran a l'escriptori anterior, o al primer que no tingui contrasenya.
+* Les seves pàgines no podran obrir pestanyes ni finestres noves.
+* Els diàlegs de les seves pàgines (`alert`, `confirm`, `prompt`) es descartaran, i les seves peticions de permisos, d'inici de sessió i de certificat de client es denegaran. Els permisos denegats no es desen, així que es tornaran a demanar més endavant.
+
 ## Treure la contrasenya
 
 <FeatureAccess entity="treure la contrasenya de l'escriptori" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />

@@ -77,6 +77,7 @@ describe('handleLoginEvent', () => {
     const { args, callback } = makeArgs({ webContents: makeWebContents(99) });
     const browser = {
       getTabByWebContentsId: vi.fn().mockReturnValue({ tab, window }),
+      isTabAccessible: vi.fn().mockReturnValue(true),
     } as unknown as Browser;
 
     handleLoginEvent(browser, args);
@@ -94,5 +95,23 @@ describe('handleLoginEvent', () => {
     // Callback is NOT invoked eagerly — it's stored on the tab and invoked
     // by the renderer when the user submits the login form (or cancels).
     expect(callback).not.toHaveBeenCalled();
+  });
+
+  test('cancels the login for a tab of a locked desktop', () => {
+    const setBasicAuthCallback = vi.fn();
+    const modalOpen = vi.fn();
+    const tab = { id: 5, setBasicAuthCallback };
+    const window = { id: 7, modal: { open: modalOpen } };
+    const { args, callback } = makeArgs({ webContents: makeWebContents(99) });
+    const browser = {
+      getTabByWebContentsId: vi.fn().mockReturnValue({ tab, window }),
+      isTabAccessible: vi.fn().mockReturnValue(false),
+    } as unknown as Browser;
+
+    handleLoginEvent(browser, args);
+
+    expect(callback).toHaveBeenCalledWith();
+    expect(setBasicAuthCallback).not.toHaveBeenCalled();
+    expect(modalOpen).not.toHaveBeenCalled();
   });
 });

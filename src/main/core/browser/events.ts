@@ -54,6 +54,7 @@ export function registerBrowserEvents(browser: Browser) {
       browser.toRenderer.refreshMediaSession(window);
       browser.toRenderer.refreshTabSwitcher(window);
 
+      window.closeBlockedModal();
       window.renderViews();
 
       // Important to keep this after renderViews
@@ -159,6 +160,7 @@ export function registerBrowserEvents(browser: Browser) {
       browser.toRenderer.refreshDesktops(window);
       browser.toRenderer.refreshSelectedDesktop(window);
       browser.toRenderer.refreshDesktopLock(window);
+      window.closeBlockedModal();
       browser.toRenderer.refreshExtensions(window);
       browser.toRenderer.refreshLayoutData(window);
       browser.toRenderer.refreshMediaSession(window);

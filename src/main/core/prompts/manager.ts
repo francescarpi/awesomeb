@@ -8,6 +8,11 @@ export class PromptsManager {
   constructor(public readonly window: Window) {}
 
   enqueue(prompt: PromptBase) {
+    if (prompt.fromLockedDesktop) {
+      prompt.dismiss();
+      return;
+    }
+
     this.queue.push(prompt);
     this.processQueue();
   }

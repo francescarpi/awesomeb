@@ -45,7 +45,7 @@ function appMenu(
         icon: getIcon(EIcon.Info),
         click: () => {
           if (window) {
-            window.modal.open('about');
+            window.openModal('about');
           }
         },
       },
@@ -105,7 +105,7 @@ function fileMenu(
         icon: getIcon(EIcon.Command),
         click: () => {
           if (window) {
-            window.modal.open('perform-command');
+            window.openModal('perform-command');
           }
         },
       },
@@ -126,7 +126,7 @@ function fileMenu(
         icon: getIcon(EIcon.Tab),
         click: () => {
           if (window) {
-            window.modal.open('new-tab');
+            window.openModal('new-tab');
           }
         },
       },
@@ -208,7 +208,7 @@ function editMenu(
         enabled: Boolean(tab),
         click: () => {
           if (window && tab) {
-            window.modal.open('edit-url');
+            window.openModal('edit-url');
           }
         },
       },
@@ -315,7 +315,7 @@ function desktopsMenu(
         icon: getIcon(EIcon.Desktop),
         click: () => {
           if (window) {
-            window.modal.open('select-desktop');
+            window.openModal('select-desktop');
           }
         },
       },
@@ -412,7 +412,7 @@ function tabsMenu(
         icon: getIcon(EIcon.Tab),
         click: () => {
           if (window) {
-            window.modal.open('select-tab');
+            window.openModal('select-tab');
           }
         },
       },
@@ -645,7 +645,7 @@ async function bookmarksMenu(
         icon: getIcon(EIcon.Open),
         click: () => {
           if (window) {
-            window.modal.open('open-bookmark');
+            window.openModal('open-bookmark');
           }
         },
       },

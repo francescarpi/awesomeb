@@ -32,7 +32,7 @@ export function setupUIIPC(browser: Browser) {
     browser,
     [windowChecker],
     async ({ win, page }) => {
-      win.modal.open(page);
+      win.openModal(page);
     },
   );
 
