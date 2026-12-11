@@ -228,6 +228,10 @@ export class BrowserRenderer {
     const tabContainers: ITabContainer[] = [];
 
     for (const desktop of window.desktops) {
+      if (window.isDesktopLocked(desktop)) {
+        continue;
+      }
+
       let shortcutCounter = 0;
       const selectedTabContainer = desktop.selectedTabContainer;
       for (const tc of desktop.tabContainers) {
@@ -369,6 +373,10 @@ export class BrowserRenderer {
 
   tabContainersEntities(window: Window): ITabContainerEntity[] {
     const desktop = window.selectedDesktop;
+    if (window.isDesktopLocked(desktop)) {
+      return [];
+    }
+
     const selectedTabContainer = desktop.selectedTabContainer;
     return desktop.tabContainers.map((tc) => ({
       id: tc.id.toString(),

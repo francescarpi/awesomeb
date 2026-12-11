@@ -52,6 +52,10 @@ export class BrowserToRenderer {
   }
 
   refreshOneTab(window: Window, desktop: Desktop, tab: Tab) {
+    if (window.isDesktopLocked(desktop)) {
+      return;
+    }
+
     const selectedTabContainer = desktop.selectedTabContainer;
     window.sendMessage(
       'tabs:refresh-one',
@@ -60,7 +64,8 @@ export class BrowserToRenderer {
   }
 
   refreshURLBar(window: Window, tabData: IDesConTab | null) {
-    window.sendMessage('urlbar:refresh', this._browser.renderer.urlBarData(tabData));
+    const visibleTabData = tabData && window.isDesktopLocked(tabData.desktop) ? null : tabData;
+    window.sendMessage('urlbar:refresh', this._browser.renderer.urlBarData(visibleTabData));
   }
 
   refreshTabFindInPageResult(tab: Tab, requestId: TFindInPageId) {
@@ -179,7 +184,13 @@ export class BrowserToRenderer {
   refreshMediaSession(win: Window) {
     const selectedTab = win.selectedTab;
     const session = this._browser.mediaManager.lastSession;
-    if (!session || !session.data || (selectedTab && selectedTab.tab.id === session.tabId)) {
+    const owner = session ? this._browser.getTab(session.tabId) : null;
+    if (
+      !session ||
+      !session.data ||
+      (selectedTab && selectedTab.tab.id === session.tabId) ||
+      (owner && owner.window.isDesktopLocked(owner.desktop))
+    ) {
       win.webContents.send('media:session-update', null);
       return;
     }

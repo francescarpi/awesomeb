@@ -73,6 +73,7 @@ export function registerBrowserEvents(browser: Browser) {
       browser.toRenderer.refreshTabContainers(window);
       browser.toRenderer.refreshURLBar(window, selectedTab);
       browser.toRenderer.refreshTabSwitcher(window);
+      browser.toRenderer.refreshMediaSession(window);
 
       window.renderViews();
 
@@ -89,6 +90,8 @@ export function registerBrowserEvents(browser: Browser) {
     'desktop:protection-did-change',
     async (window: Window, _desktop: Desktop) => {
       browser.toRenderer.refreshDesktops(window);
+      browser.toRenderer.refreshTabContainers(window);
+      browser.toRenderer.refreshMediaSession(window);
       window.renderViews();
       browser.toRenderer.refreshDesktopLock(window);
       browser.refreshMainMenu();

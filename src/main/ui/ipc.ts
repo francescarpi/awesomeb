@@ -76,7 +76,7 @@ export function setupUIIPC(browser: Browser) {
     browser,
     [windowChecker, viewChecker.bind(null, ['urlbar'])],
     async ({ win }) => {
-      const tab = win.selectedTab;
+      const tab = win.visibleSelectedTab;
       if (!tab) {
         return null;
       }

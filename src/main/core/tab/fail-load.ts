@@ -32,7 +32,7 @@ export class FailLoad extends UIPageView {
   }
 
   checkVisibility(window: Window) {
-    const selectedTab = window.selectedTab;
+    const selectedTab = window.visibleSelectedTab;
     this.setVisible(selectedTab?.tab.id === this.tab.id);
   }
 

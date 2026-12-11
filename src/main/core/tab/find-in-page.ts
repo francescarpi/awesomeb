@@ -43,7 +43,7 @@ export class FindInPage extends UIPageView {
   }
 
   checkVisibility(window: Window) {
-    const selectedTab = window.selectedTab;
+    const selectedTab = window.visibleSelectedTab;
     const visibleTabs: number[] = [];
 
     if (selectedTab) {

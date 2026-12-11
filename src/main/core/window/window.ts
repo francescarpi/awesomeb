@@ -580,6 +580,10 @@ export class Window extends UIWindow {
     return null;
   }
 
+  get visibleSelectedTab(): IDesConTab | null {
+    return this.isSelectedDesktopLocked ? null : this.selectedTab;
+  }
+
   showTooltip(tooltip: string, x: number, y: number) {
     this.hideTooltip();
 
