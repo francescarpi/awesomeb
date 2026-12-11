@@ -23,7 +23,7 @@ El desbloqueo no se mantiene: si cambias a otro escritorio y vuelves, tendrás q
 
 ## Dónde se ocultan sus pestañas
 
-Mientras un escritorio esté protegido, sus pestañas no aparecerán en:
+Mientras un escritorio esté bloqueado, sus pestañas no aparecerán en:
 
 * El buscador de pestañas y el selector de pestañas.
 * Pestaña siguiente / anterior, que se lo saltarán.
@@ -31,14 +31,17 @@ Mientras un escritorio esté protegido, sus pestañas no aparecerán en:
 * Las pestañas que pueden ver las extensiones.
 * El reproductor multimedia del *sidebar*.
 
+Cuando lo desbloquees, y mientras sigas en él, sus pestañas volverán a aparecer como siempre.
+
 ## Mientras está bloqueado
 
 Mientras no escribas la contraseña:
 
-* Solo podrás cambiar de escritorio, seleccionar una pestaña de otro escritorio, reabrir pestañas cerradas y usar las acciones de ventana (nueva ventana, cerrar, minimizar, maximizar). Comandos como abrir una pestaña, cerrarla o recargarla no harán nada.
-* Los enlaces que abras desde otras aplicaciones irán al escritorio anterior, o al primero que no tenga contraseña.
+* Podrás trabajar con los escritorios (cambiar, añadir o moverlos), seleccionar una pestaña de otro escritorio, reabrir pestañas cerradas, ir a una pestaña que requiere tu atención y usar las acciones de ventana (nueva ventana, cerrar, minimizar, maximizar), entre otras pocas. Comandos como abrir una pestaña, cerrarla o recargarla no harán nada.
+* Los enlaces que abras desde otras aplicaciones irán al escritorio anterior, o al primero que no tenga contraseña. Si todos los escritorios tienen contraseña, se abrirán en el bloqueado y los verás al desbloquearlo.
 * Sus páginas no podrán abrir nuevas pestañas ni ventanas.
-* Los diálogos de sus páginas (`alert`, `confirm`, `prompt`) se descartarán, y sus peticiones de permisos, de inicio de sesión y de certificado de cliente se denegarán. Los permisos denegados no se guardan, así que volverán a pedirse más adelante.
+* Los diálogos de sus páginas (`alert`, `confirm`, `prompt`) se descartarán, y sus peticiones de inicio de sesión y de certificado de cliente se cancelarán.
+* Las peticiones de permisos que tendrían que preguntarte se denegarán, y esa denegación no se guarda, así que volverán a pedirse más adelante. Los permisos que ya concediste, y los que se conceden automáticamente con los permisos estándar, seguirán funcionando.
 
 ## Quitar la contraseña
 
