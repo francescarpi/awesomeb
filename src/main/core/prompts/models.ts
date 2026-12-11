@@ -1,8 +1,10 @@
 import { IpcMainEvent } from 'electron';
 import type { IWinDesConTab } from '~/types';
+import type { UIModal } from '@/ui';
 
 export class PromptBase {
   public modalId: number | null = null;
+  private modal: UIModal | null = null;
 
   constructor(
     private readonly tabData: IWinDesConTab,
@@ -14,12 +16,16 @@ export class PromptBase {
     const modal = this.tabData.window.modal.open(`prompt-${this.type}`, {
       query: this.query(),
     });
+    this.modal = modal;
     this.modalId = modal.wcId;
   }
 
   hide() {
     if (this.modalId) {
-      this.tabData.window.modal.close();
+      if (this.tabData.window.modal.modal === this.modal) {
+        this.tabData.window.modal.close();
+      }
+      this.modal = null;
       this.modalId = null;
     }
   }

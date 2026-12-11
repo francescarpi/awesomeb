@@ -15,6 +15,7 @@ import log from 'electron-log';
 import { refreshUrlBarOrTab, refreshTabAttentionState } from './events.herlpers';
 import { UIPageView } from '@/ui';
 import { Download } from '../downloads/download';
+import { TAB_LIST_MODALS } from '../window/constants';
 
 const scopeLog = log.scope('BrowserEvents');
 
@@ -135,8 +136,26 @@ export function registerBrowserEvents(browser: Browser) {
     browser.toRenderer.refreshLayoutData(window);
 
     window.renderViews();
+    browser.toRenderer.refreshDesktopLock(window);
     browser.refreshMainMenu();
   });
+
+  //--------------------------------------------------------------------------------------
+  browser.eventsChannel.on(
+    'window:desktop-did-relock',
+    async (_window: Window, desktop: Desktop) => {
+      for (const { tab } of desktop.tabs) {
+        tab.cancelPendingRequests();
+      }
+
+      for (const win of browser.windows) {
+        const page = win.modal.modal?.page;
+        if (page && TAB_LIST_MODALS.has(page)) {
+          win.modal.close();
+        }
+      }
+    },
+  );
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('desktop:name-did-change', async (window: Window, _desktop: Desktop) => {

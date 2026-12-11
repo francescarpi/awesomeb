@@ -30,6 +30,7 @@ export function desktopMenu(browser: Browser, window: Window, desktop: Desktop):
     {
       label: t('menu:contextDesktop.rename'),
       icon: getIcon(EIcon.Edit),
+      enabled: window.canOpenModal('rename-desktop'),
       click: () => {
         window.openModal('rename-desktop', {
           query: { desktopId: desktop.id.toString() },
@@ -39,6 +40,7 @@ export function desktopMenu(browser: Browser, window: Window, desktop: Desktop):
     {
       label: t('menu:contextDesktop.changeTheme'),
       icon: getIcon(EIcon.Theme),
+      enabled: window.canOpenModal('desktop-theme'),
       click: () => {
         window.openModal('desktop-theme', {
           query: { desktopId: desktop.id.toString() },
@@ -50,6 +52,7 @@ export function desktopMenu(browser: Browser, window: Window, desktop: Desktop):
         ? t('menu:contextDesktop.unprotect')
         : t('menu:contextDesktop.protect'),
       icon: getIcon(EIcon.Lock),
+      enabled: window.canOpenModal('desktop-password'),
       click: () => {
         window.openModal('desktop-password', {
           query: {

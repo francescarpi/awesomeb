@@ -100,10 +100,15 @@ export class Window extends UIWindow {
     }
 
     const current = this._desktops.get(this._selectedDesktopId) ?? null;
+    const relocked = this._unlockedDesktop;
     this._previousDesktop = current;
     this._unlockedDesktop = null;
     this._selectedDesktopId = id;
     this._desktopVisit++;
+
+    if (relocked) {
+      this.browser.eventsChannel.emit('window:desktop-did-relock', this, relocked);
+    }
   }
 
   get desktopVisit(): number {

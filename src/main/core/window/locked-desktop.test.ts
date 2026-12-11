@@ -350,4 +350,51 @@ describe('Pending tab requests when a desktop locks again', () => {
     expect(window.prompts.current).toBeNull();
     expect(window.modal.isOpen).toBe(false);
   });
+
+  test('pending requests are cancelled on relock even when their modal is gone', () => {
+    const login = vi.fn();
+    const permission = vi.fn();
+    protectedTab.tab.setBasicAuthCallback(login);
+    protectedTab.tab.addPermissionRequest(['camera', 'secret.example.com', 'u', permission]);
+
+    window.selectDesktop(1);
+
+    expect(login).toHaveBeenCalledWith();
+    expect(permission).toHaveBeenCalledWith(false);
+    expect(protectedTab.tab.requestPermission).toBeNull();
+  });
+
+  test('tab lists are closed in every window when a desktop relocks', () => {
+    const other = browser.createWindow(2);
+    other.createDefaultDesktops();
+    window.modal.open('select-tab');
+    other.modal.open('open-closed');
+
+    window.selectDesktop(1);
+
+    expect(window.modal.isOpen).toBe(false);
+    expect(other.modal.isOpen).toBe(false);
+  });
+
+  test('tab lists stay open when no desktop relocks', () => {
+    window.selectDesktop(1);
+    window.modal.open('select-tab');
+
+    window.selectDesktop(2);
+
+    expect(window.modal.isOpen).toBe(true);
+  });
+
+  test('dismissing an old prompt does not close a modal that replaced it', () => {
+    const event = { returnValue: 'unset', sender: { getURL: () => 'http://secret.example.com' } };
+    window.prompts.enqueue(new AlertPrompt(protectedTab, event as unknown as IpcMainEvent, 'hi'));
+    const login = window.modal.open('login', { query: { tabId: '999' } });
+
+    window.selectDesktop(1);
+    window.closeBlockedModal();
+
+    expect(event.returnValue).toBeUndefined();
+    expect(window.prompts.current).toBeNull();
+    expect(window.modal.modal).toBe(login);
+  });
 });

@@ -45,3 +45,5 @@ export const TAB_REQUEST_MODALS: ReadonlySet<string> = new Set([
   'request-permission',
   'client-certificate',
 ]);
+
+export const TAB_LIST_MODALS: ReadonlySet<string> = new Set(['select-tab', 'open-closed']);

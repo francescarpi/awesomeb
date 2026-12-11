@@ -71,4 +71,23 @@ describe('desktopMenu protection entries', () => {
 
     expect(item(t('menu:contextDesktop.addTabsToBookmarks'))!.enabled).toBe(false);
   });
+
+  test('disables actions that need an unlock on a locked desktop', () => {
+    window.getDesktop(2)!.setPassword('pw');
+    window.selectDesktop(2);
+
+    desktopMenu(browser, window, window.getDesktop(2)!);
+
+    expect(item(t('menu:contextDesktop.rename'))!.enabled).toBe(false);
+    expect(item(t('menu:contextDesktop.changeTheme'))!.enabled).toBe(false);
+    expect(item(t('menu:contextDesktop.unprotect'))!.enabled).toBe(false);
+  });
+
+  test('keeps those actions enabled on an unlocked desktop', () => {
+    desktopMenu(browser, window, window.getDesktop(1)!);
+
+    expect(item(t('menu:contextDesktop.rename'))!.enabled).toBe(true);
+    expect(item(t('menu:contextDesktop.changeTheme'))!.enabled).toBe(true);
+    expect(item(t('menu:contextDesktop.protect'))!.enabled).toBe(true);
+  });
 });
