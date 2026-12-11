@@ -40,12 +40,10 @@ export class ChromeTabs {
     _extension: IExtension,
     props: chrome.tabs.QueryInfo,
   ): Promise<chrome.tabs.Tab[]> {
-    const tabs = props.currentWindow ? window.tabs : this._browser.tabs;
-    const selectedTab = window.selectedTab;
-
-    if (!tabs) {
-      return [];
-    }
+    const tabs = props.currentWindow
+      ? window.tabs.filter((t) => !window.isDesktopLocked(t.desktop))
+      : this._browser.tabs.filter((t) => this._browser.isTabAccessible(t));
+    const selectedTab = window.visibleSelectedTab;
 
     let response = tabs.map((tabData, idx) =>
       tabToChromeTab(window, tabData, idx, tabData.tab.id === selectedTab?.tab.id),
@@ -122,7 +120,7 @@ export class ChromeTabs {
 
   async getCurrent(): Promise<chrome.tabs.Tab | undefined> {
     const selected = this._browser.selectedTab;
-    if (!selected) {
+    if (!selected || !this._browser.isTabAccessible(selected)) {
       return undefined;
     }
     return tabToChromeTab(selected.window, selected, 0, true);

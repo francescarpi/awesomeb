@@ -489,5 +489,23 @@
   },
   "tabEmoji": {
     "clear": "Clear emoji"
+  },
+  "desktopLock": {
+    "title": "Protected desktop",
+    "password": "Password",
+    "unlock": "Unlock",
+    "back": "Back",
+    "wrongPassword": "Wrong password"
+  },
+  "desktopPassword": {
+    "protectTitle": "Protect desktop",
+    "unprotectTitle": "Remove desktop password",
+    "password": "Password",
+    "confirmPassword": "Repeat password",
+    "currentPassword": "Current password",
+    "emptyPassword": "Enter a password",
+    "passwordsDontMatch": "Passwords don't match",
+    "wrongPassword": "Wrong password",
+    "notice": "The password hides the desktop in AwesomeB. It doesn't encrypt your tabs, history or cookies."
   }
 }

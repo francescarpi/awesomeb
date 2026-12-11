@@ -24,6 +24,7 @@ import type {
   IConTab,
   IConfigTag,
   ITheme,
+  IDesktopLockData,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -68,6 +69,16 @@ export class BrowserRenderer {
       shortName: desk.shortName,
       longName: desk.longName,
     }));
+  }
+
+  desktopLock(window: Window): IDesktopLockData {
+    const desktop = window.selectedDesktop;
+    return {
+      visit: window.desktopVisit,
+      desktopLabel: desktop.label,
+      canGoBack: window.fallbackDesktop !== null,
+      theme: this.theme(desktop),
+    };
   }
 
   theme(desktop: Desktop): ITheme {
@@ -218,6 +229,10 @@ export class BrowserRenderer {
     const tabContainers: ITabContainer[] = [];
 
     for (const desktop of window.desktops) {
+      if (window.isDesktopLocked(desktop)) {
+        continue;
+      }
+
       let shortcutCounter = 0;
       const selectedTabContainer = desktop.selectedTabContainer;
       for (const tc of desktop.tabContainers) {
@@ -320,7 +335,7 @@ export class BrowserRenderer {
     const selectedTab = selectedDesktop.selectedTabContainer?.selectedTab;
 
     return tabs
-      .filter((t) => !t.tab.isClosed)
+      .filter((t) => !t.tab.isClosed && this.browser.isTabAccessible(t))
       .map((item) => ({
         id: item.tab.id.toString(),
         label: item.tab.title,
@@ -359,6 +374,10 @@ export class BrowserRenderer {
 
   tabContainersEntities(window: Window): ITabContainerEntity[] {
     const desktop = window.selectedDesktop;
+    if (window.isDesktopLocked(desktop)) {
+      return [];
+    }
+
     const selectedTabContainer = desktop.selectedTabContainer;
     return desktop.tabContainers.map((tc) => ({
       id: tc.id.toString(),
@@ -407,7 +426,9 @@ export class BrowserRenderer {
 
   tabSwitcherData(window: Window): ITabSwitcherTab[] {
     const sortedTabs = window.tabs
-      .filter((tab) => !tab.tab.suspended && !tab.tab.isClosed)
+      .filter(
+        (tab) => !tab.tab.suspended && !tab.tab.isClosed && !window.isDesktopLocked(tab.desktop),
+      )
       .sort((a, b) => a.tab.lastAccessed - b.tab.lastAccessed)
       .reverse();
 
@@ -427,7 +448,7 @@ export class BrowserRenderer {
   }
 
   closedTabsEntities(): IEntity[] {
-    return this.browser.closedTabs.map((tab) => ({
+    return this.browser.accessibleClosedTabs.map((tab) => ({
       id: tab.tab.id.toString(),
       label: tab.tab.title,
       extra: dayjs(tab.tab.closedAt).format('YYYY-MM-DD HH:mm:ss'),

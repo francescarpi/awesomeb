@@ -310,5 +310,13 @@
   "bookmarksAddDesktop": {
     "name": "Guardar pestañas del escritorio",
     "description": "Guarda las pestañas del escritorio en marcadores"
+  },
+  "protectDesktop": {
+    "name": "Proteger escritorio con contraseña",
+    "description": "Pide una contraseña antes de mostrar el escritorio actual"
+  },
+  "unprotectDesktop": {
+    "name": "Quitar contraseña del escritorio",
+    "description": "Deja de pedir contraseña en el escritorio actual"
   }
 }

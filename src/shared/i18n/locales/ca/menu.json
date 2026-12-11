@@ -70,7 +70,9 @@
     "rename": "Canvia el nom",
     "changeTheme": "Canvia el tema",
     "moveLeft": "Mou a l'esquerra",
-    "moveRight": "Mou a la dreta"
+    "moveRight": "Mou a la dreta",
+    "protect": "Protegir amb contrasenya…",
+    "unprotect": "Treure la contrasenya…"
   },
   "contextTab": {
     "reload": "Recarrega",

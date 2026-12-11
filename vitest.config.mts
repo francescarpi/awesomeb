@@ -12,6 +12,6 @@ export default defineConfig({
   },
   test: {
     setupFiles: ['vitest.setup.ts'],
-    exclude: ['node_modules/**', '.opencode/**', 'dist/**', 'docs/**'],
+    exclude: ['node_modules/**', '.git/**', '.opencode/**', 'dist/**', 'docs/**'],
   },
 });

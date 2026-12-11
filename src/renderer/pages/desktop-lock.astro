@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base>
+  <div id="main-container" class="fixed inset-0 flex flex-col p-2" style="app-region: drag">
+    <div
+      id="desktop-lock-window-btns"
+      class="flex items-center gap-1 h-9 shrink-0"
+      style="app-region: no-drag"
+    ></div>
+    <div class="flex-1 flex items-center justify-center">
+      <div id="desktop-lock-content" style="app-region: no-drag"></div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { Renderer, h, c, input, getSearchParams, type VNode } from '#/scripts';
+  import { applyTheme, renderWindowButtons } from '#/scripts/window';
+  import type { IDesktopLockData } from '~/types';
+  import LockIcon from '#/icons/lock.svg?raw';
+
+  interface IState {
+    label: string;
+    canGoBack: boolean;
+    error: boolean;
+    loading: boolean;
+  }
+
+  const { winId } = getSearchParams();
+
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:desktopLock.title' },
+    { key: 'pages:desktopLock.password' },
+    { key: 'pages:desktopLock.unlock' },
+    { key: 'pages:desktopLock.back' },
+    { key: 'pages:desktopLock.wrongPassword' },
+  ]);
+
+  document.title = t['pages:desktopLock.title'];
+
+  const state: IState = { label: '', canGoBack: false, error: false, loading: false };
+  let visit: number | null = null;
+
+  const passwordField = () => document.getElementById('desktop-lock-password') as HTMLInputElement;
+
+  function setState(next: Partial<IState>) {
+    Object.assign(state, next);
+    renderer.update(view());
+  }
+
+  function resetPassword() {
+    const field = passwordField();
+    field.value = '';
+    field.focus();
+  }
+
+  function goBack() {
+    if (state.canGoBack) {
+      abDesktops.leaveLocked(winId);
+    }
+  }
+
+  async function unlock(event: Event) {
+    event.preventDefault();
+    const password = passwordField().value;
+    if (password.length === 0 || state.loading) return;
+
+    const attemptVisit = visit;
+    setState({ loading: true });
+    const unlocked = await abDesktops.unlock(winId, password);
+    if (attemptVisit !== visit) return;
+
+    setState({ loading: false, error: !unlocked });
+    resetPassword();
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      goBack();
+    }
+  }
+
+  function passwordInput(): VNode {
+    const field = input('desktop-lock-password', t['pages:desktopLock.password'], '', {
+      type: 'password',
+      onInput: clearError,
+    });
+    field.props.class = c(field.props.class as string, state.error && 'input-error');
+    return field;
+  }
+
+  function clearError() {
+    if (state.error) {
+      setState({ error: false });
+    }
+  }
+
+  function view(): VNode {
+    return h(
+      'form',
+      {
+        class:
+          'w-80 bg-base-200 text-base-content p-6 rounded-xl shadow-xl flex flex-col items-center gap-4',
+        onSubmit: unlock,
+      },
+      h('div', {
+        class: 'w-10 h-10 text-base-content/70 [&>svg]:w-full [&>svg]:h-full',
+        innerHTML: LockIcon,
+      }),
+      h(
+        'div',
+        { class: 'flex flex-col items-center gap-1 text-center' },
+        h('h1', { class: 'text-lg font-semibold' }, t['pages:desktopLock.title']),
+        h('p', { class: 'text-sm text-base-content/60 break-all' }, state.label),
+      ),
+      passwordInput(),
+      h(
+        'p',
+        { class: c('text-sm', 'text-error', !state.error && 'hidden') },
+        t['pages:desktopLock.wrongPassword'],
+      ),
+      h(
+        'div',
+        { class: 'flex w-full gap-2' },
+        h(
+          'button',
+          {
+            type: 'button',
+            class: c('btn', 'btn-sm', 'flex-1', !state.canGoBack && 'hidden'),
+            onClick: goBack,
+          },
+          t['pages:desktopLock.back'],
+        ),
+        h(
+          'button',
+          {
+            type: 'submit',
+            class: 'btn btn-sm btn-primary flex-1',
+            disabled: state.loading,
+          },
+          t['pages:desktopLock.unlock'],
+        ),
+      ),
+    );
+  }
+
+  function refresh(data: IDesktopLockData) {
+    applyTheme(data.theme);
+
+    if (data.visit === visit) {
+      setState({ label: data.desktopLabel, canGoBack: data.canGoBack });
+      return;
+    }
+
+    visit = data.visit;
+    setState({
+      label: data.desktopLabel,
+      canGoBack: data.canGoBack,
+      error: false,
+      loading: false,
+    });
+    resetPassword();
+  }
+
+  renderWindowButtons(winId, new Renderer(h('div', {})).render('desktop-lock-window-btns'));
+
+  const renderer = new Renderer(view()).render('desktop-lock-content');
+
+  refresh(await abDesktops.getLockData(winId));
+
+  abDesktops.onLockRefresh((_event, data) => refresh(data));
+
+  window.addEventListener('keydown', onKeydown);
+</script>

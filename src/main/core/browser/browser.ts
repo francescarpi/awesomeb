@@ -96,9 +96,14 @@ export class Browser {
 
       for (const deskStore of winStore.desktops) {
         const theme = getTheme(deskStore.theme);
-        const { shortName, longName } = deskStore;
+        const { shortName, longName, protection } = deskStore;
 
-        const desktop = newWindow.createDesktop(deskStore.id, { theme, shortName, longName });
+        const desktop = newWindow.createDesktop(deskStore.id, {
+          theme,
+          shortName,
+          longName,
+          protection,
+        });
         if (!desktop) continue;
 
         for (const tabConStore of deskStore.tabContainers) {
@@ -242,6 +247,11 @@ export class Browser {
       return;
     }
 
+    if (!window.isCommandAllowed(trigger)) {
+      scopeLog.info(`Command ${trigger} blocked: desktop ${window.selectedDesktop.id} is locked`);
+      return;
+    }
+
     const desktop = window.selectedDesktop;
     const tabContainer = desktop?.selectedTabContainer || null;
     const tab = tabContainer?.selectedTab || null;
@@ -348,7 +358,7 @@ export class Browser {
     }
 
     const selectedTab = this.selectedTab;
-    if (selectedTab && props?.targetId === 'current-tab') {
+    if (selectedTab && props?.targetId === 'current-tab' && this.isTabAccessible(selectedTab)) {
       selectedTab.tab.loadURL(url);
       return selectedTab;
     }
@@ -841,8 +851,20 @@ export class Browser {
     return this.tabs.some((t) => t.tab.isClosed);
   }
 
+  isTabAccessible(tabData: IWinDesConTab): boolean {
+    return !tabData.window.isDesktopLocked(tabData.desktop);
+  }
+
+  get accessibleClosedTabs(): IWinDesConTab[] {
+    return this.closedTabs.filter((t) => this.isTabAccessible(t));
+  }
+
+  get hasAccessibleClosedTabs(): boolean {
+    return this.tabs.some((t) => t.tab.isClosed && this.isTabAccessible(t));
+  }
+
   get mostRecentlyClosedTab(): IWinDesConTab | null {
-    const closedTabs = this.closedTabs;
+    const closedTabs = this.accessibleClosedTabs;
     if (closedTabs.length === 0) {
       return null;
     }

@@ -489,5 +489,23 @@
   },
   "tabEmoji": {
     "clear": "Quitar emoji"
+  },
+  "desktopLock": {
+    "title": "Escritorio protegido",
+    "password": "Contraseña",
+    "unlock": "Desbloquear",
+    "back": "Volver",
+    "wrongPassword": "Contraseña incorrecta"
+  },
+  "desktopPassword": {
+    "protectTitle": "Proteger escritorio",
+    "unprotectTitle": "Quitar contraseña del escritorio",
+    "password": "Contraseña",
+    "confirmPassword": "Repite la contraseña",
+    "currentPassword": "Contraseña actual",
+    "emptyPassword": "Escribe una contraseña",
+    "passwordsDontMatch": "Las contraseñas no coinciden",
+    "wrongPassword": "Contraseña incorrecta",
+    "notice": "La contraseña oculta el escritorio en AwesomeB. No cifra tus pestañas, historial ni cookies."
   }
 }

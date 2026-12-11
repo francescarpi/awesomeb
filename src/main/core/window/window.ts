@@ -1,8 +1,15 @@
-import { UIWindow, UITooltip, type IViewBoundsOptions } from '@/ui';
+import { UIWindow, UITooltip, type IViewBoundsOptions, type IModalProps } from '@/ui';
 import type { IProps, ISelectTabProps } from './types';
 import { Desktop, IDesktopProps, Browser, PromptsManager, Tab, TabContainer } from '@/core';
 import { isRemoteDebuggingEnabled } from '@/core/automation';
-import { MIN_DESKTOPS, MAX_DESKTOPS } from './constants';
+import {
+  MIN_DESKTOPS,
+  MAX_DESKTOPS,
+  LOCKED_DESKTOP_COMMANDS,
+  LOCKED_DESKTOP_MODALS,
+  SYSTEM_MODALS,
+  TAB_REQUEST_MODALS,
+} from './constants';
 import { MAX_SPLIT_TABS, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '~/constants';
 import {
   IContextualModalParams,
@@ -21,6 +28,9 @@ const scopeLog = log.scope('Window');
 export class Window extends UIWindow {
   private readonly _desktops: Map<TDesktopId, Desktop> = new Map();
   private _selectedDesktopId: TDesktopId;
+  private _previousDesktop: Desktop | null = null;
+  private _unlockedDesktop: Desktop | null = null;
+  private _desktopVisit = 0;
   private _whoInitiateRequireAttention: TTabId | null = null;
   public readonly prompts = new PromptsManager(this);
 
@@ -68,7 +78,7 @@ export class Window extends UIWindow {
       }
     }
 
-    this._selectedDesktopId = deskIds[newIndex];
+    this._setSelectedDesktopId(deskIds[newIndex]);
 
     const selectedTab = this.selectedTab;
     if (selectedTab) {
@@ -82,6 +92,150 @@ export class Window extends UIWindow {
     );
 
     return this.selectedDesktop;
+  }
+
+  private _setSelectedDesktopId(id: TDesktopId) {
+    if (id === this._selectedDesktopId) {
+      return;
+    }
+
+    const current = this._desktops.get(this._selectedDesktopId) ?? null;
+    const relocked = this._unlockedDesktop;
+    this._previousDesktop = current;
+    this._unlockedDesktop = null;
+    this._selectedDesktopId = id;
+    this._desktopVisit++;
+
+    if (relocked) {
+      this.browser.eventsChannel.emit('window:desktop-did-relock', this, relocked);
+    }
+  }
+
+  get desktopVisit(): number {
+    return this._desktopVisit;
+  }
+
+  isDesktopLocked(desktop: Desktop): boolean {
+    return desktop.isProtected && this._unlockedDesktop !== desktop;
+  }
+
+  get isSelectedDesktopLocked(): boolean {
+    const desktop = this._desktops.get(this._selectedDesktopId);
+    return desktop ? this.isDesktopLocked(desktop) : false;
+  }
+
+  unlockSelectedDesktop(password: string): boolean {
+    const desktop = this.selectedDesktop;
+    if (!this.isDesktopLocked(desktop) || !desktop.checkPassword(password)) {
+      return false;
+    }
+
+    this._unlockedDesktop = desktop;
+    this.browser.eventsChannel.emit('window:desktop-lock-did-change', this, desktop);
+    return true;
+  }
+
+  setDesktopPassword(id: TDesktopId, password: string): boolean {
+    const desktop = this.getDesktop(id);
+    if (!desktop || desktop.isProtected) {
+      return false;
+    }
+
+    const unlockedBefore = this._unlockedDesktop;
+    if (desktop === this.selectedDesktop) {
+      this._unlockedDesktop = desktop;
+    }
+
+    if (!desktop.setPassword(password)) {
+      this._unlockedDesktop = unlockedBefore;
+      return false;
+    }
+
+    return true;
+  }
+
+  removeDesktopPassword(id: TDesktopId, password: string): boolean {
+    const desktop = this.getDesktop(id);
+    if (!desktop || !desktop.removePassword(password)) {
+      return false;
+    }
+
+    if (this._unlockedDesktop === desktop) {
+      this._unlockedDesktop = null;
+    }
+
+    return true;
+  }
+
+  isCommandAllowed(trigger: string): boolean {
+    return !this.isSelectedDesktopLocked || LOCKED_DESKTOP_COMMANDS.has(trigger);
+  }
+
+  canOpenModal(page: TPage): boolean {
+    return !this.isSelectedDesktopLocked || LOCKED_DESKTOP_MODALS.has(page);
+  }
+
+  openModal(page: TPage, props?: IModalProps): boolean {
+    if (!this.canOpenModal(page)) {
+      scopeLog.info(`Modal ${page} blocked: desktop ${this.selectedDesktop.id} is locked`);
+      return false;
+    }
+
+    this.modal.open(page, props);
+    return true;
+  }
+
+  closeBlockedModal() {
+    this.prompts.dismissFromLockedDesktops();
+
+    const modal = this.modal.modal;
+    if (!modal) {
+      return;
+    }
+
+    if (TAB_REQUEST_MODALS.has(modal.page)) {
+      const tabData = this.getTab(Number(modal.query.tabId));
+      if (tabData && this.isDesktopLocked(tabData.desktop)) {
+        tabData.tab.cancelPendingRequests();
+        this.modal.close();
+      }
+      return;
+    }
+
+    if (!SYSTEM_MODALS.has(modal.page) && !this.canOpenModal(modal.page)) {
+      this.modal.close();
+    }
+  }
+
+  get fallbackDesktop(): Desktop | null {
+    const current = this.selectedDesktop;
+    const previous = this._previousDesktop;
+
+    if (
+      previous &&
+      previous !== current &&
+      this._desktops.get(previous.id) === previous &&
+      !previous.isProtected
+    ) {
+      return previous;
+    }
+
+    return (
+      this.desktops.sort((a, b) => a.id - b.id).find((d) => d !== current && !d.isProtected) ?? null
+    );
+  }
+
+  leaveLockedDesktop(): Desktop | null {
+    if (!this.isSelectedDesktopLocked) {
+      return null;
+    }
+
+    const target = this.fallbackDesktop;
+    if (!target) {
+      return null;
+    }
+
+    return this.selectDesktop(target.id);
   }
 
   createDesktop(id: TDesktopId, props?: IDesktopProps): Desktop | null {
@@ -116,6 +270,10 @@ export class Window extends UIWindow {
 
     this._desktops.delete(id);
 
+    if (this._previousDesktop === desktop) {
+      this._previousDesktop = null;
+    }
+
     const allDesktops = Array.from(this._desktops.values()).sort((a, b) => a.id - b.id);
     this._desktops.clear();
     for (let i = 0; i < allDesktops.length; i++) {
@@ -124,7 +282,10 @@ export class Window extends UIWindow {
     }
 
     if (nextSelectedDesktop) {
+      this._previousDesktop = null;
+      this._unlockedDesktop = null;
       this._selectedDesktopId = nextSelectedDesktop.id;
+      this._desktopVisit++;
     }
 
     this.browser.eventsChannel.emit('window:desktop-did-remove', this);
@@ -225,6 +386,9 @@ export class Window extends UIWindow {
       }
     };
     for (const desktop of desktops) {
+      if (this.isDesktopLocked(desktop)) {
+        continue;
+      }
       for (const tc of desktop.tabContainers) {
         walk(desktop, tc);
       }
@@ -274,7 +438,7 @@ export class Window extends UIWindow {
 
     const { desktop, tabContainer, tab } = result;
 
-    this._selectedDesktopId = desktop.id;
+    this._setSelectedDesktopId(desktop.id);
 
     tabContainer.selectTab(tab.id);
     desktop.selectTabContainer(tabContainer.id);
@@ -465,7 +629,9 @@ export class Window extends UIWindow {
   }
 
   get tabsRequireAttention(): IDesConTab[] {
-    const tabs = this.tabs.filter((conTab) => conTab.tab.requireAttention);
+    const tabs = this.tabs.filter(
+      (conTab) => conTab.tab.requireAttention && !this.isDesktopLocked(conTab.desktop),
+    );
     return tabs;
   }
 
@@ -484,6 +650,10 @@ export class Window extends UIWindow {
     }
 
     return null;
+  }
+
+  get visibleSelectedTab(): IDesConTab | null {
+    return this.isSelectedDesktopLocked ? null : this.selectedTab;
   }
 
   showTooltip(tooltip: string, x: number, y: number) {

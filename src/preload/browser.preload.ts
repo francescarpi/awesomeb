@@ -22,6 +22,7 @@ import type {
   TTabPreviewAction,
   ILayoutData,
   IDesktop,
+  IDesktopLockData,
   TPermissions,
   TShortcutMapId,
   TShortcutId,
@@ -94,6 +95,24 @@ const abDesktops = {
   },
   swap: (winId: TWindowId, desktopId: TDesktopId, targetDesktopId: TDesktopId) => {
     ipcRenderer.send('desktops:swap', { winId, desktopId, targetDesktopId });
+  },
+  getLockData: async (winId: TWindowId) => {
+    return await ipcRenderer.invoke('desktops:get-lock-data', { winId });
+  },
+  onLockRefresh: (callback: (event: IpcRendererEvent, data: IDesktopLockData) => void) => {
+    ipcRenderer.on('desktop-lock:refresh', callback);
+  },
+  unlock: async (winId: TWindowId, password: string) => {
+    return await ipcRenderer.invoke('desktops:unlock', { winId, password });
+  },
+  leaveLocked: (winId: TWindowId) => {
+    ipcRenderer.send('desktops:leave-locked', { winId });
+  },
+  setPassword: async (winId: TWindowId, desktopId: TDesktopId, password: string) => {
+    return await ipcRenderer.invoke('desktops:set-password', { winId, desktopId, password });
+  },
+  removePassword: async (winId: TWindowId, desktopId: TDesktopId, password: string) => {
+    return await ipcRenderer.invoke('desktops:remove-password', { winId, desktopId, password });
   },
 };
 

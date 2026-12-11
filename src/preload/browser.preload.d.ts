@@ -21,6 +21,7 @@ import type {
   TTabPreviewAction,
   ILayoutData,
   IDesktop,
+  IDesktopLockData,
   TPermissions,
   IShortcutMap,
   TShortcutMapId,
@@ -70,6 +71,12 @@ declare global {
     onThemeRefresh: (callback: (event: IpcRendererEvent, theme: ITheme) => void) => void;
     all: (winId: TWindowId) => Promise<IDesktop[]>;
     swap: (winId: TWindowId, desktopId: TDesktopId, targetDesktopId: TDesktopId) => void;
+    getLockData: (winId: TWindowId) => Promise<IDesktopLockData>;
+    onLockRefresh: (callback: (event: IpcRendererEvent, data: IDesktopLockData) => void) => void;
+    unlock: (winId: TWindowId, password: string) => Promise<boolean>;
+    leaveLocked: (winId: TWindowId) => void;
+    setPassword: (winId: TWindowId, desktopId: TDesktopId, password: string) => Promise<boolean>;
+    removePassword: (winId: TWindowId, desktopId: TDesktopId, password: string) => Promise<boolean>;
   };
 
   //--------------------------------------------------------------------------------------

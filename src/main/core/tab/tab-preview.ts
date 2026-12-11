@@ -16,7 +16,7 @@ export class TabPreview extends UIPageView {
   }
 
   checkVisibility(window: Window) {
-    const selectedTab = window.selectedTab;
+    const selectedTab = window.visibleSelectedTab;
     if (
       selectedTab?.tab.id === this.tab.id ||
       selectedTab?.tab.tabPreview?.tab.id === this.tab.id

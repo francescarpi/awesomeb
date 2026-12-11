@@ -62,6 +62,12 @@ export function handleLoginEvent(browser: Browser, args: LoginEventArgs): void {
     return;
   }
 
+  if (!browser.isTabAccessible(result)) {
+    scopeLog.info(`Login for ${authInfo.host} cancelled: its desktop is locked`);
+    callback();
+    return;
+  }
+
   result.tab.setBasicAuthCallback(callback);
   result.window.modal.open('login', {
     query: {

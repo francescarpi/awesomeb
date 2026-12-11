@@ -71,7 +71,7 @@ export class Tab extends UIView {
   }
 
   checkVisibility(window: Window) {
-    const selectedTab = window.selectedTab;
+    const selectedTab = window.visibleSelectedTab;
     const visibleTabs: number[] = [];
 
     if (selectedTab) {
@@ -502,6 +502,18 @@ export class Tab extends UIView {
 
   resolvePermissionRequest() {
     this._permissionRequests.shift();
+  }
+
+  cancelPendingRequests() {
+    this._basicAuthCallback?.();
+    this._basicAuthCallback = null;
+
+    this._clientCertificatesAndCallback?.[1](null as unknown as Certificate);
+    this._clientCertificatesAndCallback = null;
+
+    for (const [, , , callback] of this._permissionRequests.splice(0)) {
+      callback(false);
+    }
   }
 
   get requestPermission(): TPermissionRequest | null {

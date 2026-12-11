@@ -99,6 +99,7 @@ export default defineConfig({
             { label: 'Move', translations: { 'ca': 'Moure', 'es': 'Mover' }, slug: 'desktops/move' },
             { label: 'Add', translations: { 'ca': 'Afegir', 'es': 'Añadir' }, slug: 'desktops/add' },
             { label: 'Suspend', translations: { 'ca': 'Suspendre', 'es': 'Suspender' }, slug: 'desktops/suspend' },
+            { label: 'Password', translations: { 'ca': 'Contrasenya', 'es': 'Contraseña' }, slug: 'desktops/protect' },
           ],
         },
         {

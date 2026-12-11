@@ -17,6 +17,7 @@ export enum EIcon {
   Forward = 'forward.png',
   Horizontal = 'horizontal.png',
   Info = 'info.png',
+  Lock = 'lock.png',
   Logo = 'logo.png',
   Maximize = 'maximize.png',
   Move = 'move.png',

@@ -1,9 +1,16 @@
 import log from 'electron-log';
 import { Browser, tabMarks, Window } from '@/core';
-import { TMarksAction } from '~/types';
+import { ITabMark, TMarksAction } from '~/types';
 import { createHandler, windowChecker, viewChecker } from '@/utils';
 
 const scopeLog = log.scope('TabMarksIPC');
+
+function accessibleMarks(browser: Browser): ITabMark[] {
+  return tabMarks.all.filter((mark) => {
+    const tabData = browser.getTab(mark.tabId);
+    return !tabData || browser.isTabAccessible(tabData);
+  });
+}
 
 export function setupTabMarksIpc(browser: Browser) {
   //--------------------------------------------------------------------------------------
@@ -13,7 +20,7 @@ export function setupTabMarksIpc(browser: Browser) {
     browser,
     [windowChecker, viewChecker.bind(null, ['tab-marks'])],
     async () => {
-      return tabMarks.all;
+      return accessibleMarks(browser);
     },
   );
 
@@ -35,7 +42,7 @@ export function setupTabMarksIpc(browser: Browser) {
     browser,
     [windowChecker, viewChecker.bind(null, ['tab-marks'])],
     async ({ win, action }) => {
-      const selectedTabData = win.selectedTab;
+      const selectedTabData = win.visibleSelectedTab;
 
       switch (action.id) {
         case 'deleteAll':
@@ -70,12 +77,16 @@ export function setupTabMarksIpc(browser: Browser) {
             break;
           }
 
+          if (win.isDesktopLocked(tabData.desktop)) {
+            break;
+          }
+
           win.hideTabMarks();
           win.selectTab(mark.tabId);
         }
       }
 
-      return tabMarks.all;
+      return accessibleMarks(browser);
     },
   );
 }

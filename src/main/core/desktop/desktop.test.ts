@@ -68,6 +68,64 @@ describe('Desktop', () => {
     expect(emitSpy).toHaveBeenCalledWith('desktop:name-did-change', d.window, d);
   });
 
+  test('a new desktop is not protected', () => {
+    const d = window.getDesktop(2)!;
+    expect(d.isProtected).toBe(false);
+    expect(d.protection).toBeNull();
+    expect(d.checkPassword('')).toBe(false);
+  });
+
+  test('setPassword protects the desktop', () => {
+    const d = window.getDesktop(2)!;
+    expect(d.setPassword('s3cret')).toBe(true);
+    expect(d.isProtected).toBe(true);
+    expect(d.checkPassword('s3cret')).toBe(true);
+    expect(d.checkPassword('wrong')).toBe(false);
+  });
+
+  test('setPassword rejects an empty password', () => {
+    const d = window.getDesktop(2)!;
+    expect(d.setPassword('')).toBe(false);
+    expect(d.isProtected).toBe(false);
+  });
+
+  test('setPassword replaces the previous password', () => {
+    const d = window.getDesktop(2)!;
+    d.setPassword('first');
+    d.setPassword('second');
+    expect(d.checkPassword('first')).toBe(false);
+    expect(d.checkPassword('second')).toBe(true);
+  });
+
+  test('removePassword requires the current password', () => {
+    const d = window.getDesktop(2)!;
+    d.setPassword('s3cret');
+    expect(d.removePassword('wrong')).toBe(false);
+    expect(d.isProtected).toBe(true);
+    expect(d.removePassword('s3cret')).toBe(true);
+    expect(d.isProtected).toBe(false);
+  });
+
+  test('restores protection from props', () => {
+    const d = window.getDesktop(2)!;
+    d.setPassword('s3cret');
+    const restored = window.createDesktop(6, { protection: d.protection })!;
+    expect(restored.isProtected).toBe(true);
+    expect(restored.checkPassword('s3cret')).toBe(true);
+  });
+
+  test('protection changes emit desktop:protection-did-change', () => {
+    const d = window.getDesktop(2)!;
+    const emitSpy = vi.spyOn(d.browser.eventsChannel, 'emit');
+    d.setPassword('s3cret');
+    expect(emitSpy).toHaveBeenCalledWith('desktop:protection-did-change', d.window, d);
+    emitSpy.mockClear();
+    d.removePassword('wrong');
+    expect(emitSpy).not.toHaveBeenCalledWith('desktop:protection-did-change', d.window, d);
+    d.removePassword('s3cret');
+    expect(emitSpy).toHaveBeenCalledWith('desktop:protection-did-change', d.window, d);
+  });
+
   test('move tabcontainer up and down works correctly', () => {
     const d = window.getDesktop(2)!;
     const tc1 = d.createTabContainer(browser.idGenerator.nextTabContainerId);

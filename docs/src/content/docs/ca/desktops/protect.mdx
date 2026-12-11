@@ -1,0 +1,54 @@
+---
+title: Contrasenya
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="la contrasenya de l'escriptori" command="protectDesktop" contextMenu="contextDesktop.protect" />
+
+Pots protegir un escriptori amb una contrasenya per a mantenir-ne el contingut privat.
+
+En posar la contrasenya l'hauràs d'escriure dues vegades. Si la poses a l'escriptori on ets, continuarà obert fins que en surtis.
+
+## Entrar en un escriptori protegit
+
+Cada vegada que vagis a un escriptori protegit veuràs una pantalla que ocupa tota la finestra i et demana la contrasenya. Fins que no l'escriguis no veuràs les seves pestanyes al *sidebar*, la barra d'adreces ni el contingut de cap de les seves pestanyes.
+
+Des d'aquesta pantalla podràs:
+
+* **Desbloquejar** l'escriptori escrivint la contrasenya.
+* **Tornar** a l'escriptori anterior, o al primer que no tingui contrasenya. També pots prémer `Escape`. Si tots els escriptoris tenen contrasenya, no hi ha on tornar, així que aquesta opció no estarà disponible.
+
+El desbloqueig no es manté: si canvies a un altre escriptori i hi tornes, hauràs d'escriure la contrasenya una altra vegada.
+
+## On s'amaguen les seves pestanyes
+
+Mentre un escriptori estigui bloquejat, les seves pestanyes no apareixeran a:
+
+* El cercador de pestanyes i el selector de pestanyes.
+* Pestanya següent / anterior, que se'l saltaran.
+* Les pestanyes tancades i les marques de pestanyes.
+* Les pestanyes que poden veure les extensions.
+* El reproductor multimèdia del *sidebar*.
+
+Quan el desbloquegis, i mentre hi continuïs, les seves pestanyes tornaran a aparèixer com sempre.
+
+## Mentre està bloquejat
+
+Mentre no escriguis la contrasenya:
+
+* Podràs treballar amb els escriptoris (canviar-los, afegir-ne o moure'ls), seleccionar una pestanya d'un altre escriptori, reobrir pestanyes tancades, anar a una pestanya que requereix la teva atenció i utilitzar les accions de finestra (finestra nova, tancar, minimitzar, maximitzar), entre unes poques més. Comandes com obrir una pestanya, tancar-la o recarregar-la no faran res.
+* Els enllaços que obris des d'altres aplicacions aniran a l'escriptori anterior, o al primer que no tingui contrasenya. Si tots els escriptoris tenen contrasenya, s'obriran al bloquejat i els veuràs en desbloquejar-lo.
+* Les seves pàgines no podran obrir pestanyes ni finestres noves.
+* Els diàlegs de les seves pàgines (`alert`, `confirm`, `prompt`) es descartaran, i les seves peticions d'inici de sessió i de certificat de client es cancel·laran.
+* Les peticions de permisos que t'haurien de preguntar es denegaran, i aquesta denegació no es desa, així que es tornaran a demanar més endavant. Els permisos que ja vas concedir, i els que es concedeixen automàticament amb els permisos estàndard, continuaran funcionant.
+
+## Treure la contrasenya
+
+<FeatureAccess entity="treure la contrasenya de l'escriptori" command="unprotectDesktop" contextMenu="contextDesktop.unprotect" />
+
+Per a treure la protecció hauràs d'escriure la contrasenya actual.
+
+:::note
+La contrasenya amaga l'escriptori dins d'**AwesomeB**, però no xifra res. Les URL de les seves pestanyes continuen desades al disc a la sessió, l'historial i les galetes. Si oblides la contrasenya, AwesomeB no la podrà recuperar.
+:::

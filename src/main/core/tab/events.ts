@@ -191,6 +191,12 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
       return;
     }
 
+    if (!browser.isTabAccessible(tabInfo)) {
+      scopeLog.info(`Client certificate selection for ${url} cancelled: its desktop is locked`);
+      callback(null as unknown as Certificate);
+      return;
+    }
+
     tab.setClientCertificates([certificateList, callback]);
 
     const certificates = certificateList
@@ -242,6 +248,10 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
   // ----------------------------------------------------------------------------------------------- //
   tab.webContents.setWindowOpenHandler((details: HandlerDetails) => {
     const tabData = browser.getTab(tab.id);
+    if (tabData && !browser.isTabAccessible(tabData)) {
+      scopeLog.info(`Window open for ${details.url} denied: its desktop is locked`);
+      return { action: 'deny' };
+    }
     const parentTabContainer = findOpenTabsAsChildContainer(tabData);
     return windowOpenHadler(browser, details, parentTabContainer);
   });
