@@ -108,8 +108,8 @@ importers:
         specifier: 0.8.4
         version: 0.8.4
       i18next-fs-backend:
-        specifier: 2.7.3
-        version: 2.7.3
+        specifier: 2.7.4
+        version: 2.7.4
       mime-types:
         specifier: 3.0.2
         version: 3.0.2
@@ -184,11 +184,11 @@ importers:
         specifier: 9.1.7
         version: 9.1.7
       i18next:
-        specifier: 27.2.11
-        version: 27.2.11(typescript@6.0.3)
+        specifier: 27.2.12
+        version: 27.2.12(typescript@6.0.3)
       jsdom:
-        specifier: 31.1.0
-        version: 31.1.0(@noble/hashes@2.4.0)
+        specifier: 31.2.0
+        version: 31.2.0(@noble/hashes@2.4.0)
       lint-staged:
         specifier: 17.7.0
         version: 17.7.0
@@ -221,7 +221,7 @@ importers:
         version: 4.1.1(vite@8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@types/node@26.1.1)(jsdom@31.1.0(@noble/hashes@2.4.0))(vite@8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.1.1)(jsdom@31.2.0(@noble/hashes@2.4.0))(vite@8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
 
 packages:
 
@@ -2981,11 +2981,11 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  i18next-fs-backend@2.7.3:
-    resolution: {integrity: sha512-VEiKwfe4CYKh2LCOtdEWAIS63Z2Gyus22HDHzuiRzeTqArewBXNOJrX5G8WOZxm9qE1BNj0ejiqPirQoST8DtQ==}
+  i18next-fs-backend@2.7.4:
+    resolution: {integrity: sha512-hNy35/XnZk9rGB2qI6/soOQVLoPChJLc+u3w8uEj4jxovoY7gYvNfFel0hyswI8NJXtBeVxTTYnf0DjdLVhiIQ==}
 
-  i18next@27.2.11:
-    resolution: {integrity: sha512-eVp93JFGHkDvTGnshSzDC+R3Vj1xx4F1Zj8q18CDbt9jeh/chIpKMTQ9Ho8oQTs0gJfJRkQtySk/eUVD2PsooQ==}
+  i18next@27.2.12:
+    resolution: {integrity: sha512-4jpNA4vesbGXIvhT4Y6DjdjhrqLFGIzFdFbg5KiOtkFk33dHRcllrfb5bJHLSK2ZSOFIhfqAYZtBZJ2MaEQrnw==}
     engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
@@ -3120,8 +3120,8 @@ packages:
     resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
     hasBin: true
 
-  jsdom@31.1.0:
-    resolution: {integrity: sha512-as/5l6LvvkNodvftPSSdEC3S5kcM5SUi6YV9fl7DnXaAEninZ/qtTfqRu8t7y/KAafQSzdqoCf0YjucP7UHEvA==}
+  jsdom@31.2.0:
+    resolution: {integrity: sha512-caXr7Roz//+6iDEMOs+qZr0Fs9CPMx2AErFoDQmmGA14mM4iefbbcikeY5odc8OtlqLaObaB/5P1nlgNzkh9RA==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@napi-rs/canvas': ^1.0.13
@@ -6438,7 +6438,7 @@ snapshots:
       js-yaml: 5.5.0
       json5: 2.2.3
       lazy-val: 1.0.5
-      minimatch: 11.0.10
+      minimatch: 11.0.12
       pkijs: 3.4.3
       plist: 3.1.1
       proper-lockfile: 4.1.2
@@ -7751,9 +7751,9 @@ snapshots:
 
   husky@9.1.7: {}
 
-  i18next-fs-backend@2.7.3: {}
+  i18next-fs-backend@2.7.4: {}
 
-  i18next@27.2.11(typescript@6.0.3):
+  i18next@27.2.12(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
 
@@ -7845,7 +7845,7 @@ snapshots:
     dependencies:
       argparse: 3.0.4
 
-  jsdom@31.1.0(@noble/hashes@2.4.0):
+  jsdom@31.2.0(@noble/hashes@2.4.0):
     dependencies:
       '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
       bcp-47: 3.0.1
@@ -9028,7 +9028,7 @@ snapshots:
     optionalDependencies:
       vite: 8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)
 
-  vitest@5.1.2(@types/node@26.1.1)(jsdom@31.1.0(@noble/hashes@2.4.0))(vite@8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)):
+  vitest@5.1.2(@types/node@26.1.1)(jsdom@31.2.0(@noble/hashes@2.4.0))(vite@8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
@@ -9046,7 +9046,7 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 26.1.1
-      jsdom: 31.1.0(@noble/hashes@2.4.0)
+      jsdom: 31.2.0(@noble/hashes@2.4.0)
     transitivePeerDependencies:
       - msw
 
