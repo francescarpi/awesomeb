@@ -154,7 +154,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
           { class: 'grid grid-cols-[30px_1fr_40px]' },
           ext.icon
             ? h('img', { src: ext.icon, class: 'w-6 h-6' })
-            : h('div', { class: 'w-6 h-6 bg-white/20 rounded' }),
+            : h('div', { class: 'w-6 h-6 bg-base-content/20 rounded' }),
           h('span', null, ext.manifest.name),
           h('input', {
             type: 'checkbox',
@@ -166,7 +166,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
 
         const descp = h(
           'p',
-          { class: 'text-sm text-gray-400 mt-1' },
+          { class: 'text-sm text-base-content/60 mt-1' },
           ext.manifest.description || t['pages:extensions.noDescription'],
         );
 
@@ -175,12 +175,12 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
           { class: 'flex gap-2 mt-3' },
           h(
             'span',
-            { class: 'text-xs text-gray-500 w-full' },
+            { class: 'text-xs text-base-content/50 w-full' },
             `${t['pages:extensions.version']}: ${ext.manifest.version}`,
           ),
           h(
             'span',
-            { class: 'text-xs text-gray-500 w-full' },
+            { class: 'text-xs text-base-content/50 w-full' },
             `${t['pages:extensions.id']}: ${ext.id}`,
           ),
         );
@@ -189,7 +189,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
 
         return h(
           'div',
-          { class: 'bg-white/10 p-2 rounded', key: ext.id },
+          { class: 'bg-base-content/10 p-2 rounded', key: ext.id },
           header,
           descp,
           footer,
