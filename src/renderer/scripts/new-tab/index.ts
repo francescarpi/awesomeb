@@ -220,7 +220,7 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
         if (state.mode !== 'query' && state.filter === '' && caretAtEnd()) {
           e.preventDefault();
           exitMode();
-        } else if (state.mode === 'query' && input.value === '') {
+        } else if (state.mode === 'query' && input.value === '' && !e.repeat) {
           const reset = resetLastToken(state, defaults);
           if (reset) {
             e.preventDefault();
