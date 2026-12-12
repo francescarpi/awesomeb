@@ -11,7 +11,7 @@ import { CertificateError } from './certificate-error';
 import { TabPreview } from './tab-preview';
 import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
-import { isViewSourceUrl } from './helpers';
+import { isInternalUrl, isViewSourceUrl } from './helpers';
 import { LAYOUT_MARGIN, URLBAR_HEIGHT } from '~/constants';
 
 const scopeLog = log.scope('Tab');
@@ -307,6 +307,10 @@ export class Tab extends UIView {
   }
 
   async loadURL(url: string) {
+    if (this.isInternal && !isInternalUrl(url)) {
+      scopeLog.warn(`Refused to load ${url} in internal Tab ${this.id}`);
+      return;
+    }
     this._url = url;
     try {
       await this.webContents.loadURL(url);

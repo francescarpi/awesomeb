@@ -21,6 +21,7 @@ import {
 import { Desktop } from '@/core/desktop/desktop';
 import { TabContainer } from '@/core/tab/tab-container';
 import { Tab } from '@/core/tab/tab';
+import { isInternalUrl } from '@/core/tab/helpers';
 import {
   IWinDes,
   IWinDesCon,
@@ -380,7 +381,12 @@ export class Browser {
     }
 
     const selectedTab = this.selectedTab;
-    if (selectedTab && props?.targetId === 'current-tab' && this.isTabAccessible(selectedTab)) {
+    if (
+      selectedTab &&
+      props?.targetId === 'current-tab' &&
+      this.isTabAccessible(selectedTab) &&
+      (!selectedTab.tab.isInternal || isInternalUrl(url))
+    ) {
       selectedTab.tab.loadURL(url);
       return selectedTab;
     }

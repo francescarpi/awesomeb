@@ -2,6 +2,7 @@ import { TTabId } from '~/types';
 import { ICommand } from './types';
 import log from 'electron-log';
 import { t } from '~/i18n';
+import { isInternalUrl } from '@/core/tab/helpers';
 
 const scopeLog = log.scope('EditURLCommand');
 
@@ -25,6 +26,11 @@ export const Command: ICommand<ICommandParams> = {
     const result = browser.getTab(tabId);
     if (!result) {
       scopeLog.error(`Tab with id ${tabId} not found`);
+      return;
+    }
+
+    if (result.tab.isInternal && !isInternalUrl(url)) {
+      browser.openURL(url, { selectTab: true });
       return;
     }
 
