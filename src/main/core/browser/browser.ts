@@ -313,6 +313,7 @@ export class Browser {
       ? partitions.internal
       : partitions.get(partitionId) || partitions.default;
     const wasSelected = tabContainer.selectedTab?.id === oldTab.id;
+    const wasActiveContainer = desktop.selectedTabContainer === tabContainer;
     const replacement = new Tab(this, this.idGenerator.nextTabId, {
       partition,
       suspended: false,
@@ -336,6 +337,8 @@ export class Browser {
 
     if (wasSelected) {
       tabContainer.selectTab(replacement.id);
+    }
+    if (wasActiveContainer) {
       desktop.selectTabContainer(tabContainer.id);
     }
 

@@ -254,18 +254,15 @@ export function registerBrowserEvents(browser: Browser) {
   });
 
   // A profile change replaces a tab without going through the close/open flow.
-  browser.eventsChannel.on(
-    'browser:tab-did-replace',
-    async (window: Window, tabData: IDesConTab) => {
-      browser.toRenderer.refreshTabSwitcher(window);
-      browser.toRenderer.refreshTabContainers(window);
-      browser.toRenderer.refreshURLBar(window, tabData);
-      browser.toRenderer.refreshDesktops(window);
-      browser.toRenderer.refreshExtensions(window);
-      browser.toRenderer.refreshLayoutData(window);
-      browser.refreshMainMenu();
-    },
-  );
+  browser.eventsChannel.on('browser:tab-did-replace', async (window: Window) => {
+    browser.toRenderer.refreshTabSwitcher(window);
+    browser.toRenderer.refreshTabContainers(window);
+    browser.toRenderer.refreshURLBar(window, window.selectedTab);
+    browser.toRenderer.refreshDesktops(window);
+    browser.toRenderer.refreshExtensions(window);
+    browser.toRenderer.refreshLayoutData(window);
+    browser.refreshMainMenu();
+  });
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on(

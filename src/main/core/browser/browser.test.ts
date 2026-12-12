@@ -658,6 +658,42 @@ describe('Browser', () => {
     ]);
   });
 
+  test('replaceTab keeps the active tab container when replacing a tab selected in another container', async () => {
+    const w = browser.createWindow(1, { withDesktops: true });
+    const target = await browser.openURL('http://target.com', { selectTab: true });
+    const active = await browser.openURL('http://active.com', { selectTab: true });
+    expect(target && active).toBeTruthy();
+
+    const desktop = w.selectedDesktop;
+    const originalContainer = target!.tabContainer;
+    expect(originalContainer.selectedTab?.id).toBe(target!.tab.id);
+    expect(desktop.selectedTabContainer).toBe(active!.tabContainer);
+
+    const result = await browser.replaceTab(target!.tab.id, partitions.private.id);
+
+    expect(result).not.toBeNull();
+    expect(originalContainer.selectedTab).toBe(result!.tab);
+    expect(desktop.selectedTabContainer).toBe(active!.tabContainer);
+  });
+
+  test('replaceTab refreshes the URL bar with the selected tab, not the replaced one', async () => {
+    const w = browser.createWindow(1, { withDesktops: true });
+    const target = await browser.openURL('http://target.com', { selectTab: true });
+    const active = await browser.openURL('http://active.com', { selectTab: true });
+    expect(target && active).toBeTruthy();
+
+    vi.spyOn(browser, 'refreshMainMenu').mockResolvedValue(undefined);
+    const refreshURLBar = vi.spyOn(browser.toRenderer, 'refreshURLBar');
+
+    await browser.replaceTab(target!.tab.id, partitions.private.id);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    expect(refreshURLBar).toHaveBeenCalledTimes(1);
+    const [winArg, dataArg] = refreshURLBar.mock.calls[0]!;
+    expect(winArg).toBe(w);
+    expect(dataArg!.tab).toBe(active!.tab);
+  });
+
   test('replaceTab does not mutate an invalid or URL-less tab', async () => {
     const w = browser.createWindow(1, { withDesktops: true });
     const desktop = w.selectedDesktop;
