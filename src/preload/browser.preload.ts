@@ -124,8 +124,17 @@ const abWindow = {
   onRefreshLayoutData: (callback: (event: IpcRendererEvent, data: ILayoutData) => void) => {
     ipcRenderer.on('window:refresh-layout-data', callback);
   },
+  getLayoutData: (winId: TWindowId): Promise<ILayoutData> => {
+    return ipcRenderer.invoke('window:get-layout-data', { winId });
+  },
   setReducedMotion: (winId: TWindowId, reduced: boolean) => {
     ipcRenderer.send('window:set-reduced-motion', { winId, reduced });
+  },
+  resizeSidebar: (winId: TWindowId, width: number) => {
+    ipcRenderer.send('window:resize-sidebar', { winId, width });
+  },
+  resetSidebarWidth: (winId: TWindowId) => {
+    ipcRenderer.send('window:reset-sidebar-width', { winId });
   },
 };
 

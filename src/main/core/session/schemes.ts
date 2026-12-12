@@ -85,7 +85,8 @@ export const SessionWindowScheme = z
     bounds: RectangleScheme,
     selectedDesktopId: z.number(),
     sidebarCollapsed: z.boolean(),
-    areaMaximized: z.boolean(),
+    sidebarWidth: z.number().optional(),
+    areaMaximized: z.boolean().optional(),
     desktops: z.array(SessionDesktopScheme),
   })
   .strict();

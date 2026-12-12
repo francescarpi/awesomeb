@@ -83,7 +83,10 @@ declare global {
   const abWindow: {
     readyToShow: (winId: TWindowId) => void;
     onRefreshLayoutData: (callback: (event: IpcRendererEvent, data: ILayoutData) => void) => void;
+    getLayoutData: (winId: TWindowId) => Promise<ILayoutData>;
     setReducedMotion: (winId: TWindowId, reduced: boolean) => void;
+    resizeSidebar: (winId: TWindowId, width: number) => void;
+    resetSidebarWidth: (winId: TWindowId) => void;
   };
 
   //--------------------------------------------------------------------------------------

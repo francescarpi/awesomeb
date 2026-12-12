@@ -10,7 +10,7 @@ import {
   SYSTEM_MODALS,
   TAB_REQUEST_MODALS,
 } from './constants';
-import { MAX_SPLIT_TABS, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '~/constants';
+import { MAX_SPLIT_TABS } from '~/constants';
 import {
   IContextualModalParams,
   IDesCon,
@@ -39,7 +39,10 @@ export class Window extends UIWindow {
     public readonly id: TWindowId,
     props?: IProps,
   ) {
-    super(id, browser.eventsChannel, props?.bounds);
+    super(id, browser.eventsChannel, props?.bounds, {
+      width: props?.sidebarWidth,
+      collapsed: props?.sidebarCollapsed,
+    });
 
     registerWindowEvents(this);
 
@@ -614,10 +617,6 @@ export class Window extends UIWindow {
   toggleMaximizeArea(window: Window) {
     super.toggleMaximizeArea(window);
     this.hideTooltip();
-  }
-
-  get sidebarWidth(): number {
-    return this.sidebarCollapsed ? SIDEBAR_MIN_WIDTH : SIDEBAR_DEFAULT_WIDTH;
   }
 
   showTabSwitcher() {

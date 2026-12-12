@@ -92,6 +92,8 @@ export class Browser {
     for (const winStore of session.windows) {
       const newWindow = this.createWindow(winStore.id, {
         bounds: winStore.bounds,
+        sidebarWidth: winStore.sidebarWidth,
+        sidebarCollapsed: winStore.sidebarCollapsed && !winStore.areaMaximized,
       });
 
       for (const deskStore of winStore.desktops) {

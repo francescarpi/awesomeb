@@ -6,6 +6,8 @@ export interface IProps {
   withDesktops?: boolean;
   selectedDesktopId?: number;
   bounds?: Rectangle;
+  sidebarWidth?: number;
+  sidebarCollapsed?: boolean;
 }
 
 export interface ISelectTabProps {

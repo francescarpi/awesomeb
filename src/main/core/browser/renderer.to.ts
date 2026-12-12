@@ -12,13 +12,7 @@ import { TabSwitcher, TabMarks, DesktopLock } from '@/ui';
 import { UIContextualModal } from '@/ui/modal/models';
 import log from 'electron-log';
 import { INTERNAL_PROTOCOL } from '~/constants';
-import type {
-  TFindInPageId,
-  ILayoutData,
-  IMediaSession,
-  IAppUpdaterInfo,
-  IDesConTab,
-} from '~/types';
+import type { TFindInPageId, IMediaSession, IAppUpdaterInfo, IDesConTab } from '~/types';
 
 const scopeLog = log.scope('BrowserRendererEmmiter');
 
@@ -122,19 +116,7 @@ export class BrowserToRenderer {
   }
 
   refreshLayoutData(window: Window, options?: { animated?: boolean }) {
-    const selectedTab = window.selectedTab;
-    const data: ILayoutData = {
-      sidebarCollapsed: window.sidebarCollapsed,
-      areaMaximized: window.areaMaximized,
-      hasVisibleTabs: window.hasTabsVisible,
-      // Use the target bounds: while an animation is running the view reports
-      // the intermediate geometry, which is not what the renderer needs.
-      selectedTabBounds: selectedTab ? selectedTab.tab.targetBounds : null,
-      selectedTabPartitionColor: selectedTab ? selectedTab.tab.partition.color : null,
-      sidebarWidth: window.sidebarWidth,
-      animated: !!options?.animated,
-    };
-
+    const data = this._browser.renderer.layoutData(window, options);
     window.sendMessage('window:refresh-layout-data', data);
   }
 
