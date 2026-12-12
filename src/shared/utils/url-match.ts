@@ -1,4 +1,4 @@
-import { TFindUrlResult } from './types';
+export type TUrlMatch = { value: string; range: Array<[number, number]> };
 
 function globMatch(text: string, pattern: string): boolean {
   if (!pattern.includes('*')) {
@@ -35,16 +35,12 @@ function findRanges(text: string, pattern: string): Array<[number, number]> {
   return ranges;
 }
 
-export function bestMatchWithRange(
-  urls: string[],
-  query: string,
-  limit: number = 10,
-): TFindUrlResult[] {
+export function bestMatchWithRange(urls: string[], query: string, limit: number = 10): TUrlMatch[] {
   if (!query || query.trim() === '') {
     return [];
   }
 
-  const results: TFindUrlResult[] = [];
+  const results: TUrlMatch[] = [];
   const lowerQuery = query.toLowerCase();
 
   for (const url of urls) {

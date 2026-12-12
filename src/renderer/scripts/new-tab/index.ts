@@ -16,6 +16,7 @@ import {
   moveIndex,
   resetLastToken,
   resolveDefaults,
+  resolveInputChange,
   resolveOpenParams,
   type IHistoryMatch,
   type INewTabState,
@@ -172,6 +173,8 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
   }
 
   input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+
     const triggerMode = modeFromTrigger(e.key);
     const caretAtStart = input.selectionStart === 0 && input.selectionEnd === 0;
 
@@ -181,10 +184,14 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
       return;
     }
 
-    if (state.mode !== 'query' && state.filter === '' && e.key === MODE_TRIGGERS[state.mode]) {
+    if (state.mode !== 'query' && state.filter === '' && triggerMode) {
       e.preventDefault();
-      state.query = e.key + state.query;
-      exitMode(e.key.length);
+      if (triggerMode === state.mode) {
+        state.query = e.key + state.query;
+        exitMode(e.key.length);
+      } else {
+        enterMode(triggerMode);
+      }
       return;
     }
 
@@ -245,41 +252,62 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
   }
 
   input.addEventListener('input', (e) => {
-    const value = input.value;
-    const literal = isLiteralInput(e as InputEvent);
+    const event = e as InputEvent;
+    const change = resolveInputChange({
+      mode: state.mode,
+      query: state.query,
+      value: input.value,
+      inputType: event.inputType,
+      data: event.data,
+      caret: input.selectionStart ?? input.value.length,
+    });
 
-    if (state.mode !== 'query') {
-      const trigger = MODE_TRIGGERS[state.mode];
-      if (!value.startsWith(trigger)) {
+    switch (change.type) {
+      case 'filter':
+        state.filter = change.filter;
+        rebuildItems();
+        state.index = state.filter ? 0 : initialIndex(items);
+        update();
+        break;
+      case 'enter-mode':
+        state.query = change.query;
+        history = filterHistory(history, change.query);
+        enterMode(change.mode, change.filter);
+        break;
+      case 'exit-mode':
+        state.query = change.query;
         exitMode();
-        return;
-      }
-      state.filter = value.slice(trigger.length);
-      rebuildItems();
-      state.index = state.filter ? 0 : initialIndex(items);
-      update();
-      return;
+        break;
+      case 'query':
+        state.query = change.query;
+        navigated = false;
+        history = filterHistory(history, change.query);
+        rebuildItems();
+        state.index = 0;
+        update();
+        refreshHistory();
+        break;
     }
+  });
 
-    const keepsLiteralTrigger = literal || state.query.charAt(0) === value.charAt(0);
-    const pastedMode = keepsLiteralTrigger ? null : modeFromTrigger(value.charAt(0));
-    if (pastedMode) {
-      state.query = '';
-      history = [];
-      enterMode(pastedMode, value.slice(1));
+  syncTypedBeforeReady();
+  input.focus();
+
+  function syncTypedBeforeReady() {
+    const value = input.value;
+    if (!value) return;
+
+    const mode = modeFromTrigger(value.charAt(0));
+    if (mode) {
+      enterMode(mode, value.slice(MODE_TRIGGERS[mode].length));
       return;
     }
 
     state.query = value;
-    navigated = false;
-    history = filterHistory(history, value);
     rebuildItems();
-    state.index = 0;
     update();
     refreshHistory();
-  });
-
-  input.focus();
+  }
 
   function keepFocus(e: Event) {
     e.preventDefault();
@@ -469,10 +497,6 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
       ),
     );
   }
-}
-
-function isLiteralInput(e: InputEvent): boolean {
-  return e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop';
 }
 
 function svgIcon(svg: string): VNode {

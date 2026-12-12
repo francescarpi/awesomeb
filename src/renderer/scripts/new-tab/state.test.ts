@@ -11,6 +11,7 @@ import {
   moveIndex,
   resetLastToken,
   resolveDefaults,
+  resolveInputChange,
   resolveOpenParams,
 } from './state';
 import type { IEntity, IPartitionEntity } from '~/types';
@@ -175,6 +176,19 @@ describe('filterHistory', () => {
     ]);
   });
 
+  it('matches wildcard queries like the history search does', () => {
+    expect(filterHistory(history, 'git*hub')).toEqual([
+      {
+        value: 'https://github.com',
+        range: [
+          [8, 11],
+          [11, 14],
+        ],
+      },
+    ]);
+    expect(filterHistory(history, 'git*.com')).toHaveLength(2);
+  });
+
   it('drops everything when the query is empty', () => {
     expect(filterHistory(history, '  ')).toEqual([]);
   });
@@ -191,5 +205,140 @@ describe('itemKey / indexOfKey', () => {
     const items = buildQueryItems('git', [], engines);
     expect(indexOfKey(items, 'history-https://github.com')).toBe(-1);
     expect(indexOfKey(items, undefined)).toBe(-1);
+  });
+});
+
+describe('resolveInputChange', () => {
+  const base = { query: 'github', inputType: 'insertText', data: 'x' };
+
+  describe('in query mode', () => {
+    it('updates the query on regular typing', () => {
+      expect(resolveInputChange({ ...base, mode: 'query', value: 'githubx', caret: 7 })).toEqual({
+        type: 'query',
+        query: 'githubx',
+      });
+    });
+
+    it('enters profile mode when @ replaces the whole text', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'query', value: '@', data: '@', caret: 1 }),
+      ).toEqual({ type: 'enter-mode', mode: 'profile', filter: '', query: '' });
+    });
+
+    it('keeps the rest of the text as the query when > is typed at the start', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'query', value: '>github', data: '>', caret: 1 }),
+      ).toEqual({ type: 'enter-mode', mode: 'target', filter: '', query: 'github' });
+    });
+
+    it('keeps a pasted leading trigger as literal text', () => {
+      expect(
+        resolveInputChange({
+          ...base,
+          mode: 'query',
+          value: '@user',
+          inputType: 'insertFromPaste',
+          data: null,
+          caret: 5,
+        }),
+      ).toEqual({ type: 'query', query: '@user' });
+    });
+
+    it('keeps a dropped leading trigger as literal text', () => {
+      expect(
+        resolveInputChange({
+          ...base,
+          mode: 'query',
+          value: '>xrust docs',
+          inputType: 'insertFromDrop',
+          data: null,
+          caret: 2,
+        }),
+      ).toEqual({ type: 'query', query: '>xrust docs' });
+    });
+
+    it('does not switch mode when a deletion leaves a trigger first', () => {
+      expect(
+        resolveInputChange({
+          ...base,
+          mode: 'query',
+          value: '@b.com',
+          inputType: 'deleteContentBackward',
+          data: null,
+          caret: 0,
+        }),
+      ).toEqual({ type: 'query', query: '@b.com' });
+    });
+
+    it('does not switch mode when typing after a literal leading trigger', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'query', value: '@userx', data: 'x', caret: 6 }),
+      ).toEqual({ type: 'query', query: '@userx' });
+    });
+
+    it('does not switch mode when a trigger is typed after the first position', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'query', value: '@@foo', data: '@', caret: 2 }),
+      ).toEqual({ type: 'query', query: '@@foo' });
+    });
+
+    it('treats a missing input type as plain text', () => {
+      expect(
+        resolveInputChange({
+          ...base,
+          mode: 'query',
+          value: '@x',
+          inputType: undefined,
+          data: undefined,
+          caret: 2,
+        }),
+      ).toEqual({ type: 'query', query: '@x' });
+    });
+  });
+
+  describe('in profile or destination mode', () => {
+    it('updates the filter while the trigger stays first', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'profile', value: '@wor', data: 'r', caret: 4 }),
+      ).toEqual({ type: 'filter', filter: 'wor' });
+    });
+
+    it('restores the saved query when the trigger is deleted', () => {
+      expect(
+        resolveInputChange({
+          ...base,
+          mode: 'profile',
+          value: 'wo',
+          inputType: 'deleteContentBackward',
+          data: null,
+          caret: 0,
+        }),
+      ).toEqual({ type: 'exit-mode', query: 'github' });
+    });
+
+    it('uses the typed text as the query when it replaces the filter', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'profile', value: 'x', data: 'x', caret: 1 }),
+      ).toEqual({ type: 'exit-mode', query: 'x' });
+    });
+
+    it('uses pasted text as the query when it replaces the filter', () => {
+      expect(
+        resolveInputChange({
+          ...base,
+          mode: 'target',
+          value: '@user',
+          inputType: 'insertFromPaste',
+          data: null,
+          caret: 5,
+        }),
+      ).toEqual({ type: 'exit-mode', query: '@user' });
+    });
+
+    it('switches to the other mode when its trigger replaces the filter', () => {
+      expect(
+        resolveInputChange({ ...base, mode: 'profile', value: '>', data: '>', caret: 1 }),
+      ).toEqual({ type: 'enter-mode', mode: 'target', filter: '', query: 'github' });
+    });
   });
 });

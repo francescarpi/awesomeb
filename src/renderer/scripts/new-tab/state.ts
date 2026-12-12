@@ -1,4 +1,5 @@
 import type { IEntity, IPartitionEntity } from '~/types';
+import { bestMatchWithRange } from '~/utils/url-match';
 
 export type TNewTabMode = 'query' | 'profile' | 'target';
 
@@ -47,12 +48,11 @@ export function resolveDefaults(profiles: IPartitionEntity[], targets: IEntity[]
 }
 
 export function filterHistory(history: IHistoryMatch[], query: string): IHistoryMatch[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return [];
-  return history.flatMap<IHistoryMatch>((match) => {
-    const start = match.value.toLowerCase().indexOf(needle);
-    return start >= 0 ? [{ value: match.value, range: [[start, start + needle.length]] }] : [];
-  });
+  return bestMatchWithRange(
+    history.map((match) => match.value),
+    query,
+    history.length,
+  );
 }
 
 export function buildQueryItems(
@@ -178,4 +178,56 @@ export function resolveOpenParams(
   }
 
   return null;
+}
+
+export interface IInputChange {
+  mode: TNewTabMode;
+  query: string;
+  value: string;
+  inputType: string | undefined;
+  data: string | null | undefined;
+  caret: number;
+}
+
+export type TInputChangeResult =
+  | { type: 'query'; query: string }
+  | { type: 'filter'; filter: string }
+  | { type: 'enter-mode'; mode: Exclude<TNewTabMode, 'query'>; filter: string; query: string }
+  | { type: 'exit-mode'; query: string };
+
+function typedTrigger(change: IInputChange): Exclude<TNewTabMode, 'query'> | null {
+  if (change.inputType !== 'insertText' || !change.data || change.caret !== change.data.length) {
+    return null;
+  }
+  if (!change.value.startsWith(change.data)) return null;
+  return modeFromTrigger(change.data);
+}
+
+export function resolveInputChange(change: IInputChange): TInputChangeResult {
+  const typed = typedTrigger(change);
+
+  if (change.mode !== 'query') {
+    const trigger = MODE_TRIGGERS[change.mode];
+    if (change.value.startsWith(trigger)) {
+      return { type: 'filter', filter: change.value.slice(trigger.length) };
+    }
+    if (typed) {
+      return { type: 'enter-mode', mode: typed, filter: '', query: change.query };
+    }
+    if (change.inputType?.startsWith('delete')) {
+      return { type: 'exit-mode', query: change.query };
+    }
+    return { type: 'exit-mode', query: change.value };
+  }
+
+  if (typed) {
+    return {
+      type: 'enter-mode',
+      mode: typed,
+      filter: '',
+      query: change.value.slice(MODE_TRIGGERS[typed].length),
+    };
+  }
+
+  return { type: 'query', query: change.value };
 }
