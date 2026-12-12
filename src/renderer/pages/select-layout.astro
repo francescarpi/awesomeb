@@ -1,26 +1,22 @@
 ---
-import Modal from '#/layouts/Modal.astro';
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Title from '#/components/common/Title.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="300px" height="400px">
-  <Title title="pages:selectLayout.title" />
-  <ListWithSearch placeholder="pages:selectLayout.placeholder" id="list" />
-</Modal>
+<PickerModal />
 
 <script>
-  import { getSearchParams, listWithSearchManager } from '#/scripts';
+  import { getSearchParams } from '#/scripts';
+  import { listPicker } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  listWithSearchManager('list', {
+  await listPicker({
+    winId,
     entity: 'layouts',
+    titleKey: 'pages:selectLayout.title',
+    placeholderKey: 'pages:selectLayout.placeholder',
     onAccept: (item) => {
       abCommands.perform(winId, 'select-layout', { layout: item.id });
-    },
-    onEscape: () => {
-      abModal.close(winId);
     },
   });
 </script>

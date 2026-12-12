@@ -1,26 +1,23 @@
 ---
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Modal from '#/layouts/Modal.astro';
-import Title from '#/components/common/Title.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal>
-  <Title title="pages:changeTabProfile.title" />
-  <ListWithSearch placeholder="pages:changeTabProfile.placeholder" id="list" />
-</Modal>
+<PickerModal />
 
 <script>
-  import { getSearchParams, listWithSearchManager } from '#/scripts';
+  import { getSearchParams } from '#/scripts';
+  import { listPicker, partitionIcon } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  listWithSearchManager('list', {
+  await listPicker({
+    winId,
     entity: 'partitions',
+    titleKey: 'pages:changeTabProfile.title',
+    placeholderKey: 'pages:changeTabProfile.placeholder',
+    icon: partitionIcon,
     onAccept: (item) => {
       abCommands.perform(winId, 'change-tab-profile', { partitionId: item.id });
-    },
-    onEscape: () => {
-      abModal.close(winId);
     },
   });
 </script>

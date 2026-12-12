@@ -1,72 +1,57 @@
 ---
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Modal from '#/layouts/Modal.astro';
-import Title from '#/components/common/Title.astro';
-import Pagination from '#/components/common/Pagination.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="500px" height="600px">
-  <Title title="pages:duplicateTab.title" />
-  <div class="h-full">
-    <Pagination
-      pages={[
-        { id: 'tab', labelKey: 'pages:duplicateTab.pageLabels.tab' },
-        { id: 'partition', labelKey: 'pages:duplicateTab.pageLabels.partition' },
-        { id: 'target', labelKey: 'pages:duplicateTab.pageLabels.target' },
-      ]}
-    />
-    <ListWithSearch placeholder="pages:duplicateTab.placeholder1" id="tab" />
-    <ListWithSearch placeholder="pages:duplicateTab.placeholder2" id="partition" />
-    <ListWithSearch placeholder="pages:duplicateTab.placeholder3" id="target" />
-  </div>
-</Modal>
+<PickerModal size="lg" />
 
 <script>
-  import { listWithSearchManager, getSearchParams, getPaginatorAsync } from '#/scripts';
-  import { IPartitionEntity } from '~/types';
+  import type { IEntity, IPartitionEntity } from '~/types';
+  import { getSearchParams } from '#/scripts';
+  import { filterItems, pickerManager } from '#/scripts/picker';
+  import {
+    PICKER_TOKEN_KEYS,
+    defaultProfileId,
+    entityItems,
+    profileToken,
+    tabIcon,
+    targetToken,
+  } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  const { nextPage, previousPage } = await getPaginatorAsync('pagesIndicator');
+  const [tabs, profiles, targets, t] = await Promise.all([
+    abEntities.fetch<IEntity>(winId, 'tabs'),
+    abEntities.fetch<IPartitionEntity>(winId, 'partitions'),
+    abEntities.fetch<IEntity>(winId, 'targets'),
+    abI18n.t(
+      { winId },
+      [
+        'pages:duplicateTab.title',
+        'pages:duplicateTab.placeholder',
+        'pages:duplicateTab.duplicate',
+        ...PICKER_TOKEN_KEYS,
+      ].map((key) => ({ key })),
+    ),
+  ]);
 
-  const { getSelected: getTab } = await listWithSearchManager('tab', {
-    entity: 'tabs',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    onAccept: () => handleAccept(),
-  });
+  const all = entityItems('tabs', tabs, tabIcon);
 
-  const { getSelected: getPartition } = await listWithSearchManager('partition', {
-    entity: 'partitions',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    renderExtra: (item, rowEl) => {
-      const entity = item as IPartitionEntity;
-      const style = `background-color: ${entity.color}`;
-      rowEl.innerHTML = `<div class="w-[15px] h-[15px] border" style="${style}"></div>`;
+  await pickerManager({
+    winId,
+    placeholder: t['pages:duplicateTab.placeholder'],
+    acceptHint: t['pages:duplicateTab.duplicate'],
+    sections: { tabs: { label: t['pages:duplicateTab.title'] } },
+    tokens: [
+      profileToken(t, profiles, defaultProfileId(profiles)),
+      targetToken(t, targets, targets[0]?.id ?? ''),
+    ],
+    items: (query) => filterItems(all, query),
+    onAccept: (item, { values }) => {
+      abCommands.perform(winId, 'duplicate-tab', {
+        tabId: parseInt(item.id, 10),
+        partitionId: values.profile,
+        targetId: values.target,
+      });
     },
-    onAccept: () => handleAccept(),
   });
-
-  const { getSelected: getTarget } = await listWithSearchManager('target', {
-    entity: 'targets',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    onAccept: () => handleAccept(),
-  });
-
-  function handleAccept() {
-    const tabId = parseInt(getTab()!.id, 10);
-    const partitionId = getPartition()!.id;
-    const targetId = getTarget()!.id;
-
-    abCommands.perform(winId, 'duplicate-tab', {
-      tabId,
-      partitionId,
-      targetId,
-    });
-  }
 </script>

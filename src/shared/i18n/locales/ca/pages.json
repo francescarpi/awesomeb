@@ -34,7 +34,8 @@
     "current": "Actual",
     "new": "Nova",
     "failed": "Ups... alguna cosa ha fallat :(",
-    "versionsSkipped": "{{count}} versions omeses"
+    "versionsSkipped": "{{count}} versions omeses",
+    "updateNow": "Actualitza ara"
   },
   "downloads": {
     "title": "Baixades",
@@ -93,14 +94,8 @@
   },
   "duplicateTab": {
     "title": "Duplica una pestanya",
-    "placeholder1": "Selecciona una pestanya",
-    "placeholder2": "Selecciona un perfil",
-    "placeholder3": "Selecciona una destinació",
-    "pageLabels": {
-      "tab": "Pestanya",
-      "partition": "Perfil",
-      "target": "Destinació"
-    }
+    "placeholder": "Cerca la pestanya a duplicar…",
+    "duplicate": "Duplica"
   },
   "editURL": {
     "title": "Edita l'URL",
@@ -171,35 +166,17 @@
   },
   "moveTab": {
     "title": "Mou la pestanya",
-    "placeholder1": "Selecciona la pestanya...",
-    "placeholder2": "Selecciona una destinació...",
-    "pageLabels": {
-      "tab": "Pestanya",
-      "target": "Destinació"
-    }
+    "placeholder": "Cerca la pestanya a moure…",
+    "move": "Mou"
   },
   "newTab": {
     "placeholder": "Cerca o escriu un URL…",
-    "empty": "Cap resultat",
     "sections": {
       "history": "Historial",
-      "search": "Cerca",
-      "profile": "Perfil",
-      "target": "Destinació"
-    },
-    "tokens": {
-      "profile": "Canvia el perfil (@)",
-      "target": "Canvia la destinació (>)"
+      "search": "Cerca"
     },
     "hints": {
-      "open": "Obre",
-      "profile": "Perfil",
-      "target": "Destinació",
-      "reset": "Restableix",
-      "close": "Tanca",
-      "select": "Selecciona",
-      "navigate": "Navega",
-      "cancel": "Cancel·la"
+      "open": "Obre"
     }
   },
   "newWindow": {
@@ -208,14 +185,8 @@
   },
   "openBookmark": {
     "title": "Obre un marcador",
-    "placeholder1": "Cerca i selecciona un marcador...",
-    "placeholder2": "Selecciona un perfil...",
-    "placeholder3": "Selecciona una destinació...",
-    "pageLabels": {
-      "list": "Marcador",
-      "partition": "Perfil",
-      "target": "Destinació"
-    }
+    "placeholder": "Cerca marcadors…",
+    "open": "Obre"
   },
   "openClosed": {
     "title": "Obre una pestanya tancada",

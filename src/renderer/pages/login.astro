@@ -9,7 +9,7 @@ import Title from '#/components/common/Title.astro';
 </Modal>
 
 <script>
-  import { Renderer, h, c, getSearchParams, confirmButtons } from '#/scripts';
+  import { Renderer, h, c, getSearchParams, confirmButtons, modalFooter } from '#/scripts';
 
   const { winId, searchParams } = getSearchParams();
   const host = searchParams.get('host') as string;
@@ -46,7 +46,7 @@ import Title from '#/components/common/Title.astro';
         type: 'password',
         id: 'password',
       }),
-      h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
+      modalFooter(...btns),
     ),
   ).render('content', {
     onRendered: registerBtnsEvents,

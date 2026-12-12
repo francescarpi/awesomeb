@@ -9,3 +9,4 @@ export * from './radio';
 export * from './icon';
 export type * from './types';
 export * from './page';
+export * from './modal';

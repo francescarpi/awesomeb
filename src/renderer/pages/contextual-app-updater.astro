@@ -15,6 +15,7 @@ import ContextualModal from '#/components/common/ContextualModal.astro';
     { key: 'pages:appUpdater.current' },
     { key: 'pages:appUpdater.new' },
     { key: 'pages:appUpdater.failed' },
+    { key: 'pages:appUpdater.updateNow' },
   ]);
 
   const data = await abAppUpdater.versionAvailable(winId);
@@ -47,7 +48,7 @@ import ContextualModal from '#/components/common/ContextualModal.astro';
                 abAppUpdater.download(winId);
               },
             },
-            'Update now',
+            t['pages:appUpdater.updateNow'],
           ),
         ),
         skippedLabel ? h('div', { class: 'text-xs opacity-60 -mt-2 mb-3' }, skippedLabel) : null,

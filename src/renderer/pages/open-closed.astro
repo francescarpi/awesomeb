@@ -1,26 +1,22 @@
 ---
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Modal from '#/layouts/Modal.astro';
-import Title from '#/components/common/Title.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="500px" height="600px">
-  <Title title="pages:openClosed.title" />
-  <ListWithSearch placeholder="pages:openClosed.placeholder" id="list" />
-</Modal>
+<PickerModal size="lg" />
 
 <script>
-  import { getSearchParams, listWithSearchManager } from '#/scripts';
+  import { getSearchParams } from '#/scripts';
+  import { listPicker } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  listWithSearchManager('list', {
+  await listPicker({
+    winId,
     entity: 'closedTabs',
+    titleKey: 'pages:openClosed.title',
+    placeholderKey: 'pages:openClosed.placeholder',
     onAccept: (item) => {
       abCommands.perform(winId, 'open-closed', { id: item.id });
-    },
-    onEscape: () => {
-      abModal.close(winId);
     },
   });
 </script>

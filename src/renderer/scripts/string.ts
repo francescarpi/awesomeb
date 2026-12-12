@@ -1,28 +1,3 @@
-export function renderHighlighted(
-  el: HTMLElement,
-  str: string,
-  ranges: Array<[number, number]> = [],
-) {
-  const sortedRanges = [...ranges].sort((a, b) => a[0] - b[0]);
-  const nodes: Node[] = [];
-  let cursor = 0;
-
-  for (const [rawStart, rawEnd] of sortedRanges) {
-    const start = Math.max(cursor, Math.min(rawStart, str.length));
-    const end = Math.max(start, Math.min(rawEnd, str.length));
-    if (start > cursor) nodes.push(document.createTextNode(str.slice(cursor, start)));
-    if (end > start) {
-      const mark = document.createElement('mark');
-      mark.textContent = str.slice(start, end);
-      nodes.push(mark);
-    }
-    cursor = end;
-  }
-
-  if (cursor < str.length) nodes.push(document.createTextNode(str.slice(cursor)));
-  el.replaceChildren(...nodes);
-}
-
 export function animateString(el: HTMLElement, tmout = 2000): () => void {
   const elContainer = el.parentElement;
   if (!elContainer) {

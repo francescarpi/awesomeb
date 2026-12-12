@@ -10,7 +10,7 @@ import '@thednp/color-picker/color-picker.css';
 </Modal>
 
 <script>
-  import { getSearchParams, confirmButtons, Renderer, h, input } from '#/scripts';
+  import { getSearchParams, confirmButtons, Renderer, h, input, modalFooter } from '#/scripts';
   import ColorPicker from '@thednp/color-picker';
 
   const { winId, searchParams } = getSearchParams();
@@ -73,7 +73,7 @@ import '@thednp/color-picker/color-picker.css';
           },
         }),
       ),
-      h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
+      modalFooter(...btns),
     ),
   ).render('content', {
     onRendered: () => {

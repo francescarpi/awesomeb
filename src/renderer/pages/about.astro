@@ -3,17 +3,17 @@ import Modal from '#/layouts/Modal.astro';
 import logo from '../assets/icon.png';
 ---
 
-<Modal width="400px" height="340px">
-  <div class="flex flex-col items-center justify-center h-full gap-4 text-center">
-    <img src={logo.src} alt="AwesomeB" width="64" height="64" class="mt-2" />
+<Modal>
+  <div class="flex flex-col items-center gap-3 text-center">
+    <img src={logo.src} alt="AwesomeB" width="64" height="64" />
     <b>AwesomeB(rowser)</b>
     <p class="text-sm" id="developedBy"></p>
-    <div id="content" class="h-42"></div>
   </div>
+  <div id="content"></div>
 </Modal>
 
 <script>
-  import { getSearchParams, Renderer, h, confirmButtons } from '#/scripts';
+  import { getSearchParams, Renderer, h, confirmButtons, modalFooter } from '#/scripts';
   import Copy from '#/icons/copy.svg?raw';
 
   const { winId } = getSearchParams();
@@ -55,16 +55,16 @@ import logo from '../assets/icon.png';
   renderer.update(
     h(
       'div',
-      { class: 'flex flex-col gap-4' },
+      null,
       h(
         'div',
-        { class: 'flex flex-col gap-1' },
+        { class: 'flex flex-col items-center gap-1 mt-4 text-center' },
         h(
           'div',
           { class: 'flex items-center gap-2 justify-center' },
           h('p', { class: 'text-xs' }, t['pages:about.version']),
           h('div', {
-            class: 'w-3.5 h-3.5 [&>svg]:w-full [&>svg]:h-full cursor-pointer hover:text-blue-700',
+            class: 'w-3.5 h-3.5 [&>svg]:w-full [&>svg]:h-full cursor-pointer hover:text-info',
             innerHTML: Copy,
             onclick: () => {
               abCommands.perform(winId, 'copy-version');
@@ -72,21 +72,21 @@ import logo from '../assets/icon.png';
           }),
         ),
         h('p', { class: 'text-xs' }, t['pages:about.chromeVersion']),
-      ),
-      h(
-        'a',
-        {
-          class: 'text-xs text-blue-700',
-          href: '#',
-          onclick: () => {
-            abCommands.perform(winId, 'new-tab', {
-              query: 'https://awesomeb.app',
-            });
+        h(
+          'a',
+          {
+            class: 'text-xs link link-info mt-3',
+            href: '#',
+            onclick: () => {
+              abCommands.perform(winId, 'new-tab', {
+                query: 'https://awesomeb.app',
+              });
+            },
           },
-        },
-        'https://awesomeb.app',
+          'https://awesomeb.app',
+        ),
       ),
-      ...btns,
+      modalFooter(...btns),
     ),
     { onUpdated: registerBtnsEvents },
   );
