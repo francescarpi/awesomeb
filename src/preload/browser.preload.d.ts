@@ -147,6 +147,7 @@ declare global {
     get: (page?: number, query?: string) => Promise<IVisitHistoryResponse>;
     deleteAll: () => Promise<void>;
     deleteUrls: (urls: string[]) => Promise<void>;
+    open: (url: string) => void;
     autocompleteUrls: (query: string) => Promise<TFindUrlResult[]>;
   };
 

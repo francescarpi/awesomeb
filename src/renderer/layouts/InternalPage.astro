@@ -61,4 +61,10 @@ const { title, section = 'pages:internal.library', heading = title, width = 'wid
       ariaLabelled.forEach((el) => el.setAttribute('aria-label', t[el.dataset.i18nAriaLabel!]));
       document.title = t[titleKey];
     });
+
+  const main = document.getElementById('internal-page-main')!;
+  const header = main.querySelector('header')!;
+  new ResizeObserver(() => {
+    main.style.setProperty('--internal-header-height', `${header.offsetHeight}px`);
+  }).observe(header);
 </script>

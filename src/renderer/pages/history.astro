@@ -33,8 +33,11 @@ import Search from '#/icons/search.svg?raw';
   const searchInput = document.getElementById('history-search-input') as HTMLInputElement;
   searchInput.placeholder = t['pages:history.searchPlaceholder'];
   searchInput.addEventListener('input', () => {
-    currentQuery = searchInput.value;
-    loadPage(1);
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      currentQuery = searchInput.value;
+      loadPage(1);
+    }, SEARCH_DEBOUNCE_MS);
   });
 
   const clearAll = document.getElementById('history-clear-all') as HTMLButtonElement;
@@ -47,6 +50,10 @@ import Search from '#/icons/search.svg?raw';
     }
   });
 
+  const SEARCH_DEBOUNCE_MS = 200;
+  let searchTimer: ReturnType<typeof setTimeout> | null = null;
+  let loadToken = 0;
+  let renderToken = 0;
   let currentPage = 1;
   let currentQuery = '';
   let paginationInfo = { totalPages: 0, totalItems: 0, pageSize: 15, currentPage };
@@ -57,22 +64,24 @@ import Search from '#/icons/search.svg?raw';
   await loadPage(1);
 
   async function loadPage(page: number) {
+    const token = ++loadToken;
+    const response = await abVisitHistory.get(page, currentQuery);
+    if (token !== loadToken) return;
     currentPage = page;
-    const response = await abVisitHistory.get(currentPage, currentQuery);
     paginationInfo = response.pagination;
     currentItems = response.items;
     await refresh();
   }
 
   async function refresh() {
+    const token = ++renderToken;
+    const [selectionBar, groups] = await Promise.all([
+      renderSelectionBar(),
+      renderGroups(currentItems),
+    ]);
+    if (token !== renderToken) return;
     renderer.update(
-      h(
-        'div',
-        { class: 'flex flex-col gap-5' },
-        await renderSelectionBar(),
-        ...(await renderGroups(currentItems)),
-        renderPagination(),
-      ),
+      h('div', { class: 'flex flex-col gap-5' }, selectionBar, ...groups, renderPagination()),
     );
   }
 
@@ -90,7 +99,7 @@ import Search from '#/icons/search.svg?raw';
       'div',
       {
         class:
-          'sticky top-0 z-10 flex flex-wrap items-center gap-3 pl-4 pr-2 py-2 rounded-xl bg-base-300 border border-base-content/10',
+          'sticky top-[calc(var(--internal-header-height,0px)+0.5rem)] z-10 flex flex-wrap items-center gap-3 pl-4 pr-2 py-2 rounded-xl bg-base-300 border border-base-content/10 shadow-md',
       },
       h('span', { class: 'flex-1 text-[13px] font-semibold' }, t2['pages:history.selected']),
       h(
@@ -219,11 +228,13 @@ import Search from '#/icons/search.svg?raw';
         host.replace(/^www\./, '').charAt(0),
       ),
       h(
-        'a',
+        'button',
         {
-          href: item.url,
+          type: 'button',
           title: item.url,
-          class: 'flex-1 min-w-0 flex items-baseline gap-2.5 hover:underline',
+          class:
+            'flex-1 min-w-0 flex items-baseline gap-2.5 text-left cursor-pointer hover:underline',
+          onClick: () => abVisitHistory.open(item.url),
         },
         h('span', { class: 'text-[13px] font-medium truncate' }, item.title || item.url),
         h('span', { class: 'text-xs text-base-content/60 truncate shrink-0 max-w-[40%]' }, host),

@@ -56,6 +56,18 @@ export function setupVisitHistoryIPC(browser: Browser) {
     },
   );
 
+  createHandler<{ url: string }>(
+    'visit-history:open',
+    'on',
+    browser,
+    [internalPageChecker.bind(null, ['history'])],
+    async ({ url }) => {
+      if (visitHistory.getAll().some((item) => item.url === url)) {
+        browser.openURL(url, { selectTab: true });
+      }
+    },
+  );
+
   createHandler<{ query: string }>(
     'visit-history:find',
     'handle',
