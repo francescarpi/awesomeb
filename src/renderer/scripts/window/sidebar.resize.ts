@@ -64,12 +64,17 @@ export function initSidebarResizer(winId: TWindowId) {
     if (event.pointerId !== pointerId) {
       return;
     }
+    if ((event.buttons & 1) === 0) {
+      stop();
+      return;
+    }
     schedule(Math.round(event.clientX - grabOffset));
   });
 
   resizer.addEventListener('pointerup', stop);
   resizer.addEventListener('pointercancel', stop);
   resizer.addEventListener('lostpointercapture', stop);
+  window.addEventListener('blur', stop);
 
   resizer.addEventListener('dblclick', () => {
     stop();

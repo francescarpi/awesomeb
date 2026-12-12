@@ -78,14 +78,17 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
 
   setInstantLayout(true);
   abWindow.onRefreshLayoutData((_e, data: ILayoutData) => applyLayoutData(data));
-  Promise.all([abDesktops.getTheme(winId), abWindow.getLayoutData(winId)]).then(
-    ([theme, layout]) => {
+  Promise.all([abDesktops.getTheme(winId), abWindow.getLayoutData(winId)])
+    .then(([theme, layout]) => {
       applyTheme(theme);
-      applyLayoutData(layout);
+      if (layout) {
+        applyLayoutData(layout);
+      }
+    })
+    .finally(() => {
       setInstantLayout(false);
       abWindow.readyToShow(winId);
-    },
-  );
+    });
   abDesktops.onThemeRefresh((_e, theme) => applyTheme(theme));
 
   renderShortcuts(winId, shortcutsRenderer);
