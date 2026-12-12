@@ -41,6 +41,8 @@ export const NEW_TAB_I18N_KEYS = [
 
 type TI18n = Record<string, string>;
 
+type THint = [string[], string];
+
 const SECTION_KEYS: Record<TNewTabItem['kind'], string> = {
   history: 'pages:newTab.sections.history',
   search: 'pages:newTab.sections.search',
@@ -170,10 +172,12 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
 
     switch (e.key) {
       case 'ArrowDown':
+      case 'J':
         e.preventDefault();
         select(1);
         break;
       case 'ArrowUp':
+      case 'K':
         e.preventDefault();
         select(-1);
         break;
@@ -406,32 +410,34 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
   }
 
   function renderHints(): VNode {
-    const hints: Array<[string, string]> =
+    const navigate: THint = [['↑↓', '⇧J', '⇧K'], t['pages:newTab.hints.navigate']];
+    const hints: THint[] =
       state.mode === 'query'
         ? [
-            ['↵', t['pages:newTab.hints.open']],
-            [MODE_TRIGGERS.profile, t['pages:newTab.hints.profile']],
-            [MODE_TRIGGERS.target, t['pages:newTab.hints.target']],
+            [['↵'], t['pages:newTab.hints.open']],
+            navigate,
+            [[MODE_TRIGGERS.profile], t['pages:newTab.hints.profile']],
+            [[MODE_TRIGGERS.target], t['pages:newTab.hints.target']],
             ...(resetLastToken(state, defaults)
-              ? ([['⌫', t['pages:newTab.hints.reset']]] as Array<[string, string]>)
+              ? ([[['⌫'], t['pages:newTab.hints.reset']]] as THint[])
               : []),
-            ['Esc', t['pages:newTab.hints.close']],
+            [['Esc'], t['pages:newTab.hints.close']],
           ]
         : [
-            ['↵', t['pages:newTab.hints.select']],
-            ['↑↓', t['pages:newTab.hints.navigate']],
-            ['Esc', t['pages:newTab.hints.cancel']],
+            [['↵'], t['pages:newTab.hints.select']],
+            navigate,
+            [['Esc'], t['pages:newTab.hints.cancel']],
           ];
 
     return h(
       'div',
       { class: 'flex flex-wrap items-center gap-4 text-xs opacity-60' },
-      ...hints.map(([key, label]) =>
+      ...hints.map(([keys, label]) =>
         h(
           'span',
-          { key: `${key}-${label}`, class: 'inline-flex items-center gap-1.5' },
-          h('kbd', { class: 'kbd kbd-xs' }, key),
-          label,
+          { key: `${keys.join('')}-${label}`, class: 'inline-flex items-center gap-1' },
+          ...keys.map((key) => h('kbd', { class: 'kbd kbd-xs' }, key)),
+          h('span', { class: 'ml-0.5' }, label),
         ),
       ),
     );
