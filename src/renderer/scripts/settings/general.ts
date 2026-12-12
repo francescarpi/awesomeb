@@ -1,6 +1,6 @@
 import { h, c, Renderer, type VNode, btnIcon, input } from '#/scripts';
 import type { IConfig, IConfigSearchEngine } from '~/types';
-import { box } from './common';
+import { box, saveBar } from './common';
 import slugify from 'slugify';
 import Delete from '#/icons/delete.svg?raw';
 import { INTERNAL_PROTOCOL } from '~/constants';
@@ -95,31 +95,23 @@ async function buildGeneralBody(
 ): Promise<VNode> {
   return h(
     'div',
-    { class: 'flex flex-col gap-2' },
+    { class: 'flex flex-col gap-8 flex-1' },
     await renderConfigFolder(t),
     renderSearchEngines(engines, callbacks.onAdd, callbacks.onDelete, t),
     h(
       'div',
-      { class: 'flex gap-2' },
+      { class: 'grid grid-cols-1 xl:grid-cols-2 gap-8' },
       renderDownloadLocation(config, downloadLocation, callbacks.onSelectDownloadLocation, t),
       renderLocale(config, t),
     ),
     h(
       'div',
-      { class: 'flex gap-2' },
+      { class: 'grid grid-cols-1 xl:grid-cols-2 gap-8' },
       renderHistoryRetention(config, t),
       renderClosedTabsRetention(config, t),
     ),
     renderAdBlock(config, t),
-    h(
-      'div',
-      { class: 'flex justify-end' },
-      h(
-        'button',
-        { class: 'btn btn-sm btn-primary', onclick: callbacks.onSave },
-        t['pages:settings.general.saveChanges'],
-      ),
-    ),
+    saveBar(t['pages:settings.general.saveChanges'], callbacks.onSave),
   );
 }
 
@@ -292,7 +284,7 @@ function renderDownloadLocation(
         t['pages:settings.general.downloads.location'],
         downloadsLocation || config.downloadsFolder,
         {
-          width: 'w-92',
+          width: 'flex-1 min-w-0',
           readonly: true,
         },
       ),

@@ -42,7 +42,20 @@
     "viewAll": "View all",
     "clearCompleted": "Clear completed",
     "name": "Name",
-    "date": "Date"
+    "date": "Date",
+    "emptyDesc": "Files you download will appear here.",
+    "status": {
+      "idle": "Waiting",
+      "in_progress": "Downloading",
+      "interrupted": "Failed",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "paused": "Paused"
+    },
+    "open": "Show in folder",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel"
   },
   "debug": {
     "title": "Debugging",
@@ -117,7 +130,8 @@
     "uninstall": "Uninstall",
     "uninstallConfirm": "Uninstall this extension?",
     "uninstallError": "Could not uninstall the extension",
-    "toggleError": "Could not change the extension state while it is being installed or updated"
+    "toggleError": "Could not change the extension state while it is being installed or updated",
+    "enable": "Enable"
   },
   "findInPage": {
     "placeholder": "Find in page...",
@@ -136,7 +150,12 @@
     "reset": "Reset",
     "confirmDelete": "Are you sure you want to clear all history?",
     "deleteSelected": "Delete selected ({{count}})",
-    "confirmDeleteSelected": "Do you want to delete the {{count}} selected items?"
+    "confirmDeleteSelected": "Do you want to delete the {{count}} selected items?",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "clearSelection": "Clear selection",
+    "selected": "{{count}} selected",
+    "noResults": "No visits found"
   },
   "layoutSize": {
     "title": "Select a size",
@@ -471,7 +490,12 @@
       "title": "Edit bookmark",
       "inputTitlePlaceholder": "Title",
       "inputTitleURL": "URL"
-    }
+    },
+    "folders": "Folders",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "emptyFolder": "This folder is empty",
+    "copyUrl": "Copy URL"
   },
   "certificateInfo": {
     "title": "Certificate information",
@@ -519,5 +543,9 @@
     "passwordsDontMatch": "Passwords don't match",
     "wrongPassword": "Wrong password",
     "notice": "The password hides the desktop in AwesomeB. It doesn't encrypt your tabs, history or cookies."
+  },
+  "internal": {
+    "library": "Library",
+    "navigation": "Internal pages"
   }
 }

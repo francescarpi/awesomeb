@@ -1,31 +1,51 @@
 ---
-import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
+import InternalPage from '#/layouts/InternalPage.astro';
+import Search from '#/icons/search.svg?raw';
 ---
 
-<BlackBgWithTitle title="pages:history.title">
-  <div id="content"></div>
-</BlackBgWithTitle>
+<InternalPage title="pages:history.title">
+  <Fragment slot="actions">
+    <label class="input input-sm w-80 max-w-full bg-base-200 border-base-content/10 text-base-content/60">
+      <span class="w-4 h-4 [&>svg]:w-full [&>svg]:h-full" set:html={Search} />
+      <input id="history-search-input" type="search" class="grow text-base-content" />
+    </label>
+    <button id="history-clear-all" class="btn btn-sm btn-outline btn-error"></button>
+  </Fragment>
+  <div id="content" class="flex flex-col gap-5"></div>
+</InternalPage>
 
 <script>
-  import { Renderer, h, c, type VNode } from '#/scripts';
+  import { Renderer, h, c, type VNode, card, emptyState } from '#/scripts';
   import type { IHistoryItem } from '~/types';
   import dayjs from 'dayjs';
-  import Search from '#/icons/search.svg?raw';
+  import HistoryIcon from '#/icons/history.svg?raw';
 
   const t = await abI18n.t({}, [
-    { key: 'pages:history.title' },
-    { key: 'pages:history.searchHistory' },
     { key: 'pages:history.searchPlaceholder' },
     { key: 'pages:history.clearHistory' },
-    { key: 'pages:history.tableTitle' },
-    { key: 'pages:history.tableUrl' },
-    { key: 'pages:history.tableLastVisit' },
-    { key: 'pages:history.tableVisits' },
-    { key: 'pages:history.reset' },
     { key: 'pages:history.confirmDelete' },
+    { key: 'pages:history.today' },
+    { key: 'pages:history.yesterday' },
+    { key: 'pages:history.clearSelection' },
+    { key: 'pages:history.noResults' },
   ]);
 
-  document.title = t['pages:history.title'];
+  const searchInput = document.getElementById('history-search-input') as HTMLInputElement;
+  searchInput.placeholder = t['pages:history.searchPlaceholder'];
+  searchInput.addEventListener('input', () => {
+    currentQuery = searchInput.value;
+    loadPage(1);
+  });
+
+  const clearAll = document.getElementById('history-clear-all') as HTMLButtonElement;
+  clearAll.textContent = t['pages:history.clearHistory'];
+  clearAll.addEventListener('click', async () => {
+    if (window.confirm(t['pages:history.confirmDelete'])) {
+      await abVisitHistory.deleteAll();
+      selectedUrls.clear();
+      loadPage(1);
+    }
+  });
 
   let currentPage = 1;
   let currentQuery = '';
@@ -33,196 +53,189 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
   const selectedUrls = new Set<string>();
   let currentItems: IHistoryItem[] = [];
 
-  const mainRenderer = new Renderer(h('div', null, 'Loading...')).render('content');
-  const headerActionsRenderer = new Renderer(h('div', null));
-  const tableRenderer = new Renderer(h('div', null));
-  const paginationRenderer = new Renderer(h('div', null));
-
-  mainRenderer.update(
-    h(
-      'div',
-      { class: 'flex flex-col gap-2' },
-      h(
-        'div',
-        { class: 'flex gap-2 items-center mb-4' },
-        h(
-          'div',
-          { class: 'relative w-full mx-1' },
-          h('input', {
-            id: 'history-search-input',
-            placeholder: t['pages:history.searchPlaceholder'],
-            value: currentQuery,
-            onInput: (e) => {
-              currentQuery = (e.target as HTMLInputElement).value;
-              if (currentQuery.length > 0) {
-                loadPage(1);
-              }
-            },
-            class: 'input input-sm input-bordered w-full pl-8',
-          }),
-          h('div', {
-            class: 'absolute left-2 top-3 -translate-y-1/2 w-[18px] h-[18px] text-base-content/50',
-            innerHTML: Search,
-          }),
-        ),
-        h(
-          'button',
-          {
-            class: 'btn btn-sm btn-ghost',
-            onClick: () => {
-              const input = document.getElementById('history-search-input') as HTMLInputElement;
-              if (input) input.value = '';
-              currentQuery = '';
-              loadPage(1);
-            },
-          },
-          t['pages:history.reset'],
-        ),
-      ),
-      h('div', { id: 'header-actions', class: 'flex gap-2 items-center min-h-[2rem]' }),
-      h('div', { id: 'table' }),
-      h('div', { id: 'pagination', class: 'flex justify-center mt-4' }),
-    ),
-    {
-      onUpdated: async () => {
-        headerActionsRenderer.render('header-actions');
-        tableRenderer.render('table');
-        paginationRenderer.render('pagination');
-        await loadPage(1);
-      },
-    },
-  );
+  const renderer = new Renderer(h('div', null)).render('content');
+  await loadPage(1);
 
   async function loadPage(page: number) {
     currentPage = page;
     const response = await abVisitHistory.get(currentPage, currentQuery);
     paginationInfo = response.pagination;
     currentItems = response.items;
-    renderHeaderActions();
-    renderTable(response.items);
-    renderPagination();
+    await refresh();
   }
 
-  async function renderHeaderActions() {
-    const buttons: VNode[] = [];
+  async function refresh() {
+    renderer.update(
+      h(
+        'div',
+        { class: 'flex flex-col gap-5' },
+        await renderSelectionBar(),
+        ...renderGroups(currentItems),
+        renderPagination(),
+      ),
+    );
+  }
 
-    if (selectedUrls.size > 0) {
-      const t2 = await abI18n.t({}, [
-        { key: 'pages:history.deleteSelected', params: { count: selectedUrls.size } },
-        { key: 'pages:history.confirmDeleteSelected', params: { count: selectedUrls.size } },
-      ]);
+  async function renderSelectionBar(): Promise<VNode | null> {
+    if (selectedUrls.size === 0) return null;
 
-      buttons.push(
-        h(
-          'button',
-          {
-            class: 'btn btn-sm btn-error',
-            onClick: async () => {
-              if (window.confirm(t2['pages:history.confirmDeleteSelected'])) {
-                await abVisitHistory.deleteUrls([...selectedUrls]);
-                selectedUrls.clear();
-                loadPage(currentPage);
-              }
-            },
-          },
-          t2['pages:history.deleteSelected'],
-        ),
-      );
-    }
+    const count = selectedUrls.size;
+    const t2 = await abI18n.t({}, [
+      { key: 'pages:history.selected', params: { count } },
+      { key: 'pages:history.deleteSelected', params: { count } },
+      { key: 'pages:history.confirmDeleteSelected', params: { count } },
+    ]);
 
-    buttons.push(
+    return h(
+      'div',
+      {
+        class:
+          'sticky top-0 z-10 flex flex-wrap items-center gap-3 pl-4 pr-2 py-2 rounded-xl bg-base-300 border border-base-content/10',
+      },
+      h('span', { class: 'flex-1 text-[13px] font-semibold' }, t2['pages:history.selected']),
       h(
         'button',
         {
-          class: 'btn btn-sm btn-error btn-outline',
+          class: 'btn btn-sm btn-ghost text-base-content',
+          onClick: () => {
+            selectedUrls.clear();
+            refresh();
+          },
+        },
+        t['pages:history.clearSelection'],
+      ),
+      h(
+        'button',
+        {
+          class: 'btn btn-sm btn-error',
           onClick: async () => {
-            if (window.confirm(t['pages:history.confirmDelete'])) {
-              await abVisitHistory.deleteAll();
+            if (window.confirm(t2['pages:history.confirmDeleteSelected'])) {
+              await abVisitHistory.deleteUrls([...selectedUrls]);
               selectedUrls.clear();
-              loadPage(1);
+              loadPage(currentPage);
             }
           },
         },
-        t['pages:history.clearHistory'],
+        t2['pages:history.deleteSelected'],
       ),
     );
-
-    headerActionsRenderer.update(h('div', { class: 'flex gap-2 items-center' }, ...buttons));
   }
 
-  function renderTable(items: IHistoryItem[]) {
-    const allSelected = items.length > 0 && items.every((v) => selectedUrls.has(v.url));
+  function dayLabel(time: number): string {
+    const day = dayjs(time).startOf('day');
+    const today = dayjs().startOf('day');
+    const date = new Date(time).toLocaleDateString(undefined, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: day.year() === today.year() ? undefined : 'numeric',
+    });
+    if (day.isSame(today)) return `${t['pages:history.today']} · ${date}`;
+    if (day.isSame(today.subtract(1, 'day'))) return `${t['pages:history.yesterday']} · ${date}`;
+    return date;
+  }
 
-    tableRenderer.update(
-      h(
-        'table',
-        { class: 'table w-full table-fixed' },
+  function renderGroups(items: IHistoryItem[]): VNode[] {
+    if (items.length === 0) {
+      return [emptyState({ icon: HistoryIcon, title: t['pages:history.noResults'] })];
+    }
+
+    const groups = new Map<string, IHistoryItem[]>();
+    for (const item of items) {
+      const label = dayLabel(item.lastVisitTime);
+      groups.set(label, [...(groups.get(label) ?? []), item]);
+    }
+
+    return [...groups.entries()].map(([label, groupItems]) => {
+      const allSelected = groupItems.every((item) => selectedUrls.has(item.url));
+      return h(
+        'section',
+        { class: 'flex flex-col gap-1.5', key: label },
         h(
-          'thead',
-          null,
+          'div',
+          { class: 'flex items-center gap-3 px-4' },
+          h('input', {
+            type: 'checkbox',
+            class: 'checkbox checkbox-xs',
+            checked: allSelected,
+            'aria-label': label,
+            onChange: () => {
+              groupItems.forEach((item) =>
+                allSelected ? selectedUrls.delete(item.url) : selectedUrls.add(item.url),
+              );
+              refresh();
+            },
+          }),
           h(
-            'tr',
-            null,
-            h(
-              'th',
-              { class: 'w-12' },
-              h('input', {
-                type: 'checkbox',
-                class: 'checkbox checkbox-sm',
-                checked: allSelected,
-                onChange: (e) => {
-                  const checked = (e.target as HTMLInputElement).checked;
-                  items.forEach((item) => {
-                    if (checked) selectedUrls.add(item.url);
-                    else selectedUrls.delete(item.url);
-                  });
-                  renderHeaderActions();
-                  renderTable(items);
-                },
-              }),
-            ),
-            h('th', null, t['pages:history.tableTitle']),
-            h('th', null, t['pages:history.tableUrl']),
-            h('th', { class: 'w-40' }, t['pages:history.tableLastVisit']),
-            h('th', { class: 'w-20 text-center' }, t['pages:history.tableVisits']),
-            h('th', { class: 'w-20' }),
+            'h2',
+            { class: 'text-xs font-semibold uppercase tracking-wider text-base-content/60' },
+            label,
           ),
         ),
-        h(
-          'tbody',
-          null,
-          ...items.map((v) =>
-            h(
-              'tr',
-              null,
-              h(
-                'td',
-                null,
-                h('input', {
-                  type: 'checkbox',
-                  class: 'checkbox checkbox-sm',
-                  checked: selectedUrls.has(v.url),
-                  onChange: (e) => {
-                    const checked = (e.target as HTMLInputElement).checked;
-                    if (checked) selectedUrls.add(v.url);
-                    else selectedUrls.delete(v.url);
-                    renderHeaderActions();
-                    renderTable(items);
-                  },
-                }),
-              ),
-              h('td', { class: 'truncate', title: v.title }, v.title),
-              h(
-                'td',
-                { class: 'truncate' },
-                h('a', { href: v.url, class: 'link', title: v.url }, v.url),
-              ),
-              h('td', null, dayjs(v.lastVisitTime).format('YYYY-MM-DD HH:mm')),
-              h('td', { class: 'text-center' }, v.visitCount),
-              h('td', null),
-            ),
-          ),
+        card({ class: 'overflow-hidden' }, ...groupItems.map(renderRow)),
+      );
+    });
+  }
+
+  function hostOf(url: string): string {
+    try {
+      return new URL(url).hostname || url;
+    } catch {
+      return url;
+    }
+  }
+
+  function renderRow(item: IHistoryItem): VNode {
+    const selected = selectedUrls.has(item.url);
+    const host = hostOf(item.url);
+
+    return h(
+      'div',
+      {
+        key: item.url,
+        class: c(
+          'flex items-center gap-3.5 h-12 px-4 border-b border-base-content/10 last:border-b-0',
+          selected ? 'bg-base-content/10' : 'hover:bg-base-content/5',
         ),
+      },
+      h('input', {
+        type: 'checkbox',
+        class: 'checkbox checkbox-xs',
+        checked: selected,
+        'aria-label': item.title || item.url,
+        onChange: () => {
+          if (selected) selectedUrls.delete(item.url);
+          else selectedUrls.add(item.url);
+          refresh();
+        },
+      }),
+      h(
+        'span',
+        { class: 'w-11 shrink-0 text-xs text-base-content/60 tabular-nums' },
+        dayjs(item.lastVisitTime).format('HH:mm'),
+      ),
+      h(
+        'div',
+        {
+          class:
+            'w-5 h-5 shrink-0 rounded-md bg-base-300 text-base-content/70 text-[11px] font-bold flex items-center justify-center uppercase',
+        },
+        host.replace(/^www\./, '').charAt(0),
+      ),
+      h(
+        'a',
+        {
+          href: item.url,
+          title: item.url,
+          class: 'flex-1 min-w-0 flex items-baseline gap-2.5 hover:underline',
+        },
+        h('span', { class: 'text-[13px] font-medium truncate' }, item.title || item.url),
+        h('span', { class: 'text-xs text-base-content/60 truncate shrink-0 max-w-[40%]' }, host),
+      ),
+      h(
+        'span',
+        { class: 'shrink-0 text-xs text-base-content/60 tabular-nums' },
+        `×${item.visitCount}`,
       ),
     );
   }
@@ -244,54 +257,42 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     return pages;
   }
 
-  function renderPagination() {
+  function renderPagination(): VNode | null {
     const { currentPage: current, totalPages } = paginationInfo;
-    const visiblePages = getVisiblePages(current, totalPages);
+    if (totalPages <= 1) return null;
 
-    const buttons: VNode[] = [];
-
-    // Previous
-    buttons.push(
+    const pageButton = (
+      label: string,
+      target: number,
+      opts: { active?: boolean; disabled?: boolean },
+    ) =>
       h(
         'button',
         {
-          class: c('join-item', 'btn', 'btn-sm', current === 1 && 'btn-disabled'),
-          onClick: () => loadPage(current - 1),
-        },
-        '←',
-      ),
-    );
-
-    // Page numbers
-    visiblePages.forEach((page) => {
-      if (page === '...') {
-        buttons.push(h('button', { class: 'join-item btn btn-sm btn-disabled' }, '...'));
-      } else {
-        buttons.push(
-          h(
-            'button',
-            {
-              class: c('join-item', 'btn', 'btn-sm', page === current && 'btn-active'),
-              onClick: () => loadPage(page),
-            },
-            String(page),
+          class: c(
+            'join-item btn btn-sm',
+            opts.active && 'btn-active btn-primary',
+            opts.disabled && 'btn-disabled',
           ),
-        );
-      }
-    });
-
-    // Next
-    buttons.push(
-      h(
-        'button',
-        {
-          class: c('join-item', 'btn', 'btn-sm', current === totalPages && 'btn-disabled'),
-          onClick: () => loadPage(current + 1),
+          onClick: () => loadPage(target),
         },
-        '→',
+        label,
+      );
+
+    return h(
+      'nav',
+      { class: 'flex justify-center' },
+      h(
+        'div',
+        { class: 'join' },
+        pageButton('←', current - 1, { disabled: current === 1 }),
+        ...getVisiblePages(current, totalPages).map((page) =>
+          page === '...'
+            ? h('button', { class: 'join-item btn btn-sm btn-disabled' }, '...')
+            : pageButton(String(page), page, { active: page === current }),
+        ),
+        pageButton('→', current + 1, { disabled: current === totalPages }),
       ),
     );
-
-    paginationRenderer.update(h('div', { class: 'join' }, ...buttons));
   }
 </script>

@@ -1,6 +1,6 @@
 import { h, Renderer, type VNode, btnIcon } from '#/scripts';
 import type { IConfig, IConfigTheme } from '~/types';
-import { box, inputColorPicker } from './common';
+import { box, saveBar, inputColorPicker } from './common';
 import Delete from '#/icons/delete.svg?raw';
 import ColorPicker from '@thednp/color-picker';
 import { UI_THEMES } from '~/constants';
@@ -58,7 +58,7 @@ function buildGeneralBody(
 ): VNode {
   return h(
     'div',
-    { class: 'flex flex-col gap-2' },
+    { class: 'flex flex-col gap-8 flex-1' },
     box(
       t['pages:settings.themes.custom.title'],
       t['pages:settings.themes.custom.desc'],
@@ -157,15 +157,7 @@ function buildGeneralBody(
         ),
       ),
     ),
-    h(
-      'div',
-      { class: 'flex justify-end' },
-      h(
-        'button',
-        { class: 'btn btn-sm btn-primary', onclick: callbacks.onSave },
-        t['pages:settings.themes.saveChanges'],
-      ),
-    ),
+    saveBar(t['pages:settings.themes.saveChanges'], callbacks.onSave),
   );
 }
 

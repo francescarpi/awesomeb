@@ -42,7 +42,20 @@
     "viewAll": "Veure-les totes",
     "clearCompleted": "Neteja les completades",
     "name": "Nom",
-    "date": "Data"
+    "date": "Data",
+    "emptyDesc": "Els fitxers que baixis apareixeran aquí.",
+    "status": {
+      "idle": "En espera",
+      "in_progress": "Baixant",
+      "interrupted": "Error",
+      "completed": "Completada",
+      "cancelled": "Cancel·lada",
+      "paused": "En pausa"
+    },
+    "open": "Mostra a la carpeta",
+    "pause": "Pausa",
+    "resume": "Reprèn",
+    "cancel": "Cancel·la"
   },
   "debug": {
     "title": "Depuració",
@@ -117,7 +130,8 @@
     "uninstall": "Desinstal·la",
     "uninstallConfirm": "Vols desinstal·lar aquesta extensió?",
     "uninstallError": "No s'ha pogut desinstal·lar l'extensió",
-    "toggleError": "No s'ha pogut canviar l'estat de l'extensió mentre s'instal·la o s'actualitza"
+    "toggleError": "No s'ha pogut canviar l'estat de l'extensió mentre s'instal·la o s'actualitza",
+    "enable": "Activa"
   },
   "findInPage": {
     "placeholder": "Cerca a la pàgina...",
@@ -136,7 +150,12 @@
     "reset": "Restableix",
     "confirmDelete": "Segur que vols esborrar tot l'historial?",
     "deleteSelected": "Esborra els seleccionats ({{count}})",
-    "confirmDeleteSelected": "Vols esborrar els {{count}} elements seleccionats?"
+    "confirmDeleteSelected": "Vols esborrar els {{count}} elements seleccionats?",
+    "today": "Avui",
+    "yesterday": "Ahir",
+    "clearSelection": "Treu la selecció",
+    "selected": "{{count}} seleccionats",
+    "noResults": "No s'han trobat visites"
   },
   "layoutSize": {
     "title": "Selecciona una mida",
@@ -471,7 +490,12 @@
       "title": "Editar adreça d'interès",
       "inputTitlePlaceholder": "Títol",
       "inputTitleURL": "URL"
-    }
+    },
+    "folders": "Carpetes",
+    "items_one": "{{count}} element",
+    "items_other": "{{count}} elements",
+    "emptyFolder": "Aquesta carpeta és buida",
+    "copyUrl": "Copia la URL"
   },
   "certificateInfo": {
     "title": "Informació del certificat",
@@ -519,5 +543,9 @@
     "passwordsDontMatch": "Les contrasenyes no coincideixen",
     "wrongPassword": "Contrasenya incorrecta",
     "notice": "La contrasenya amaga l'escriptori a AwesomeB. No xifra les teves pestanyes, l'historial ni les galetes."
+  },
+  "internal": {
+    "library": "Biblioteca",
+    "navigation": "Pàgines internes"
   }
 }

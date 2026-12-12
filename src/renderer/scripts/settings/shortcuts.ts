@@ -123,7 +123,7 @@ export async function renderShortcutsPage(config: IConfig): Promise<{
   const renderer = new Renderer(
     h(
       'div',
-      {},
+      { class: 'flex flex-col gap-8 flex-1' },
       box(
         t['pages:settings.shortcuts.map.title'],
         t['pages:settings.shortcuts.map.desc'],

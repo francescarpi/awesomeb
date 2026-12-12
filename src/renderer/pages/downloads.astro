@@ -1,17 +1,20 @@
 ---
-import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
+import InternalPage from '#/layouts/InternalPage.astro';
 import DownloadsList from '#/components/downloads/DownloadsList.astro';
 ---
 
-<BlackBgWithTitle title="pages:downloads.title">
-  <div class="pr-1">
-    <DownloadsList isPage />
-  </div>
-</BlackBgWithTitle>
+<InternalPage title="pages:downloads.title" width="narrow">
+  <button
+    slot="actions"
+    id="downloads-clear-completed"
+    class="btn btn-sm bg-base-300 border-base-content/10"
+    data-i18n="pages:downloads.clearCompleted"
+  ></button>
+  <DownloadsList isPage />
+</InternalPage>
 
 <script>
-  import { getSearchParams } from '#/scripts';
-  const { winId } = getSearchParams();
-  const t = await abI18n.t({ winId }, [{ key: 'pages:downloads.title' }]);
-  document.title = t['pages:downloads.title'];
+  document
+    .getElementById('downloads-clear-completed')!
+    .addEventListener('click', () => abDownloads.clearCompleted());
 </script>

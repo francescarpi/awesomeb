@@ -39,7 +39,7 @@ export async function renderPermissionsPage(config: IConfig): Promise<{
   const renderer = new Renderer(
     h(
       'div',
-      {},
+      { class: 'flex flex-col gap-8 flex-1' },
       box(
         t['pages:settings.permissions.securityLevel.title'],
         t['pages:settings.permissions.securityLevel.desc'],

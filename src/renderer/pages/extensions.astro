@@ -1,15 +1,22 @@
 ---
-import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
+import InternalPage from '#/layouts/InternalPage.astro';
 ---
 
-<BlackBgWithTitle title="pages:extensions.title">
+<InternalPage title="pages:extensions.title">
+  <button
+    slot="actions"
+    id="extensions-refresh"
+    class="btn btn-sm btn-primary"
+    data-i18n="pages:extensions.refresh"
+  ></button>
   <div id="content"></div>
-  <div id="extensions" class="mt-4"></div>
-</BlackBgWithTitle>
+  <div id="extensions"></div>
+</InternalPage>
 
 <script>
-  import { h, Renderer } from '#/scripts';
+  import { h, c, Renderer, card, emptyState } from '#/scripts';
   import { IExtension } from '~/types';
+  import ExtensionIcon from '#/icons/extension.svg?raw';
 
   // Initial loading state...
   const infoRenderer = new Renderer(
@@ -29,6 +36,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     { key: 'pages:extensions.uninstallConfirm' },
     { key: 'pages:extensions.uninstallError' },
     { key: 'pages:extensions.toggleError' },
+    { key: 'pages:extensions.enable' },
     { key: 'cancel' },
   ]);
 
@@ -37,27 +45,21 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
   let failedId: string | null = null;
   let toggleFailedId: string | null = null;
 
-  // Update the info section with instructions and refresh button
   infoRenderer.update(
     h(
       'div',
-      { class: 'flex gap-2' },
-      h('p', {
-        innerHTML: t['pages:extensions.intro'],
-      }),
-      h(
-        'button',
-        {
-          class: 'btn btn-primary btn-sm',
-          onclick: async () => {
-            const resp = await abExtensions.refresh();
-            renderExtensions(resp.extensions);
-          },
-        },
-        t['pages:extensions.refresh'],
-      ),
+      {
+        class:
+          'flex gap-3 px-4 py-3.5 rounded-xl bg-info/10 border border-info/20 text-[13px] leading-relaxed text-base-content/80',
+      },
+      h('p', { innerHTML: t['pages:extensions.intro'] }),
     ),
   );
+
+  document.getElementById('extensions-refresh')!.addEventListener('click', async () => {
+    const resp = await abExtensions.refresh();
+    renderExtensions(resp.extensions);
+  });
 
   // Render the list of extensions
   const extensionsRenderer = new Renderer(h('div', null, '')).render('extensions');
@@ -103,7 +105,7 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
         h(
           'button',
           {
-            class: 'btn btn-error btn-outline btn-xs',
+            class: 'btn btn-ghost btn-xs text-error',
             onclick: () => {
               confirmingId = ext.id;
               failedId = null;
@@ -141,59 +143,70 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
   function renderExtensions(extensions: IExtension[]) {
     current = extensions;
     if (extensions.length === 0) {
-      extensionsRenderer.update(h('p', null, t['pages:extensions.noExtensions']));
+      extensionsRenderer.update(
+        emptyState({ icon: ExtensionIcon, title: t['pages:extensions.noExtensions'] }),
+      );
       return;
     }
 
     const container = h(
       'div',
-      { class: 'grid grid-cols-2 gap-2' },
+      { class: 'grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4' },
       ...extensions.map((ext) => {
         const header = h(
           'div',
-          { class: 'grid grid-cols-[30px_1fr_40px]' },
+          { class: 'flex items-start gap-3' },
           ext.icon
-            ? h('img', { src: ext.icon, class: 'w-6 h-6' })
-            : h('div', { class: 'w-6 h-6 bg-base-content/20 rounded' }),
-          h('span', null, ext.manifest.name),
+            ? h('img', { src: ext.icon, alt: '', class: 'w-10 h-10 shrink-0 rounded-lg' })
+            : h('div', {
+                class:
+                  'w-10 h-10 shrink-0 rounded-lg bg-base-300 text-base-content/60 p-2 [&>svg]:w-full [&>svg]:h-full',
+                innerHTML: ExtensionIcon,
+              }),
+          h(
+            'div',
+            { class: 'flex-1 min-w-0' },
+            h('h2', { class: 'text-sm font-semibold truncate' }, ext.manifest.name),
+            h(
+              'span',
+              { class: 'text-xs text-base-content/60' },
+              `${t['pages:extensions.version']} ${ext.manifest.version}`,
+            ),
+          ),
           h('input', {
             type: 'checkbox',
             checked: ext.enabled,
-            class: 'toggle',
+            class: 'toggle toggle-sm toggle-primary shrink-0',
+            'aria-label': `${t['pages:extensions.enable']} ${ext.manifest.name}`,
             onchange: (event: Event) => toggle(ext, event.target as HTMLInputElement),
           }),
         );
 
         const descp = h(
           'p',
-          { class: 'text-sm text-base-content/60 mt-1' },
+          { class: 'flex-1 text-[13px] leading-normal text-base-content/60' },
           ext.manifest.description || t['pages:extensions.noDescription'],
         );
 
         const footer = h(
           'div',
-          { class: 'flex gap-2 mt-3' },
+          { class: 'flex flex-wrap items-center gap-2 pt-3 border-t border-base-content/10' },
           h(
-            'span',
-            { class: 'text-xs text-base-content/50 w-full' },
-            `${t['pages:extensions.version']}: ${ext.manifest.version}`,
+            'code',
+            {
+              class: 'flex-1 min-w-0 truncate font-mono text-[11px] text-base-content/50',
+              title: `${t['pages:extensions.id']}: ${ext.id}`,
+            },
+            ext.id,
           ),
-          h(
-            'span',
-            { class: 'text-xs text-base-content/50 w-full' },
-            `${t['pages:extensions.id']}: ${ext.id}`,
-          ),
+          uninstallActions(ext),
         );
 
-        const actions = h('div', { class: 'flex justify-end mt-2' }, uninstallActions(ext));
-
-        return h(
-          'div',
-          { class: 'bg-base-content/10 p-2 rounded', key: ext.id },
+        return card(
+          { class: c('p-4 flex flex-col gap-3', !ext.enabled && 'opacity-70') },
           header,
           descp,
           footer,
-          actions,
         );
       }),
     );
