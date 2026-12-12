@@ -1,13 +1,13 @@
 ---
-import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
+import InternalPage from '#/layouts/InternalPage.astro';
 ---
 
-<BlackBgWithTitle title="pages:debug.title">
+<InternalPage title="pages:debug.title" section={null}>
   <div>
     <div id="webcontents"></div>
     <div id="tabindex"></div>
   </div>
-</BlackBgWithTitle>
+</InternalPage>
 
 <script>
   import { Renderer, h, type VNode, bool, radioBtn } from '#/scripts';

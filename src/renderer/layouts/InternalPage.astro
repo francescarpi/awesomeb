@@ -1,0 +1,70 @@
+---
+import Base from './Base.astro';
+import InternalNav from '#/components/internal/InternalNav.astro';
+
+interface Props {
+  title: string;
+  section?: string | null;
+  heading?: string | null;
+  width?: 'narrow' | 'wide';
+}
+
+const { title, section = 'pages:internal.library', heading = title, width = 'wide' } = Astro.props;
+---
+
+<Base>
+  <div class="fixed inset-0 flex bg-base-100 text-base-content" data-page-title={title}>
+    <InternalNav />
+    <main id="internal-page-main" class="flex-1 min-w-0 h-full overflow-y-auto flex flex-col">
+      <header class="sticky top-0 z-10 bg-base-100 border-b border-base-content/10 px-10 py-5 flex flex-wrap items-center gap-4">
+        <div class="flex-1 min-w-48 flex flex-col gap-1">
+          {section && <span class="text-xs text-base-content/60" data-i18n={section} />}
+          <h1
+            id="internal-page-title"
+            class="text-[22px] leading-7 font-semibold tracking-tight min-h-7"
+            data-i18n={heading ?? undefined}
+          ></h1>
+        </div>
+        <div id="internal-page-actions" class="flex flex-wrap items-center gap-2">
+          <slot name="actions" />
+        </div>
+      </header>
+      <div
+        class:list={[
+          'w-full px-10 pt-6 pb-10 flex-1 flex flex-col gap-6',
+          width === 'narrow' ? 'max-w-4xl' : 'max-w-6xl',
+        ]}
+      >
+        <slot />
+      </div>
+    </main>
+  </div>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-page-title]')!;
+  const titleKey = root.dataset.pageTitle!;
+  const labelled = document.querySelectorAll<HTMLElement>('[data-i18n]');
+  const ariaLabelled = document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]');
+
+  const keys = new Set<string>([titleKey]);
+  labelled.forEach((el) => keys.add(el.dataset.i18n!));
+  ariaLabelled.forEach((el) => keys.add(el.dataset.i18nAriaLabel!));
+
+  abI18n
+    .t(
+      {},
+      [...keys].map((key) => ({ key })),
+    )
+    .then((t) => {
+      labelled.forEach((el) => (el.textContent = t[el.dataset.i18n!]));
+      ariaLabelled.forEach((el) => el.setAttribute('aria-label', t[el.dataset.i18nAriaLabel!]));
+      document.title = t[titleKey];
+    });
+
+  const main = document.getElementById('internal-page-main')!;
+  const header = main.querySelector('header')!;
+  new ResizeObserver(() => {
+    main.style.setProperty('--internal-header-height', `${header.offsetHeight}px`);
+  }).observe(header);
+</script>

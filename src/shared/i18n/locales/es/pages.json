@@ -42,7 +42,20 @@
     "viewAll": "Ver todas",
     "clearCompleted": "Limpiar completadas",
     "name": "Nombre",
-    "date": "Fecha"
+    "date": "Fecha",
+    "emptyDesc": "Los archivos que descargues aparecerán aquí.",
+    "status": {
+      "idle": "En espera",
+      "in_progress": "Descargando",
+      "interrupted": "Error",
+      "completed": "Completada",
+      "cancelled": "Cancelada",
+      "paused": "En pausa"
+    },
+    "open": "Mostrar en la carpeta",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "cancel": "Cancelar"
   },
   "debug": {
     "title": "Depuración",
@@ -117,7 +130,8 @@
     "uninstall": "Desinstalar",
     "uninstallConfirm": "¿Desinstalar esta extensión?",
     "uninstallError": "No se ha podido desinstalar la extensión",
-    "toggleError": "No se ha podido cambiar el estado de la extensión mientras se instala o actualiza"
+    "toggleError": "No se ha podido cambiar el estado de la extensión mientras se instala o actualiza",
+    "enable": "Activar"
   },
   "findInPage": {
     "placeholder": "Buscar en la página...",
@@ -136,7 +150,14 @@
     "reset": "Resetear",
     "confirmDelete": "¿Estás seguro que quieres borrar todo el historial?",
     "deleteSelected": "Borrar seleccionados ({{count}})",
-    "confirmDeleteSelected": "¿Quieres borrar los {{count}} elementos seleccionados?"
+    "confirmDeleteSelected": "¿Quieres borrar los {{count}} elementos seleccionados?",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "clearSelection": "Quitar selección",
+    "selected": "{{count}} seleccionados",
+    "noResults": "No se han encontrado visitas",
+    "day": "{{date, datetime(weekday: long; day: numeric; month: long)}}",
+    "dayWithYear": "{{date, datetime(weekday: long; day: numeric; month: long; year: numeric)}}"
   },
   "layoutSize": {
     "title": "Seleccionar un tamaño",
@@ -471,7 +492,12 @@
       "title": "Editar marcador",
       "inputTitlePlaceholder": "Título",
       "inputTitleURL": "URL"
-    }
+    },
+    "folders": "Carpetas",
+    "items_one": "{{count}} elemento",
+    "items_other": "{{count}} elementos",
+    "emptyFolder": "Esta carpeta está vacía",
+    "copyUrl": "Copiar URL"
   },
   "certificateInfo": {
     "title": "Información del certificado",
@@ -519,5 +545,9 @@
     "passwordsDontMatch": "Las contraseñas no coinciden",
     "wrongPassword": "Contraseña incorrecta",
     "notice": "La contraseña oculta el escritorio en AwesomeB. No cifra tus pestañas, historial ni cookies."
+  },
+  "internal": {
+    "library": "Biblioteca",
+    "navigation": "Páginas internas"
   }
 }

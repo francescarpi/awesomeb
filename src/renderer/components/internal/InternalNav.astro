@@ -1,0 +1,93 @@
+---
+import { INTERNAL_PROTOCOL } from '~/constants';
+import History from '#/icons/history.svg?raw';
+import Bookmark from '#/icons/bookmark.svg?raw';
+import Downloads from '#/icons/downloads.svg?raw';
+import Extension from '#/icons/extension.svg?raw';
+import Settings from '#/icons/settings.svg?raw';
+import Person from '#/icons/person.svg?raw';
+import Palette from '#/icons/palette.svg?raw';
+import Safe from '#/icons/safe.svg?raw';
+import Command from '#/icons/command.svg?raw';
+import Tag from '#/icons/tag.svg?raw';
+
+const library = [
+  { page: 'history', key: 'pages:history.title', icon: History },
+  { page: 'bookmarks', key: 'pages:bookmarks.title', icon: Bookmark },
+  { page: 'downloads', key: 'pages:downloads.title', icon: Downloads },
+  { page: 'extensions', key: 'pages:extensions.title', icon: Extension },
+].map((item) => ({ ...item, href: `${INTERNAL_PROTOCOL}://${item.page}/`, hash: '' }));
+
+const settings = [
+  { hash: '#/', key: 'pages:settings.menu.general', icon: Settings },
+  { hash: '#/profiles', key: 'pages:settings.menu.profiles', icon: Person },
+  { hash: '#/themes', key: 'pages:settings.menu.themes', icon: Palette },
+  { hash: '#/permissions', key: 'pages:settings.menu.permissions', icon: Safe },
+  { hash: '#/shortcuts', key: 'pages:settings.menu.shortcuts', icon: Command },
+  { hash: '#/tags', key: 'pages:settings.menu.tags', icon: Tag },
+].map((item) => ({
+  ...item,
+  page: 'settings',
+  href: `${INTERNAL_PROTOCOL}://settings/${item.hash}`,
+}));
+
+const groups = [
+  { key: 'pages:internal.library', items: library },
+  { key: 'pages:settings.title', items: settings },
+];
+---
+
+<nav
+  id="internal-nav"
+  data-i18n-aria-label="pages:internal.navigation"
+  class="w-60 shrink-0 h-full overflow-y-auto bg-base-200 border-r border-base-content/10 px-3 py-5 flex flex-col gap-5"
+>
+  <div class="flex items-center gap-2.5 px-2">
+    <div class="w-7 h-7 rounded-lg bg-primary text-primary-content flex items-center justify-center font-bold text-sm">
+      a
+    </div>
+    <span class="text-sm font-semibold">AwesomeB</span>
+  </div>
+  {groups.map((group) => (
+    <div class="flex flex-col gap-0.5">
+      <span
+        class="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/60"
+        data-i18n={group.key}
+      />
+      {group.items.map((item) => (
+        <a
+          href={item.href}
+          data-nav-page={item.page}
+          data-nav-hash={item.hash}
+          class="internal-nav-item flex items-center gap-2.5 h-[34px] px-2.5 rounded-lg text-[13px] text-base-content hover:bg-base-content/5"
+        >
+          <span class="w-4 h-4 shrink-0 [&>svg]:w-full [&>svg]:h-full" set:html={item.icon} />
+          <span class="truncate" data-i18n={item.key} />
+        </a>
+      ))}
+    </div>
+  ))}
+</nav>
+
+<script>
+  const ACTIVE = ['bg-base-content/10', 'font-semibold'];
+
+  function currentHash(): string {
+    return window.location.hash === '' ? '#/' : window.location.hash;
+  }
+
+  function markActive() {
+    const page = window.location.hostname;
+    const hash = currentHash();
+    document.querySelectorAll<HTMLAnchorElement>('.internal-nav-item').forEach((item) => {
+      const samePage = item.dataset.navPage === page;
+      const active = samePage && (item.dataset.navHash === '' || item.dataset.navHash === hash);
+      ACTIVE.forEach((cls) => item.classList.toggle(cls, active));
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+  }
+
+  markActive();
+  window.addEventListener('hashchange', markActive);
+</script>

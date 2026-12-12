@@ -267,6 +267,9 @@ const abVisitHistory = {
   deleteUrls: async (urls: string[]): Promise<void> => {
     await ipcRenderer.invoke('visit-history:delete-urls', { urls });
   },
+  open: (url: string) => {
+    ipcRenderer.send('visit-history:open', { url });
+  },
   autocompleteUrls: async (query: string): Promise<TFindUrlResult[]> => {
     return await ipcRenderer.invoke('visit-history:find', { query });
   },

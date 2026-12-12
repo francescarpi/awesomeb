@@ -1422,3 +1422,53 @@ describe('Renderer — fragment (multi-root) support', () => {
     );
   });
 });
+
+describe('live form properties', () => {
+  let container: HTMLElement;
+
+  beforeEach(() => {
+    container = document.getElementById('root')!;
+    container.innerHTML = '';
+  });
+
+  test('unchecking updates a checkbox the user already clicked', () => {
+    const oldNode = h('input', { type: 'checkbox', checked: false });
+    const el = asEl(oldNode) as HTMLInputElement;
+    container.appendChild(el);
+    el.click();
+
+    patch(el, diff(oldNode, h('input', { type: 'checkbox', checked: true })));
+    patch(
+      el,
+      diff(
+        h('input', { type: 'checkbox', checked: true }),
+        h('input', { type: 'checkbox', checked: false }),
+      ),
+    );
+
+    expect(el.checked).toBe(false);
+  });
+
+  test('checking sets the property, not only the attribute', () => {
+    const oldNode = h('input', { type: 'checkbox' });
+    const el = asEl(oldNode) as HTMLInputElement;
+    container.appendChild(el);
+    el.click();
+    el.click();
+
+    patch(el, diff(oldNode, h('input', { type: 'checkbox', checked: true })));
+
+    expect(el.checked).toBe(true);
+  });
+
+  test('keeps the text the user typed when the rendered value changes', () => {
+    const oldNode = h('input', { value: 'a' });
+    const el = asEl(oldNode) as HTMLInputElement;
+    container.appendChild(el);
+    el.value = 'typed';
+
+    patch(el, diff(oldNode, h('input', { value: 'b' })));
+
+    expect(el.value).toBe('typed');
+  });
+});

@@ -1,10 +1,10 @@
 ---
-import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
+import InternalPage from '#/layouts/InternalPage.astro';
 ---
 
-<BlackBgWithTitle title="pages:bookmarks.title">
-  <div id="content" class="fixed inset-0 mt-20 mb-4 mx-4"></div>
-</BlackBgWithTitle>
+<InternalPage title="pages:bookmarks.title">
+  <div id="content"></div>
+</InternalPage>
 
 <script>
   import { type IBookmark, EBookmarkType, type IFolderBookmark } from '~/types';
@@ -19,7 +19,10 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     dialogConfirm,
     dialogWithSelect,
     type IOption,
+    card,
+    emptyState,
   } from '#/scripts';
+  import BookmarkIcon from '#/icons/bookmark.svg?raw';
   import Folder from '#/icons/folder.svg?raw';
   import Link from '#/icons/link.svg?raw';
   import ArrowDown from '#/icons/arrow-down.svg?raw';
@@ -37,7 +40,9 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
     { key: 'pages:bookmarks.root' },
     { key: 'pages:bookmarks.title' },
     { key: 'pages:bookmarks.noBookmarks' },
-    { key: 'pages:bookmarks.root' },
+    { key: 'pages:bookmarks.folders' },
+    { key: 'pages:bookmarks.emptyFolder' },
+    { key: 'pages:bookmarks.copyUrl' },
   ]);
 
   document.title = t['pages:bookmarks.title'];
@@ -53,146 +58,199 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
   await reload();
 
   function renderBookmarks(bookmarks: IBookmark[]) {
-    if (bookmarks.length === 0) {
-      renderer.update(h('div', {}, t['pages:bookmarks.noBookmarks']));
+    if (
+      bookmarks.length === 0 ||
+      bookmarks[0].type !== EBookmarkType.Folder ||
+      bookmarks[0].children.length === 0
+    ) {
+      renderer.update(emptyState({ icon: BookmarkIcon, title: t['pages:bookmarks.noBookmarks'] }));
       return;
     }
 
     renderer.update(
       h(
         'div',
-        { class: 'max-w-6xl mx-auto relative h-full' },
+        { class: 'flex flex-wrap items-start gap-6' },
         h(
-          'ul',
+          'nav',
           {
-            class: `absolute left-0 top-0 bottom-0 m-0 w-70 border p-2 rounded-xl menu overflow-auto flex-nowrap`,
+            class: 'flex-[1_1_220px] max-w-72 flex flex-col gap-0.5',
+            'aria-label': t['pages:bookmarks.folders'],
           },
+          h(
+            'span',
+            {
+              class:
+                'px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/60',
+            },
+            t['pages:bookmarks.folders'],
+          ),
           ...renderFolders(filterFolders(bookmarks)),
         ),
         h(
-          'div',
-          { class: 'absolute left-74 top-0 bottom-0 right-0 border rounded-xl overflow-auto' },
-          renderContent(),
+          'section',
+          { class: 'flex-[999_1_420px] min-w-0 flex flex-col gap-3' },
+          ...renderContent(),
         ),
       ),
     );
   }
 
-  function renderContent(): VNode {
-    if (!state.folderSelected || state.folderSelected.children.length === 0) {
-      return h('div', { class: 'flex flex-col gap-2  p-2' }, t['pages:bookmarks.noBookmarks']);
+  function folderPath(bookmarks: IBookmark[], id: string): IFolderBookmark[] {
+    for (const bookmark of bookmarks) {
+      if (bookmark.type !== EBookmarkType.Folder) continue;
+      if (bookmark.id === id) return [bookmark];
+      const path = folderPath(bookmark.children, id);
+      if (path.length) return [bookmark, ...path];
+    }
+    return [];
+  }
+
+  function renderContent(): VNode[] {
+    const folder = state.folderSelected;
+    if (!folder) return [];
+
+    const path = folderPath(originalBookmarks, folder.id);
+    const breadcrumb = h(
+      'div',
+      { class: 'flex flex-wrap items-center gap-2 text-[13px]' },
+      ...path.flatMap((item, idx) => {
+        const last = idx === path.length - 1;
+        const crumb = last
+          ? h('span', { class: 'font-semibold' }, item.title)
+          : h(
+              'button',
+              {
+                class: 'text-base-content/60 hover:text-base-content cursor-pointer',
+                onclick: () => {
+                  state.folderSelected = item;
+                  refresh();
+                },
+              },
+              item.title,
+            );
+        return last ? [crumb] : [crumb, h('span', { class: 'text-base-content/40' }, '/')];
+      }),
+    );
+
+    if (folder.children.length === 0) {
+      return [breadcrumb, emptyState({ title: t['pages:bookmarks.emptyFolder'] })];
     }
 
+    return [
+      breadcrumb,
+      card(
+        { class: 'overflow-hidden' },
+        ...folder.children.map((child: IBookmark) => renderItem(child)),
+      ),
+    ];
+  }
+
+  function renderItem(child: IBookmark): VNode {
+    const isFolder = child.type === EBookmarkType.Folder;
+
     return h(
-      'ul',
+      'div',
       {
-        class: 'w-full menu',
+        key: child.id,
+        class:
+          'group flex items-center gap-3 min-h-[52px] px-3 py-1.5 border-b border-base-content/10 last:border-b-0 hover:bg-base-content/5',
       },
-      ...state.folderSelected.children.map((child: IBookmark) =>
-        h(
-          'li',
-          {},
-          h(
-            'div',
-            { class: 'flex flex-col w-full p-2 items-start' },
-            h(
-              'div',
-              { class: 'flex gap-2 items-center justify-between w-full' },
-              h(
-                'div',
-                { class: 'flex items-center gap-2' },
-                h(
-                  'div',
-                  {},
-                  icon(
-                    child.type === EBookmarkType.Folder ? Folder : Link,
-                    'text-base-content',
-                    '4',
-                  ),
-                ),
-                h('div', {}, child.title),
-              ),
-              h(
-                'div',
-                { class: 'flex gap-1' },
-                btnIcon(Edit, {
-                  size: 4,
-                  onClick: async () => {
-                    await editBookmark(child, async (result) => {
-                      child.title = result.title;
-                      if (child.type === EBookmarkType.Url && result.url) {
-                        child.url = result.url;
-                      }
-                      await updateBookmarks(originalBookmarks);
-                      refresh();
-                    });
-                  },
-                }),
-                btnIcon(Move, {
-                  size: 4,
-                  onClick: async () => {
-                    const options = bookmarksToOptions(originalBookmarks, child.id, 1);
-                    await dialogWithSelect(t['pages:bookmarks.selectNewParent'], options, {
-                      onAccept: async (selectedFolderId: string) => {
-                        let newBookmarks = deleteBookmarkInList(originalBookmarks, child.id);
-
-                        if (selectedFolderId === 'root') {
-                          newBookmarks.push(child);
-                        } else {
-                          newBookmarks = addBookmarkToParent(newBookmarks, selectedFolderId, child);
-                        }
-
-                        await updateBookmarks(newBookmarks);
-                        reload();
-                      },
-                    });
-                  },
-                }),
-                btnIcon(Delete, {
-                  size: 4,
-                  onClick: async () => {
-                    await dialogConfirm(t['pages:bookmarks.deleteConfirm'], {
-                      onAccept: async () => {
-                        const newBookmarks = deleteBookmarkInList(originalBookmarks, child.id);
-                        await updateBookmarks(newBookmarks);
-                        reload();
-                      },
-                    });
-                  },
-                }),
-              ),
-            ),
-            h(
-              'div',
+      h(
+        'div',
+        {
+          class:
+            'w-7 h-7 shrink-0 rounded-md bg-base-300 text-base-content/60 flex items-center justify-center',
+        },
+        icon(isFolder ? Folder : Link, 'text-base-content/60', '4'),
+      ),
+      h(
+        'div',
+        {
+          class: c('flex-1 min-w-0 flex flex-col', isFolder && 'cursor-pointer'),
+          onclick: isFolder
+            ? () => {
+                state.folderSelected = child as IFolderBookmark;
+                refresh();
+              }
+            : undefined,
+        },
+        h('span', { class: 'text-[13px] font-medium truncate' }, child.title),
+        isFolder
+          ? null
+          : h(
+              'a',
               {
-                class: c(
-                  'flex',
-                  'gap-2',
-                  'items-center',
-                  child.type === EBookmarkType.Folder && 'hidden',
-                ),
+                class: 'text-xs text-base-content/60 truncate cursor-pointer hover:underline',
+                title: child.url,
+                onclick: () => {
+                  abBookmarks.open(child.id);
+                },
               },
-              btnIcon(Copy, {
-                size: 4,
-                classNames: ['ml-6'],
-                onClick: async () => {
-                  abBookmarks.copyToClipboard(child.id);
-                },
-              }),
-              h(
-                'a',
-                {
-                  class: 'block w-full  opacity-50 truncate cursor-pointer text-sm pr-16 max-w-2xl',
-                  title: child.url,
-                  onclick: () => {
-                    abBookmarks.open(child.id);
-                  },
-                },
-                child.url,
-              ),
+              child.url,
             ),
-          ),
-        ),
+      ),
+      h(
+        'div',
+        { class: 'flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100' },
+        isFolder
+          ? null
+          : btnIcon(Copy, {
+              size: 4,
+              padded: true,
+              onClick: async () => {
+                abBookmarks.copyToClipboard(child.id);
+              },
+            }),
+        btnIcon(Edit, {
+          size: 4,
+          padded: true,
+          onClick: async () => {
+            await editBookmark(child, async (result) => {
+              child.title = result.title;
+              if (child.type === EBookmarkType.Url && result.url) {
+                child.url = result.url;
+              }
+              await updateBookmarks(originalBookmarks);
+              refresh();
+            });
+          },
+        }),
+        btnIcon(Move, {
+          size: 4,
+          padded: true,
+          onClick: async () => {
+            const options = bookmarksToOptions(originalBookmarks, child.id, 1);
+            await dialogWithSelect(t['pages:bookmarks.selectNewParent'], options, {
+              onAccept: async (selectedFolderId: string) => {
+                let newBookmarks = deleteBookmarkInList(originalBookmarks, child.id);
+
+                if (selectedFolderId === 'root') {
+                  newBookmarks.push(child);
+                } else {
+                  newBookmarks = addBookmarkToParent(newBookmarks, selectedFolderId, child);
+                }
+
+                await updateBookmarks(newBookmarks);
+                reload();
+              },
+            });
+          },
+        }),
+        btnIcon(Delete, {
+          size: 4,
+          padded: true,
+          classNames: ['text-error'],
+          onClick: async () => {
+            await dialogConfirm(t['pages:bookmarks.deleteConfirm'], {
+              onAccept: async () => {
+                const newBookmarks = deleteBookmarkInList(originalBookmarks, child.id);
+                await updateBookmarks(newBookmarks);
+                reload();
+              },
+            });
+          },
+        }),
       ),
     );
   }
@@ -204,39 +262,36 @@ import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
       const children = filterFolders(folder.children);
       const hasChildren = children.length > 0;
       const selected = state.folderSelected?.id === folder.id;
+      const count = folder.children.filter((b) => b.type !== EBookmarkType.Folder).length;
 
       response.push(
         h(
-          'li',
-          {},
-          h(
-            'div',
-            {
-              class: c(
-                'mb-1',
-                'flex',
-                'items-center',
-                'gap-1',
-                'cursor-pointer',
-                'rounded',
-                'select-none',
-                selected && 'menu-active',
-              ),
-              onclick: () => {
-                state.folderSelected = folder;
-                refresh();
-              },
-            },
-            h(
-              'div',
-              {
-                class: c(!hasChildren && 'invisible', `ml-[${level}rem]`),
-              },
-              icon(ArrowDown, 'text-base-content', '7'),
+          'button',
+          {
+            key: folder.id,
+            class: c(
+              'flex items-center gap-2 h-8 pr-2.5 rounded-lg text-[13px] text-left cursor-pointer select-none',
+              selected
+                ? 'bg-base-content/10 text-base-content font-semibold'
+                : 'text-base-content hover:bg-base-content/5',
             ),
-            h('div', {}, icon(Folder, 'text-base-content', '4')),
-            h('div', {}, folder.title),
+            style: `padding-left: ${6 + level * 16}px`,
+            'aria-current': selected ? 'true' : undefined,
+            onclick: () => {
+              state.folderSelected = folder;
+              refresh();
+            },
+          },
+          h(
+            'span',
+            { class: c('w-4 shrink-0', !hasChildren && 'invisible') },
+            icon(ArrowDown, 'text-base-content/60', '4'),
           ),
+          icon(Folder, 'text-base-content/60', '4'),
+          h('span', { class: 'flex-1 truncate' }, folder.title),
+          count > 0
+            ? h('span', { class: 'text-[11px] text-base-content/60' }, String(count))
+            : null,
         ),
       );
 

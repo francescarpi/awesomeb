@@ -1,30 +1,37 @@
 ---
-import BlackBgWithTitle from '#/layouts/BlackBgWithTitle.astro';
-import Menu from '#/components/settings/Menu.astro';
+import InternalPage from '#/layouts/InternalPage.astro';
 import '@thednp/color-picker/color-picker.css';
 ---
 
-<BlackBgWithTitle title="pages:settings.title">
-  <Menu />
-  <div id="settingsPageContent"></div>
-</BlackBgWithTitle>
+<InternalPage
+  title="pages:settings.title"
+  section="pages:settings.title"
+  heading={null}
+  width="narrow"
+>
+  <div id="settingsPageContent" class="flex-1 flex flex-col"></div>
+</InternalPage>
 
 <script>
   import { settingsMenuItems } from '#/scripts';
 
-  // No top-level await here: delaying script evaluation past DOMContentLoaded
-  // would leave the initial render without a listener.
-  abI18n.t({}, [{ key: 'pages:settings.title' }]).then((pageTitle) => {
-    document.title = pageTitle['pages:settings.title'];
-  });
+  const headingKeys = settingsMenuItems.map((item) => ({ key: item.nameKey }));
+  const headings = abI18n.t({}, headingKeys);
+
+  let renderToken = 0;
 
   async function renderContent() {
-    const config = await abConfig.get({});
     const menuItem = settingsMenuItems.find((item) => item.hash.includes(window.location.hash));
-    if (menuItem) {
-      const { renderer, callback } = await menuItem.rendererFnc(config);
-      renderer.render('settingsPageContent', { replace: true, onRendered: callback });
-    }
+    if (!menuItem) return;
+    const token = ++renderToken;
+
+    const [config, t] = await Promise.all([abConfig.get({}), headings]);
+    if (token !== renderToken) return;
+    document.getElementById('internal-page-title')!.textContent = t[menuItem.nameKey];
+
+    const { renderer, callback } = await menuItem.rendererFnc(config);
+    if (token !== renderToken) return;
+    renderer.render('settingsPageContent', { replace: true, onRendered: callback });
   }
 
   if (document.readyState === 'loading') {
@@ -33,13 +40,13 @@ import '@thednp/color-picker/color-picker.css';
     renderContent();
   }
 
-  window.addEventListener('app:navigate', renderContent);
+  window.addEventListener('hashchange', renderContent);
 </script>
 
 <style is:global>
   .color-dropdown.picker {
     left: auto;
     right: 0;
-    --dropdown-bg: #000;
+    --dropdown-bg: var(--color-base-300);
   }
 </style>

@@ -10,33 +10,169 @@ const { isPage = false } = Astro.props;
 </div>
 
 <script>
-  import { Renderer, h, c, type VNode, getSearchParams, btnIcon } from '#/scripts';
+  import {
+    Renderer,
+    h,
+    c,
+    type VNode,
+    getSearchParams,
+    btnIcon,
+    card,
+    emptyState,
+  } from '#/scripts';
   import { type IDownloads, EDownloadStatus, type IDownloadItem } from '~/types';
   import dayjs from 'dayjs';
   import Search from '#/icons/search.svg?raw';
   import Pause from '#/icons/pause.svg?raw';
   import Resume from '#/icons/resume.svg?raw';
   import Cancel from '#/icons/cancel.svg?raw';
+  import DownloadsIcon from '#/icons/downloads.svg?raw';
 
   const root = document.getElementById('downloads-list-root')!;
   const isPage = root.dataset.isPage === 'true';
-  const { winId } = getSearchParams();
+  const { winId: searchWinId } = getSearchParams();
+  const winId = isPage ? undefined : searchWinId;
 
   const t = await abI18n.t({ winId }, [
     { key: 'pages:downloads.noDownloads' },
     { key: 'pages:downloads.viewAll' },
     { key: 'pages:downloads.clearCompleted' },
-    { key: 'pages:downloads.name' },
-    { key: 'pages:downloads.date' },
+    { key: 'pages:downloads.emptyDesc' },
+    { key: 'pages:downloads.open' },
+    { key: 'pages:downloads.pause' },
+    { key: 'pages:downloads.resume' },
+    { key: 'pages:downloads.cancel' },
+    ...Object.values(EDownloadStatus).map((status) => ({
+      key: `pages:downloads.status.${status}`,
+    })),
   ]);
 
   const data = await abDownloads.get(winId);
-  const renderer = new Renderer(renderDownloads(data)).render('downloads-list-container');
-  abDownloads.onRefresh((_event, data) => renderer.update(renderDownloads(data)));
+  const renderer = new Renderer(render(data)).render('downloads-list-container');
+  abDownloads.onRefresh((_event, data) => renderer.update(render(data)));
+
+  function render(data: IDownloads): VNode {
+    return isPage ? renderPage(data) : renderDownloads(data);
+  }
+
+  function renderPage(data: IDownloads): VNode {
+    if (data.items.length === 0) {
+      return emptyState({
+        icon: DownloadsIcon,
+        title: t['pages:downloads.noDownloads'],
+        desc: t['pages:downloads.emptyDesc'],
+      });
+    }
+
+    return card({ class: 'overflow-hidden' }, ...data.items.map(renderPageItem));
+  }
+
+  function renderPageItem(item: IDownloadItem): VNode {
+    const extension = item.fileName.includes('.')
+      ? item.fileName.split('.').pop()!.slice(0, 4)
+      : '';
+    const showProgress =
+      item.status === EDownloadStatus.InProgress || item.status === EDownloadStatus.Paused;
+    const paused = item.status === EDownloadStatus.Paused;
+    const failed = item.status === EDownloadStatus.Interrupted;
+    const cancelled = item.status === EDownloadStatus.Cancelled;
+    const status = t[`pages:downloads.status.${item.status}`];
+    const date = dayjs(item.created).format('YYYY-MM-DD HH:mm');
+
+    return h(
+      'div',
+      {
+        key: item.savePath,
+        class:
+          'flex items-center gap-3.5 px-4 py-3.5 border-b border-base-content/10 last:border-b-0',
+      },
+      h(
+        'div',
+        {
+          class:
+            'w-9 h-10 shrink-0 rounded-md bg-base-300 text-base-content/60 text-[10px] font-bold uppercase flex items-end justify-center pb-1.5',
+        },
+        extension,
+      ),
+      h(
+        'div',
+        { class: 'flex-1 min-w-0 flex flex-col gap-1.5' },
+        h(
+          'span',
+          {
+            class: c(
+              'text-[13px] font-medium truncate',
+              cancelled && 'line-through text-base-content/60',
+            ),
+            title: item.savePath,
+          },
+          item.fileName,
+        ),
+        showProgress
+          ? h('progress', {
+              class: c('progress w-full h-1', paused ? 'progress-warning' : 'progress-primary'),
+              value: item.progress,
+              max: 100,
+            })
+          : null,
+        h(
+          'span',
+          {
+            class: c(
+              'text-xs',
+              failed ? 'text-error' : paused ? 'text-warning' : 'text-base-content/60',
+            ),
+          },
+          showProgress ? `${status} · ${item.progress}% · ${date}` : `${status} · ${date}`,
+        ),
+      ),
+      pageItemActions(item),
+    );
+  }
+
+  function pageAction(
+    item: IDownloadItem,
+    iconSvg: string,
+    label: string,
+    action: 'open' | 'pause' | 'resume' | 'cancel',
+  ): VNode {
+    return h(
+      'button',
+      {
+        class: c(
+          'btn btn-sm btn-ghost btn-square [&>svg]:w-4 [&>svg]:h-4',
+          action === 'cancel' ? 'text-error' : 'text-base-content/70',
+        ),
+        title: label,
+        'aria-label': label,
+        innerHTML: iconSvg,
+        onClick: () => abDownloads.action(item.savePath, action, winId),
+      },
+      '',
+    );
+  }
+
+  function pageItemActions(item: IDownloadItem): VNode {
+    const actions: VNode[] = [];
+    switch (item.status) {
+      case EDownloadStatus.InProgress:
+        actions.push(pageAction(item, Pause, t['pages:downloads.pause'], 'pause'));
+        actions.push(pageAction(item, Cancel, t['pages:downloads.cancel'], 'cancel'));
+        break;
+      case EDownloadStatus.Paused:
+        actions.push(pageAction(item, Resume, t['pages:downloads.resume'], 'resume'));
+        actions.push(pageAction(item, Cancel, t['pages:downloads.cancel'], 'cancel'));
+        break;
+      case EDownloadStatus.Completed:
+        actions.push(pageAction(item, Search, t['pages:downloads.open'], 'open'));
+        break;
+    }
+    return h('div', { class: 'flex shrink-0 gap-1' }, ...actions);
+  }
 
   function renderDownloads(data: IDownloads): VNode {
     const hasDownloads = data.items.length > 0;
-    const gridCols = isPage ? 'grid-cols-[auto_200px_60px_42px]' : 'grid-cols-[auto_56px_42px]';
+    const gridCols = 'grid-cols-[auto_56px_42px]';
 
     return h(
       'div',
@@ -45,18 +181,6 @@ const { isPage = false } = Astro.props;
       h(
         'div',
         { class: c(hasDownloads ? 'block' : 'hidden') },
-        ...(isPage
-          ? [
-              h(
-                'div',
-                { class: c('grid', gridCols, 'gap-2', 'text-xs', 'opacity-50', 'mb-1', 'px-1') },
-                h('span', null, t['pages:downloads.name']),
-                h('span', null, t['pages:downloads.date']),
-                h('span', { class: 'text-right' }, '%'),
-                h('span', null),
-              ),
-            ]
-          : []),
         h(
           'div',
           { class: c('gap-2', 'grid', gridCols) },
@@ -70,16 +194,6 @@ const { isPage = false } = Astro.props;
                 item.fileName,
               ),
             ];
-
-            if (isPage) {
-              cells.push(
-                h(
-                  'div',
-                  { class: c('text-xs', 'opacity-70', paused && 'opacity-30') },
-                  dayjs(item.created).format('YYYY-MM-DD HH:mm'),
-                ),
-              );
-            }
 
             const inProgress = item.status === EDownloadStatus.InProgress;
             cells.push(
@@ -101,18 +215,14 @@ const { isPage = false } = Astro.props;
       h(
         'div',
         { class: 'mt-4 flex gap-2' },
-        ...(!isPage
-          ? [
-              h(
-                'button',
-                {
-                  class: 'btn btn-sm btn-outline',
-                  onclick: () => abDownloads.openPage(winId),
-                },
-                t['pages:downloads.viewAll'],
-              ),
-            ]
-          : []),
+        h(
+          'button',
+          {
+            class: 'btn btn-sm btn-outline',
+            onclick: () => abDownloads.openPage(winId),
+          },
+          t['pages:downloads.viewAll'],
+        ),
         h(
           'button',
           {

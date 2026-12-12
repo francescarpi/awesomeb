@@ -1,6 +1,6 @@
 import { h, Renderer, type VNode, btnIcon } from '#/scripts';
 import type { IConfig } from '~/types';
-import { box, inputColorPicker } from './common';
+import { box, saveBar, inputColorPicker } from './common';
 import Delete from '#/icons/delete.svg?raw';
 import ColorPicker from '@thednp/color-picker';
 
@@ -55,7 +55,7 @@ function buildTagsBody(
 ): VNode {
   return h(
     'div',
-    { class: 'flex flex-col gap-2' },
+    { class: 'flex flex-col gap-8 flex-1' },
     box(
       t['pages:settings.tags.title'],
       t['pages:settings.tags.desc'],
@@ -119,16 +119,7 @@ function buildTagsBody(
         ),
       ),
     ),
-    h(
-      'div',
-      { class: 'flex justify-between' },
-      h('div', {}),
-      h(
-        'button',
-        { class: 'btn btn-sm btn-primary', onclick: callbacks.onSave },
-        t['pages:settings.tags.saveChanges'],
-      ),
-    ),
+    saveBar(t['pages:settings.tags.saveChanges'], callbacks.onSave),
   );
 }
 
