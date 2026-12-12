@@ -68,6 +68,20 @@ describe('Sidebar resize', () => {
     expect(window.sidebarWidth).toBe(450);
   });
 
+  test('replaces the preferred width when dragged to the clamped maximum', () => {
+    window.resizeSidebar(window, 450);
+    setWindowWidth(900);
+    const spy = vi.spyOn(window.eventsChannel, 'emit');
+
+    window.resizeSidebar(window, 2000);
+
+    expect(spy).not.toHaveBeenCalled();
+    expect(window.preferredSidebarWidth).toBe(360);
+
+    setWindowWidth(1600);
+    expect(window.sidebarWidth).toBe(360);
+  });
+
   test('never collapses when dragged below the minimum', () => {
     window.resizeSidebar(window, 0);
 

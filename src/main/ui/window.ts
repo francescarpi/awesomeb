@@ -217,11 +217,13 @@ export class UIWindow {
     }
 
     const next = this.clampSidebarWidth(width);
-    if (next === this.sidebarWidth) {
+    const previous = this.sidebarWidth;
+    this._sidebarWidth = next;
+
+    if (next === previous) {
       return;
     }
 
-    this._sidebarWidth = next;
     this.eventsChannel.emit('window:layout-did-change', window, { animate: false });
   }
 
