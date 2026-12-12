@@ -65,8 +65,14 @@ import Search from '#/icons/search.svg?raw';
 
   async function loadPage(page: number) {
     const token = ++loadToken;
-    const response = await abVisitHistory.get(page, currentQuery);
+    let response = await abVisitHistory.get(page, currentQuery);
     if (token !== loadToken) return;
+    const lastPage = Math.max(1, response.pagination.totalPages);
+    if (page > lastPage) {
+      page = lastPage;
+      response = await abVisitHistory.get(page, currentQuery);
+      if (token !== loadToken) return;
+    }
     currentPage = page;
     paginationInfo = response.pagination;
     currentItems = response.items;
@@ -164,9 +170,10 @@ import Search from '#/icons/search.svg?raw';
             class: 'checkbox checkbox-xs',
             checked: allSelected,
             'aria-label': label,
-            onChange: () => {
+            onChange: (e: Event) => {
+              const checked = (e.target as HTMLInputElement).checked;
               groupItems.forEach((item) =>
-                allSelected ? selectedUrls.delete(item.url) : selectedUrls.add(item.url),
+                checked ? selectedUrls.add(item.url) : selectedUrls.delete(item.url),
               );
               refresh();
             },
@@ -208,9 +215,9 @@ import Search from '#/icons/search.svg?raw';
         class: 'checkbox checkbox-xs',
         checked: selected,
         'aria-label': item.title || item.url,
-        onChange: () => {
-          if (selected) selectedUrls.delete(item.url);
-          else selectedUrls.add(item.url);
+        onChange: (e: Event) => {
+          if ((e.target as HTMLInputElement).checked) selectedUrls.add(item.url);
+          else selectedUrls.delete(item.url);
           refresh();
         },
       }),

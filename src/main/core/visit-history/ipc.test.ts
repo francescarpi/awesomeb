@@ -49,7 +49,10 @@ describe('visit-history:open', () => {
 
     await call(historyTab, 'https://visited.example.com/');
 
-    expect(openURL).toHaveBeenCalledWith('https://visited.example.com/', { selectTab: true });
+    expect(openURL).toHaveBeenCalledWith('https://visited.example.com/', {
+      selectTab: true,
+      targetId: `window-${historyTab.window.id}`,
+    });
   });
 
   test('ignores URLs that are not in the history', async () => {

@@ -1,5 +1,6 @@
 import { Browser, visitHistory } from '@/core';
 import { createHandler, internalPageChecker } from '@/utils';
+import type { IWinDesConTab } from '~/types';
 import { IVisitHistoryResponse } from './types';
 
 export function setupVisitHistoryIPC(browser: Browser) {
@@ -56,14 +57,14 @@ export function setupVisitHistoryIPC(browser: Browser) {
     },
   );
 
-  createHandler<{ url: string }>(
+  createHandler<{ url: string; tabData: IWinDesConTab }>(
     'visit-history:open',
     'on',
     browser,
     [internalPageChecker.bind(null, ['history'])],
-    async ({ url }) => {
+    async ({ url, tabData }) => {
       if (visitHistory.getAll().some((item) => item.url === url)) {
-        browser.openURL(url, { selectTab: true });
+        browser.openURL(url, { selectTab: true, targetId: `window-${tabData.window.id}` });
       }
     },
   );
