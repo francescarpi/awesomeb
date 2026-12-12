@@ -48,7 +48,6 @@ const validSessionWindow = {
   bounds: validRectangle,
   selectedDesktopId: 1,
   sidebarCollapsed: false,
-  areaMaximized: false,
   desktops: [validSessionDesktop],
 };
 
@@ -275,6 +274,21 @@ describe('SessionDesktopScheme', () => {
 describe('SessionWindowScheme', () => {
   test('valid session window parses', () => {
     expect(SessionWindowScheme.parse(validSessionWindow)).toEqual(validSessionWindow);
+  });
+
+  test('accepts the legacy areaMaximized field', () => {
+    const legacy = { ...validSessionWindow, areaMaximized: true };
+    expect(SessionWindowScheme.parse(legacy)).toEqual(legacy);
+  });
+
+  test('accepts an optional sidebar width', () => {
+    const withWidth = { ...validSessionWindow, sidebarWidth: 320 };
+    expect(SessionWindowScheme.parse(withWidth)).toEqual(withWidth);
+  });
+
+  test('non numeric sidebar width throws', () => {
+    const invalid = { ...validSessionWindow, sidebarWidth: '320' };
+    expect(() => SessionWindowScheme.parse(invalid)).toThrow(ZodError);
   });
 
   test('missing required field throws', () => {

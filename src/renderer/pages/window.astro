@@ -8,6 +8,11 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
 <Layout>
   <div id="main-container" class="fixed inset-0 flex gap-2 p-2">
     <SidebarContainer />
+    <div
+      id="sidebar-resizer"
+      class="absolute top-0 bottom-0 z-10 w-2 cursor-col-resize after:absolute after:inset-y-2 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-white after:opacity-0 after:transition-opacity after:duration-150 hover:after:opacity-100"
+      style="left: var(--sidebar-width, 255px)"
+    ></div>
     <div id="url-and-tab-container" class="w-full flex flex-col gap-2">
       <UrlBarContainer />
       <TabContainer />
@@ -24,6 +29,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     renderExtensions,
     renderMenuButton,
     updateLayout,
+    setInstantLayout,
     renderWindowButtons,
     renderActions,
     renderDesktops,
@@ -38,6 +44,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     renderVersionAvailable,
     showTabContainer,
     setSidebarDragable,
+    initSidebarResizer,
     clearDragTargetBg,
     Tooltip,
   } from '#/scripts/window';
@@ -64,10 +71,21 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     { key: 'pages:window.updateInstall' },
   ]);
 
-  abDesktops.getTheme(winId).then((theme) => {
-    applyTheme(theme);
-    abWindow.readyToShow(winId);
-  });
+  const applyLayoutData = (data: ILayoutData) => {
+    showTabContainer(!data.hasVisibleTabs);
+    updateLayout(data);
+  };
+
+  setInstantLayout(true);
+  abWindow.onRefreshLayoutData((_e, data: ILayoutData) => applyLayoutData(data));
+  Promise.all([abDesktops.getTheme(winId), abWindow.getLayoutData(winId)]).then(
+    ([theme, layout]) => {
+      applyTheme(theme);
+      applyLayoutData(layout);
+      setInstantLayout(false);
+      abWindow.readyToShow(winId);
+    },
+  );
   abDesktops.onThemeRefresh((_e, theme) => applyTheme(theme));
 
   renderShortcuts(winId, shortcutsRenderer);
@@ -92,10 +110,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   window.addEventListener('dragend', clearDragTargetBg);
   window.addEventListener('dragleave', clearDragTargetBg);
 
-  abWindow.onRefreshLayoutData((_e, data: ILayoutData) => {
-    showTabContainer(!data.hasVisibleTabs);
-    updateLayout(data);
-  });
+  initSidebarResizer(winId);
 
   // The main process cannot evaluate `prefers-reduced-motion` on its own, so
   // we relay the media query result (and any change to it) to it.

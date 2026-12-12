@@ -2253,6 +2253,70 @@ describe('Browser', () => {
     });
   });
 
+  describe('Browser.loadSession - sidebar persistence', () => {
+    function writeSessionWindow(window: Record<string, unknown>) {
+      const filePath = path.join(userDataPath(), 'session.json');
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(
+        filePath,
+        JSON.stringify({
+          windows: [
+            {
+              id: 1,
+              bounds: { x: 0, y: 0, width: 1600, height: 900 },
+              selectedDesktopId: 1,
+              sidebarCollapsed: false,
+              areaMaximized: false,
+              desktops: [
+                { id: 1, shortName: null, longName: null, theme: 'blue', tabContainers: [] },
+              ],
+              ...window,
+            },
+          ],
+        }),
+      );
+    }
+
+    afterEach(() => {
+      const filePath = path.join(userDataPath(), 'session.json');
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    });
+
+    test('restores a collapsed sidebar', async () => {
+      writeSessionWindow({ sidebarCollapsed: true });
+
+      await browser.loadSession();
+
+      expect(browser.activeWindow!.sidebarCollapsed).toBe(true);
+    });
+
+    test('restores an expanded sidebar', async () => {
+      writeSessionWindow({ sidebarCollapsed: false });
+
+      await browser.loadSession();
+
+      expect(browser.activeWindow!.sidebarCollapsed).toBe(false);
+    });
+
+    test('does not restore the collapse forced by a maximized area', async () => {
+      writeSessionWindow({ sidebarCollapsed: true, areaMaximized: true });
+
+      await browser.loadSession();
+
+      expect(browser.activeWindow!.sidebarCollapsed).toBe(false);
+    });
+
+    test('restores the preferred sidebar width', async () => {
+      writeSessionWindow({ sidebarWidth: 320 });
+
+      await browser.loadSession();
+
+      expect(browser.activeWindow!.preferredSidebarWidth).toBe(320);
+    });
+  });
+
   describe('Browser.getBookmarksSubMenu cache', () => {
     beforeEach(() => {
       browser = new Browser();

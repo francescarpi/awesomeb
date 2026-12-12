@@ -64,7 +64,10 @@ export const EXTENSION_ICON_SIZE = 20;
 export const EXTENSION_POPUP_GAP = 16;
 
 export const SIDEBAR_DEFAULT_WIDTH = 255;
-export const SIDEBAR_MIN_WIDTH = 40;
+export const SIDEBAR_COLLAPSED_WIDTH = 40;
+export const SIDEBAR_MIN_WIDTH = 220;
+export const SIDEBAR_MAX_WIDTH = 480;
+export const SIDEBAR_MAX_WIDTH_RATIO = 0.4;
 
 export const BORDER_WIDTH = 2;
 

@@ -5,4 +5,5 @@ export * from './sidebar';
 export * from './sidebar.tabs';
 export * from './sidebar.drag';
 export * from './sidebar.media';
+export * from './sidebar.resize';
 export * from './tooltip';

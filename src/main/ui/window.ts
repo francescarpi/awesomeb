@@ -8,6 +8,13 @@ import { TViewId } from './types';
 import { TabSwitcher, TabMarks, DesktopLock } from './views';
 import log from 'electron-log';
 import type { TWindowId } from '~/types';
+import {
+  SIDEBAR_COLLAPSED_WIDTH,
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MAX_WIDTH_RATIO,
+  SIDEBAR_MIN_WIDTH,
+} from '~/constants';
 
 const scopeLog = log.scope('UIWindow');
 
@@ -16,6 +23,7 @@ export class UIWindow {
   private readonly _modalManager: UIModalManager;
   private readonly _views: Map<TViewId, UIView> = new Map();
   private _sidebarCollapsed = false;
+  private _sidebarWidth = SIDEBAR_DEFAULT_WIDTH;
   private _areaMaximized = false;
   private _fullScreen = false;
   private _reducedMotion = false;
@@ -24,7 +32,13 @@ export class UIWindow {
     public readonly winId: TWindowId,
     public readonly eventsChannel: EventEmitter,
     bounds?: Rectangle,
+    sidebar?: { width?: number; collapsed?: boolean },
   ) {
+    if (sidebar?.width !== undefined) {
+      this._sidebarWidth = Math.max(SIDEBAR_MIN_WIDTH, Math.round(sidebar.width));
+    }
+    this._sidebarCollapsed = !!sidebar?.collapsed;
+
     const windowBounds = bounds || {
       width: 1200,
       height: 800,
@@ -175,6 +189,44 @@ export class UIWindow {
 
   get sidebarCollapsed(): boolean {
     return this._sidebarCollapsed;
+  }
+
+  get sidebarWidth(): number {
+    if (this._sidebarCollapsed) {
+      return SIDEBAR_COLLAPSED_WIDTH;
+    }
+    return this.clampSidebarWidth(this._sidebarWidth);
+  }
+
+  get preferredSidebarWidth(): number {
+    return this._sidebarWidth;
+  }
+
+  get maxSidebarWidth(): number {
+    const relative = Math.floor(this.bounds.width * SIDEBAR_MAX_WIDTH_RATIO);
+    return Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, relative));
+  }
+
+  private clampSidebarWidth(width: number): number {
+    return Math.min(this.maxSidebarWidth, Math.max(SIDEBAR_MIN_WIDTH, Math.round(width)));
+  }
+
+  resizeSidebar(window: Window, width: number) {
+    if (this._areaMaximized || this._sidebarCollapsed || !Number.isFinite(width)) {
+      return;
+    }
+
+    const next = this.clampSidebarWidth(width);
+    if (next === this.sidebarWidth) {
+      return;
+    }
+
+    this._sidebarWidth = next;
+    this.eventsChannel.emit('window:layout-did-change', window, { animate: false });
+  }
+
+  resetSidebarWidth(window: Window) {
+    this.resizeSidebar(window, SIDEBAR_DEFAULT_WIDTH);
   }
 
   toggleMaximizeArea(window: Window) {

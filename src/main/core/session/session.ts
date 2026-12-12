@@ -78,8 +78,8 @@ export class Session extends Store<ISessionStore> {
       id: window.id,
       bounds: window.bounds,
       selectedDesktopId: window.selectedDesktop.id,
-      sidebarCollapsed: window.sidebarCollapsed,
-      areaMaximized: window.areaMaximized,
+      sidebarCollapsed: window.areaMaximized ? false : window.sidebarCollapsed,
+      sidebarWidth: window.preferredSidebarWidth,
       desktops: window.desktops.map((desktop) => ({
         id: desktop.id,
         shortName: desktop.shortName,

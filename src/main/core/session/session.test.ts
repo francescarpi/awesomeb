@@ -39,7 +39,6 @@ describe('Session', () => {
     expect(session.sessionToStore()).toEqual([
       {
         id: 1,
-        areaMaximized: false,
         bounds: {
           height: 600,
           width: 800,
@@ -90,8 +89,28 @@ describe('Session', () => {
         ],
         selectedDesktopId: 1,
         sidebarCollapsed: false,
+        sidebarWidth: 255,
       },
     ]);
+  });
+
+  test('does not persist the maximized area nor the collapse it forces', () => {
+    const window = browser.getWindow(1)!;
+    window.toggleMaximizeArea(window);
+
+    const [stored] = new Session(browser).sessionToStore();
+
+    expect(stored).not.toHaveProperty('areaMaximized');
+    expect(stored.sidebarCollapsed).toBe(false);
+  });
+
+  test('persists a collapsed sidebar', () => {
+    const window = browser.getWindow(1)!;
+    window.toggleSidebar(window);
+
+    const [stored] = new Session(browser).sessionToStore();
+
+    expect(stored.sidebarCollapsed).toBe(true);
   });
 
   test('constructor succeeds with valid defaults', () => {

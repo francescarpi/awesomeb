@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
-import { applyTheme, updateLayout } from './helpers';
+import { applyTheme, updateLayout, setInstantLayout } from './helpers';
 import type { ILayoutData } from '~/types';
 import { LAYOUT_ANIMATION_DURATION, LAYOUT_MARGIN, BORDER_WIDTH } from '~/constants';
 
@@ -19,6 +19,7 @@ function buildLayoutData(overrides: Partial<ILayoutData> = {}): ILayoutData {
 function mountLayoutDom() {
   document.body.innerHTML = `
     <div id="sidebar-container"></div>
+    <div id="sidebar-resizer"></div>
     <div id="url-container"></div>
     <div id="tab-container-selected" class="hidden"></div>
   `;
@@ -40,6 +41,31 @@ describe('updateLayout', () => {
 
     const sidebar = document.getElementById('sidebar-container') as HTMLDivElement;
     expect(sidebar.style.width).toBe(`${255 - LAYOUT_MARGIN}px`);
+  });
+
+  test('toggles the instant layout class on the root element', () => {
+    setInstantLayout(true);
+    expect(document.documentElement.classList.contains('layout-instant')).toBe(true);
+
+    updateLayout(buildLayoutData({ sidebarWidth: 320 }));
+    setInstantLayout(false);
+
+    expect(document.documentElement.classList.contains('layout-instant')).toBe(false);
+    const sidebar = document.getElementById('sidebar-container') as HTMLDivElement;
+    expect(sidebar.style.width).toBe(`${320 - LAYOUT_MARGIN}px`);
+  });
+
+  test('shows the sidebar resizer only when the sidebar is expanded', () => {
+    const resizer = document.getElementById('sidebar-resizer') as HTMLDivElement;
+
+    updateLayout(buildLayoutData());
+    expect(resizer.classList.contains('hidden')).toBe(false);
+
+    updateLayout(buildLayoutData({ sidebarCollapsed: true, sidebarWidth: 40 }));
+    expect(resizer.classList.contains('hidden')).toBe(true);
+
+    updateLayout(buildLayoutData({ areaMaximized: true }));
+    expect(resizer.classList.contains('hidden')).toBe(true);
   });
 
   test('positions the selected tab overlay from the reported bounds', () => {

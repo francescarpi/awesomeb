@@ -25,6 +25,7 @@ import type {
   IConfigTag,
   ITheme,
   IDesktopLockData,
+  ILayoutData,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -69,6 +70,21 @@ export class BrowserRenderer {
       shortName: desk.shortName,
       longName: desk.longName,
     }));
+  }
+
+  layoutData(window: Window, options?: { animated?: boolean }): ILayoutData {
+    const selectedTab = window.selectedTab;
+    return {
+      sidebarCollapsed: window.sidebarCollapsed,
+      areaMaximized: window.areaMaximized,
+      hasVisibleTabs: window.hasTabsVisible,
+      // Use the target bounds: while an animation is running the view reports
+      // the intermediate geometry, which is not what the renderer needs.
+      selectedTabBounds: selectedTab ? selectedTab.tab.targetBounds : null,
+      selectedTabPartitionColor: selectedTab ? selectedTab.tab.partition.color : null,
+      sidebarWidth: window.sidebarWidth,
+      animated: !!options?.animated,
+    };
   }
 
   desktopLock(window: Window): IDesktopLockData {

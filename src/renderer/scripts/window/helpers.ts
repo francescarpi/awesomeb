@@ -45,6 +45,7 @@ export function updateLayout(data: ILayoutData) {
   const sidebarContainer = document.getElementById('sidebar-container') as HTMLDivElement;
   const urlContainer = document.getElementById('url-container') as HTMLDivElement;
   const tabSelected = document.getElementById('tab-container-selected') as HTMLDivElement;
+  const sidebarResizer = document.getElementById('sidebar-resizer');
 
   sidebarContainer.style.width = `${data.sidebarWidth - LAYOUT_MARGIN}px`;
   document.documentElement.style.setProperty(
@@ -85,6 +86,18 @@ export function updateLayout(data: ILayoutData) {
   } else {
     sidebarContainer.classList.remove('collapsed');
   }
+
+  sidebarResizer?.classList.toggle('hidden', data.areaMaximized || data.sidebarCollapsed);
+}
+
+export function setInstantLayout(instant: boolean) {
+  const root = document.documentElement;
+  if (instant) {
+    root.classList.add('layout-instant');
+    return;
+  }
+  void document.getElementById('sidebar-container')?.offsetWidth;
+  root.classList.remove('layout-instant');
 }
 
 function applySelectedTabOverlay(tabSelected: HTMLDivElement, data: ILayoutData) {

@@ -39,6 +39,21 @@
   app-region: drag;
 }
 
+html.sidebar-resizing,
+html.sidebar-resizing * {
+  cursor: col-resize !important;
+}
+
+html.sidebar-resizing #sidebar-resizer::after {
+  opacity: 1;
+}
+
+html.sidebar-resizing #sidebar-container,
+html.layout-instant #sidebar-container,
+html.layout-instant #tab-container-selected {
+  transition: none;
+}
+
 /*
  * Animated layout transitions. The duration and easing mirror the main
  * process bounds interpolation (LAYOUT_ANIMATION_DURATION / the equivalent
