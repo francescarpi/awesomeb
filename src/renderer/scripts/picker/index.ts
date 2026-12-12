@@ -96,22 +96,24 @@ export async function pickerManager(config: IPickerConfig): Promise<void> {
   state.index = initialIndex(items);
 
   const tokensRenderer = new Renderer(renderTokens()).render('pickerTokens');
-  const listRenderer = new Renderer(renderList()).render('pickerList');
+  const listRenderer = new Renderer(renderList()).render('pickerList', {
+    onRendered: scrollToSelected,
+  });
   const hintsRenderer = new Renderer(renderHints()).render('pickerHints');
 
   function tokenFor(mode: TPickerMode): IPickerToken | undefined {
     return tokens.find((token) => token.key === mode);
   }
 
+  function scrollToSelected() {
+    document
+      .querySelector('#pickerList [data-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest' });
+  }
+
   function update() {
     tokensRenderer.update(renderTokens());
-    listRenderer.update(renderList(), {
-      onUpdated: () => {
-        document
-          .querySelector('#pickerList [data-selected="true"]')
-          ?.scrollIntoView({ block: 'nearest' });
-      },
-    });
+    listRenderer.update(renderList(), { onUpdated: scrollToSelected });
     hintsRenderer.update(renderHints());
   }
 
