@@ -140,6 +140,14 @@ export class AdBlocker {
     }
   }
 
+  disableInSession(session: Session): void {
+    if (!this._sessions.includes(session)) {
+      return;
+    }
+    this._networkBlocker?.disableBlockingInSession(session);
+    this._sessions = this._sessions.filter((s) => s !== session);
+  }
+
   async disable(): Promise<void> {
     this._requested = false;
 

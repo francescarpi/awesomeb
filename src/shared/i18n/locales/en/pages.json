@@ -360,7 +360,6 @@
       "name": "Name",
       "color": "Color",
       "add": "Add",
-      "restartNote": "To apply the new changes to the profiles, it is necessary to restart the browser.",
       "saveChanges": "Save changes",
       "newProfile": "New"
     },

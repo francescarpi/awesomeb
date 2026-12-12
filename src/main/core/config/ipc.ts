@@ -15,6 +15,8 @@ import type { IConfig, IWinDesConTab, IConfigInfo, TTabTagId } from '~/types';
 import { dialog, app, shell } from 'electron';
 import { userDataPath, getRepoUrl } from '@/paths';
 import log from 'electron-log';
+import { syncPartitions } from '@/core/partitions/setup';
+import { isDeepStrictEqual } from 'util';
 
 const scopeLog = log.scope('ConfigIPC');
 
@@ -60,8 +62,16 @@ export function setupConfigIPC(browser: Browser) {
     [internalPageChecker.bind(null, ['settings'])],
     async ({ config: newConfig }) => {
       const adBlockChanged = newConfig.adBlockEnabled !== config.adBlockEnabled;
+      const partitionsChanged = !isDeepStrictEqual(
+        newConfig.partitions,
+        config.getProperty('partitions'),
+      );
 
       config.save(newConfig);
+
+      if (partitionsChanged) {
+        await syncPartitions(browser, newConfig.partitions);
+      }
 
       if (adBlockChanged) {
         await adblocker.apply(
@@ -80,6 +90,12 @@ export function setupConfigIPC(browser: Browser) {
 
       browser.toRenderer.refreshConfig();
       browser.refreshMainMenu();
+
+      if (partitionsChanged) {
+        for (const window of browser.windows) {
+          browser.toRenderer.refreshTabContainers(window);
+        }
+      }
 
       notification(t('notifications:settingsSaved.title'), t('notifications:settingsSaved.body'));
 

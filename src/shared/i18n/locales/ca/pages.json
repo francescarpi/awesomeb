@@ -360,7 +360,6 @@
       "name": "Nom",
       "color": "Color",
       "add": "Afegeix",
-      "restartNote": "Per aplicar els nous canvis als perfils, cal reiniciar el navegador.",
       "saveChanges": "Desa els canvis",
       "newProfile": "Nou"
     },
