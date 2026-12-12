@@ -119,9 +119,9 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
     update();
   }
 
-  function setInputValue(value: string) {
+  function setInputValue(value: string, caret = value.length) {
     input.value = value;
-    input.setSelectionRange(value.length, value.length);
+    input.setSelectionRange(caret, caret);
   }
 
   function enterMode(mode: Exclude<TNewTabMode, 'query'>, filter = '') {
@@ -134,11 +134,11 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
     update();
   }
 
-  function exitMode() {
+  function exitMode(caret?: number) {
     navigated = false;
     state.mode = 'query';
     state.filter = '';
-    setInputValue(state.query);
+    setInputValue(state.query, caret);
     history = filterHistory(history, state.query);
     rebuildItems();
     state.index = 0;
@@ -181,6 +181,13 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
       return;
     }
 
+    if (state.mode !== 'query' && state.filter === '' && e.key === MODE_TRIGGERS[state.mode]) {
+      e.preventDefault();
+      state.query = e.key + state.query;
+      exitMode(e.key.length);
+      return;
+    }
+
     switch (e.key) {
       case 'ArrowDown':
       case 'J':
@@ -219,7 +226,7 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
       case 'Backspace': {
         if (state.mode !== 'query' && state.filter === '' && caretAtEnd()) {
           e.preventDefault();
-          exitMode();
+          if (!e.repeat) exitMode();
         } else if (state.mode === 'query' && input.value === '' && !e.repeat) {
           const reset = resetLastToken(state, defaults);
           if (reset) {
@@ -237,8 +244,9 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
     return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
   }
 
-  input.addEventListener('input', () => {
+  input.addEventListener('input', (e) => {
     const value = input.value;
+    const literal = isLiteralInput(e as InputEvent);
 
     if (state.mode !== 'query') {
       const trigger = MODE_TRIGGERS[state.mode];
@@ -253,7 +261,8 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
       return;
     }
 
-    const pastedMode = modeFromTrigger(value.charAt(0));
+    const keepsLiteralTrigger = literal || state.query.charAt(0) === value.charAt(0);
+    const pastedMode = keepsLiteralTrigger ? null : modeFromTrigger(value.charAt(0));
     if (pastedMode) {
       state.query = '';
       history = [];
@@ -460,6 +469,10 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
       ),
     );
   }
+}
+
+function isLiteralInput(e: InputEvent): boolean {
+  return e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop';
 }
 
 function svgIcon(svg: string): VNode {
