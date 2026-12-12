@@ -1,5 +1,6 @@
 import { tabWebContentsMenu } from '@/menu';
 import { Tab } from './tab';
+import { isInternalUrl } from './helpers';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log';
 import { HandlerDetails, WebContents, Certificate } from 'electron';
@@ -37,6 +38,16 @@ function rootContainerOf(container: TabContainer): TabContainer {
   return current;
 }
 
+export function blockExternalNavigation(browser: Browser, tab: Tab, url: string): boolean {
+  if (!tab.isInternal || isInternalUrl(url)) {
+    return false;
+  }
+
+  scopeLog.warn(`Blocked navigation of internal Tab ${tab.id} to ${url}, opening it in a new tab`);
+  browser.openURL(url, { selectTab: true });
+  return true;
+}
+
 export function registerTabEvents(browser: Browser, tab: Tab) {
   if (tab.eventsRegistered) {
     scopeLog.info(
@@ -65,6 +76,20 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
         event.preventDefault();
         result.window.showTabSwitcher();
       }
+    }
+  });
+
+  //--------------------------------------------------------------------------------------
+  tab.webContents.on('will-navigate', (event, url) => {
+    if (blockExternalNavigation(browser, tab, url)) {
+      event.preventDefault();
+    }
+  });
+
+  //--------------------------------------------------------------------------------------
+  tab.webContents.on('will-redirect', (event, url, _isInPlace, isMainFrame) => {
+    if (isMainFrame && blockExternalNavigation(browser, tab, url)) {
+      event.preventDefault();
     }
   });
 
@@ -253,6 +278,11 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
       return { action: 'deny' };
     }
     const parentTabContainer = findOpenTabsAsChildContainer(tabData);
+    if (tab.isInternal) {
+      scopeLog.info(`Window open for ${details.url} from internal Tab ${tab.id} opened as a tab`);
+      browser.openURL(details.url, { selectTab: true, parentTabContainer });
+      return { action: 'deny' };
+    }
     return windowOpenHadler(browser, details, parentTabContainer);
   });
 

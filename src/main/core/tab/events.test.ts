@@ -121,3 +121,138 @@ describe('page-favicon-updated handler', () => {
     );
   });
 });
+
+describe('internal tab navigation guard', () => {
+  let browser: Browser;
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function registerFakeTab(isInternal: boolean) {
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    let windowOpenHandler: ((details: unknown) => unknown) | null = null;
+    const tab = {
+      id: 9,
+      isInternal,
+      eventsRegistered: false,
+      partition: { private: false },
+      webContents: {
+        on: (event: string, handler: (...args: unknown[]) => unknown) => {
+          handlers.set(event, handler);
+        },
+        setWindowOpenHandler: (handler: (details: unknown) => unknown) => {
+          windowOpenHandler = handler;
+        },
+      },
+    } as unknown as Tab;
+    const openSpy = vi.spyOn(browser, 'openURL').mockResolvedValue(null);
+
+    registerTabEvents(browser, tab);
+
+    return { handlers, openSpy, windowOpen: (details: unknown) => windowOpenHandler!(details) };
+  }
+
+  test('blocks will-navigate from an internal tab to an external site', () => {
+    const { handlers, openSpy } = registerFakeTab(true);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-navigate')!(event, 'https://evil.com/');
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(openSpy).toHaveBeenCalledWith('https://evil.com/', { selectTab: true });
+  });
+
+  test('allows will-navigate between internal pages', () => {
+    const { handlers, openSpy } = registerFakeTab(true);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-navigate')!(event, 'awesomeb://settings/');
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  test('does not interfere with navigations of regular tabs', () => {
+    const { handlers, openSpy } = registerFakeTab(false);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-navigate')!(event, 'https://example.com/');
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  test('blocks a main-frame redirect of an internal tab to an external site', () => {
+    const { handlers, openSpy } = registerFakeTab(true);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-redirect')!(event, 'https://evil.com/', false, true);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(openSpy).toHaveBeenCalledWith('https://evil.com/', { selectTab: true });
+  });
+
+  test('ignores subframe redirects', () => {
+    const { handlers, openSpy } = registerFakeTab(true);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-redirect')!(event, 'https://evil.com/', false, false);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  test('window.open from an internal tab is denied and opened as a regular tab', () => {
+    const { windowOpen, openSpy } = registerFakeTab(true);
+
+    const result = windowOpen({
+      url: 'https://evil.com/',
+      disposition: 'new-window',
+      features: 'width=400,height=400',
+    });
+
+    expect(result).toEqual({ action: 'deny' });
+    expect(openSpy).toHaveBeenCalledWith('https://evil.com/', {
+      selectTab: true,
+      parentTabContainer: undefined,
+    });
+  });
+});
+
+describe('internal tab URL loading', () => {
+  let browser: Browser;
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+    browser.createWindow(1, { withDesktops: true });
+  });
+
+  test('opening an external URL in the current internal tab opens a regular tab instead', async () => {
+    const internal = await browser.openURL('awesomeb://settings/', { selectTab: true });
+    expect(internal!.tab.isInternal).toBe(true);
+
+    const result = await browser.openURL('https://example.com/', {
+      targetId: 'current-tab',
+      selectTab: true,
+    });
+
+    expect(result!.tab.id).not.toBe(internal!.tab.id);
+    expect(result!.tab.isInternal).toBe(false);
+    expect(internal!.tab.url).toBe('awesomeb://settings/');
+  });
+
+  test('an internal tab refuses to load an external URL', async () => {
+    const internal = await browser.openURL('awesomeb://settings/', { selectTab: true });
+
+    await internal!.tab.loadURL('https://example.com/');
+
+    expect(internal!.tab.url).toBe('awesomeb://settings/');
+  });
+});
