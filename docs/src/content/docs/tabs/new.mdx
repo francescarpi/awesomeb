@@ -14,55 +14,62 @@ You can also click the **+** button in the left panel.
 
 You'll see a modal like this:
 
-![New tab modal](../../../assets/new-tab-1.png)
+![New tab modal with profile and destination tokens](../../../assets/new-tab-1.png)
 
 Where:
 
-1. It's a text field where you can enter:
+1. **Profile token**: the profile the new tab will be opened with. By default, it's the profile of the selected tab.
+2. **Destination token**: where the new tab will be opened. By default, **New tab**.
+3. Text field where you can enter:
     * Any text string to search it through one of the configured search engines.
     * A valid domain.
-    * Search the browsing history.
-2. Pages indicator (top right corner):
-    * Shows the current page and the total, e.g. `Page 1 of 3: Search`.
-    * Three clickable dots let you jump directly to any page.
-    * Press **Tab** to move to the next page, **Shift+Tab** to go back.
-3. List with:
-    * Selection of configured search engines.
-    * Selection of an element from the browsing history.
+    * Text to search the browsing history.
+4. List with:
+    * Results from the browsing history (**History** section).
+    * The configured search engines (**Search** section).
+5. Bar with the available shortcuts. It changes depending on what you're doing.
+
+Everything is on a single page: if the default profile and destination are fine for you, just type and press **Enter**. Tokens that keep their default value are shown dimmed.
+
+:::note
+To move through the list, use **Shift+j** / **Shift+k** / **Arrow Up** / **Arrow Down**. **Esc** clears the text field and, if it's already empty, closes the modal.
+:::
 
 ## Using a search engine
 
-To use one of the [configured search engines](/config/general/), you'll need to enter the text you want to search (1), select the desired search engine and press enter.
-
-:::note
-If you want to quickly navigate to the previous or next item in the list, you can use the following combinations: **Shift+j** / **Shift+k** / **Arrow Up** / **Arrow Down**.
-:::
+To use one of the [configured search engines](/config/general/), enter the text you want to search, select the desired search engine and press **Enter**.
 
 ![Using a search engine](../../../assets/new-tab-2.png)
 
 ## Enter a valid domain
 
-You can also enter a valid domain (no need to add the protocol) and press enter.
+You can also enter a valid domain (no need to add the protocol) and press **Enter**.
 
 ![Using a domain](../../../assets/new-tab-3.png)
 
 ## Using the history
 
-When you type a text string, **AwesomeB** will also search the history and show the results in the list. You can select one and press enter.
+When you type a text string, **AwesomeB** will also search the history and show the results in the **History** section, with the matching text highlighted. Select one and press **Enter**.
 
 ![Using the history](../../../assets/new-tab-4.png)
 
 ## Selecting a profile
 
-As you've seen in [configuration](/config/profiles/), you can have multiple profiles. To open a new tab with a profile other than **default**, you'll need to press the **Tab** key to move to the next page. There you can select the desired profile.
+As you've seen in [configuration](/config/profiles/), you can have multiple profiles. To open the new tab with another profile, type **@** at the beginning of the text field (or click the profile token). The list will show the available profiles: keep typing to filter them, and press **Enter** to select one.
 
 ![Profile selection](../../../assets/new-tab-5.png)
 
-## Target selection
+The text you had already written is kept, so you can change the profile at any time: move the cursor to the beginning of the text field, type **@**, choose the profile and continue where you left off. Press **Esc** to go back without changing anything.
 
-Finally, if you wish, pressing **Tab** again will let you access the third page, which will allow you to select where you want to open the new tab:
+:::note
+To search for text that starts with **@** or **>** (for example, a social media handle), type the character twice or paste the text: it will be kept as part of the search.
+:::
 
-![Target selection](../../../assets/new-tab-6.png)
+## Destination selection
+
+In the same way, type **>** at the beginning of the text field (or click the destination token) to choose where you want to open the new tab. Filter by typing and press **Enter** to select it:
+
+![Destination selection](../../../assets/new-tab-6.png)
 
 The available options are:
 
@@ -74,6 +81,10 @@ The available options are:
 * **New right window**: Useful if you have a screen on the right. Will open the new website in a new window located on the right screen.
 * **Window 1**: Opens the new website in a tab in window 1. This item is dynamic. This means that if you had two windows, you would see the "Window 1" and "Window 2" options.
 * **Desktop 1, 2, ...**: Opens the new website in the indicated desktop.
+
+## Resetting the profile and destination
+
+If you've changed the profile or the destination and want to go back to the default values, press **Backspace** with the text field empty. The first press resets the destination, and the second one the profile.
 
 ## Once the new tab is open
 

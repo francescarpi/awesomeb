@@ -158,14 +158,27 @@
     }
   },
   "newTab": {
-    "title": "New Tab",
-    "placeholder1": "Enter a query or a valid URL...",
-    "placeholder2": "Select a profile...",
-    "placeholder3": "Select a destination...",
-    "pageLabels": {
-      "query": "Search",
-      "partition": "Profile",
+    "placeholder": "Search or enter a URL…",
+    "empty": "No matches",
+    "sections": {
+      "history": "History",
+      "search": "Search",
+      "profile": "Profile",
       "target": "Destination"
+    },
+    "tokens": {
+      "profile": "Change profile (@)",
+      "target": "Change destination (>)"
+    },
+    "hints": {
+      "open": "Open",
+      "profile": "Profile",
+      "target": "Destination",
+      "reset": "Reset",
+      "close": "Close",
+      "select": "Select",
+      "navigate": "Navigate",
+      "cancel": "Cancel"
     }
   },
   "newWindow": {

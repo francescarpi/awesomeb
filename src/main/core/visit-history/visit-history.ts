@@ -14,7 +14,7 @@ import {
   type DeleteRange,
   type TFindUrlResult,
 } from './types';
-import { bestMatchWithRange } from './helpers';
+import { bestMatchWithRange } from '~/utils/url-match';
 import { randomUUID } from 'crypto';
 import { validateStore } from '@/core/validation';
 
