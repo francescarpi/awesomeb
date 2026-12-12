@@ -712,6 +712,34 @@ describe('Browser', () => {
     expect(browser.getTab(tab.id)).toBeNull();
   });
 
+  test('replaceTab keeps a closed tab closed', async () => {
+    browser.createWindow(1, { withDesktops: true });
+    const target = await browser.openURL('http://target.com', { selectTab: true });
+    await browser.openURL('http://active.com', { selectTab: true });
+    await browser.closeTab(target!.tab.id);
+
+    const result = await browser.replaceTab(target!.tab.id, partitions.private.id);
+
+    expect(result).not.toBeNull();
+    expect(result!.tab.isClosed).toBe(true);
+    expect(result!.tab.suspended).toBe(true);
+    expect(browser.closedTabs.map(({ tab }) => tab)).toContain(result!.tab);
+  });
+
+  test('replaceTab closes the tab preview of the replaced tab', async () => {
+    const w = browser.createWindow(1, { withDesktops: true });
+    const target = await browser.openURL('http://target.com', { selectTab: true });
+    browser.openTabPreview(w, target!.tab, 'http://preview.com');
+    const preview = target!.tab.tabPreview!;
+    const closeWebContents = vi.spyOn(preview, 'closeWebContents');
+
+    await browser.replaceTab(target!.tab.id, partitions.private.id);
+
+    expect(closeWebContents).toHaveBeenCalled();
+    expect(target!.tab.tabPreview).toBeNull();
+    expect(w.hasView(preview.tab.viewId)).toBe(false);
+  });
+
   test('replaceTab refreshes the URL bar with the selected tab, not the replaced one', async () => {
     const w = browser.createWindow(1, { withDesktops: true });
     const target = await browser.openURL('http://target.com', { selectTab: true });

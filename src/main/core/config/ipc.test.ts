@@ -115,4 +115,44 @@ describe('Config IPC', () => {
     expect(result).toBeUndefined();
     expect(config.getProperty('tags')).toEqual([]);
   });
+
+  describe('config:save with profile changes', () => {
+    async function settingsEvent() {
+      const settings = await browser.openURL('awesomeb://settings/', { selectTab: true });
+      return { sender: { id: settings!.tab.webContentsId } } as unknown as IpcMainInvokeEvent;
+    }
+
+    afterEach(() => {
+      config.set('partitions', []);
+    });
+
+    test('refreshes the layout of every window so the profile color is updated', async () => {
+      const event = await settingsEvent();
+      vi.spyOn(partitions, 'sync').mockReturnValue({ added: [], removed: [] });
+      vi.spyOn(browser, 'refreshMainMenu').mockResolvedValue(undefined);
+      const refreshLayoutData = vi.spyOn(browser.toRenderer, 'refreshLayoutData');
+
+      await handlers.get('config:save')!(event, {
+        config: { ...config.config, partitions: [{ name: 'Work', color: '#0000ff' }] },
+      });
+
+      expect(refreshLayoutData).toHaveBeenCalledWith(browser.getWindow(1));
+    });
+
+    test('finishes saving when applying the profile changes fails', async () => {
+      const event = await settingsEvent();
+      vi.spyOn(partitions, 'sync').mockImplementation(() => {
+        throw new Error('sync failed');
+      });
+      vi.spyOn(browser, 'refreshMainMenu').mockResolvedValue(undefined);
+      const refreshConfig = vi.spyOn(browser.toRenderer, 'refreshConfig');
+
+      const result = await handlers.get('config:save')!(event, {
+        config: { ...config.config, partitions: [{ name: 'Work', color: '#0000ff' }] },
+      });
+
+      expect(result).toEqual(config.config);
+      expect(refreshConfig).toHaveBeenCalled();
+    });
+  });
 });

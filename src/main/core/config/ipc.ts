@@ -70,7 +70,9 @@ export function setupConfigIPC(browser: Browser) {
       config.save(newConfig);
 
       if (partitionsChanged) {
-        await syncPartitions(browser, newConfig.partitions);
+        await syncPartitions(browser, newConfig.partitions).catch((error) =>
+          scopeLog.error('Error applying profile changes:', error),
+        );
       }
 
       if (adBlockChanged) {
@@ -94,6 +96,7 @@ export function setupConfigIPC(browser: Browser) {
       if (partitionsChanged) {
         for (const window of browser.windows) {
           browser.toRenderer.refreshTabContainers(window);
+          browser.toRenderer.refreshLayoutData(window);
         }
       }
 
