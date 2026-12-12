@@ -46,6 +46,15 @@ export function resolveDefaults(profiles: IPartitionEntity[], targets: IEntity[]
   };
 }
 
+export function filterHistory(history: IHistoryMatch[], query: string): IHistoryMatch[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  return history.flatMap<IHistoryMatch>((match) => {
+    const start = match.value.toLowerCase().indexOf(needle);
+    return start >= 0 ? [{ value: match.value, range: [[start, start + needle.length]] }] : [];
+  });
+}
+
 export function buildQueryItems(
   query: string,
   history: IHistoryMatch[],
@@ -101,6 +110,15 @@ export function buildTargetItems(
       label: target.label,
       current: target.id === currentId,
     }));
+}
+
+export function itemKey(item: TNewTabItem): string {
+  return `${item.kind}-${item.id}`;
+}
+
+export function indexOfKey(items: TNewTabItem[], key: string | undefined): number {
+  if (!key) return -1;
+  return items.findIndex((item) => itemKey(item) === key);
 }
 
 export function initialIndex(items: TNewTabItem[]): number {

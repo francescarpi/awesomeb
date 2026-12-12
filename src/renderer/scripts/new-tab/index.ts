@@ -8,7 +8,10 @@ import {
   buildProfileItems,
   buildQueryItems,
   buildTargetItems,
+  filterHistory,
+  indexOfKey,
   initialIndex,
+  itemKey,
   modeFromTrigger,
   moveIndex,
   resetLastToken,
@@ -72,6 +75,7 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
 
   let history: IHistoryMatch[] = [];
   let historyRequest = 0;
+  let navigated = false;
   let items: TNewTabItem[] = buildQueryItems('', history, engines);
 
   input.placeholder = t['pages:newTab.placeholder'];
@@ -106,10 +110,12 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
     const request = ++historyRequest;
     const query = state.query;
     const matches = query.trim().length > 0 ? await abVisitHistory.autocompleteUrls(query) : [];
-    if (request !== historyRequest || state.mode !== 'query') return;
+    if (request !== historyRequest) return;
     history = matches;
+    if (state.mode !== 'query') return;
+    const selectedKey = navigated && items[state.index] ? itemKey(items[state.index]) : undefined;
     rebuildItems();
-    state.index = 0;
+    state.index = Math.max(indexOfKey(items, selectedKey), 0);
     update();
   }
 
@@ -119,6 +125,7 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
   }
 
   function enterMode(mode: Exclude<TNewTabMode, 'query'>, filter = '') {
+    navigated = false;
     state.mode = mode;
     state.filter = filter;
     setInputValue(MODE_TRIGGERS[mode] + filter);
@@ -128,12 +135,15 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
   }
 
   function exitMode() {
+    navigated = false;
     state.mode = 'query';
     state.filter = '';
     setInputValue(state.query);
+    history = filterHistory(history, state.query);
     rebuildItems();
     state.index = 0;
     update();
+    refreshHistory();
   }
 
   function accept(item: TNewTabItem | undefined) {
@@ -156,6 +166,7 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
   }
 
   function select(delta: number) {
+    navigated = true;
     state.index = moveIndex(state.index, delta, items.length);
     update();
   }
@@ -195,6 +206,11 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
         } else if (input.value.length > 0) {
           state.query = '';
           setInputValue('');
+          navigated = false;
+          history = [];
+          rebuildItems();
+          state.index = 0;
+          update();
           refreshHistory();
         } else {
           abModal.close(winId);
@@ -227,9 +243,7 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
     if (state.mode !== 'query') {
       const trigger = MODE_TRIGGERS[state.mode];
       if (!value.startsWith(trigger)) {
-        state.query = value;
         exitMode();
-        refreshHistory();
         return;
       }
       state.filter = value.slice(trigger.length);
@@ -241,11 +255,15 @@ export async function newTabManager(winId: TWindowId, t: TI18n) {
 
     const pastedMode = modeFromTrigger(value.charAt(0));
     if (pastedMode) {
+      state.query = '';
+      history = [];
       enterMode(pastedMode, value.slice(1));
       return;
     }
 
     state.query = value;
+    navigated = false;
+    history = filterHistory(history, value);
     rebuildItems();
     state.index = 0;
     update();

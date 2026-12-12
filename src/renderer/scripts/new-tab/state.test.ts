@@ -3,7 +3,10 @@ import {
   buildProfileItems,
   buildQueryItems,
   buildTargetItems,
+  filterHistory,
+  indexOfKey,
   initialIndex,
+  itemKey,
   modeFromTrigger,
   moveIndex,
   resetLastToken,
@@ -157,5 +160,36 @@ describe('resolveOpenParams', () => {
     expect(resolveOpenParams(items[0], { ...state, query: ' ' })).toBeNull();
     expect(resolveOpenParams(buildProfileItems(profiles, '', 'work')[0], state)).toBeNull();
     expect(resolveOpenParams(undefined, state)).toBeNull();
+  });
+});
+
+describe('filterHistory', () => {
+  const history = [
+    { value: 'https://github.com', range: [[8, 11]] as Array<[number, number]> },
+    { value: 'https://gitlab.com', range: [[8, 11]] as Array<[number, number]> },
+  ];
+
+  it('keeps only matches for the new query and recomputes their highlights', () => {
+    expect(filterHistory(history, 'HUB')).toEqual([
+      { value: 'https://github.com', range: [[11, 14]] },
+    ]);
+  });
+
+  it('drops everything when the query is empty', () => {
+    expect(filterHistory(history, '  ')).toEqual([]);
+  });
+});
+
+describe('itemKey / indexOfKey', () => {
+  it('finds an item by kind and id', () => {
+    const items = buildQueryItems('git', [{ value: 'google', range: [] }], engines);
+    expect(itemKey(items[1])).toBe('search-google');
+    expect(indexOfKey(items, 'search-google')).toBe(1);
+  });
+
+  it('returns -1 for a missing or undefined key', () => {
+    const items = buildQueryItems('git', [], engines);
+    expect(indexOfKey(items, 'history-https://github.com')).toBe(-1);
+    expect(indexOfKey(items, undefined)).toBe(-1);
   });
 });
