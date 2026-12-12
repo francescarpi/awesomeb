@@ -1,6 +1,7 @@
 import { describe, expect, test, beforeEach, afterEach, vi } from 'vitest';
 import { session, type Session } from 'electron';
 import { Browser, adblocker, config, partitions } from '@/core';
+import type { IWinDesConTab } from '~/types';
 import { setupPartitionSession, syncPartitions } from './setup';
 
 function fakeSession() {
@@ -24,7 +25,12 @@ describe('syncPartitions', () => {
   let browser: Browser;
 
   beforeEach(() => {
-    vi.spyOn(session, 'fromPartition').mockImplementation(() => fakeSession());
+    const sessions = new Map<string, Session>();
+    vi.spyOn(session, 'fromPartition').mockImplementation((id: string) => {
+      const existing = sessions.get(id) ?? fakeSession();
+      sessions.set(id, existing);
+      return existing;
+    });
     vi.spyOn(adblocker, 'enable').mockResolvedValue();
     vi.spyOn(adblocker, 'init').mockResolvedValue();
     config.set('partitions', [{ name: 'Work', color: '#ff0000' }]);
@@ -91,5 +97,69 @@ describe('syncPartitions', () => {
     expect(partitions.get('persist:work')).toBe(work);
     expect(work.ses.setDisplayMediaRequestHandler).toHaveBeenCalledTimes(1);
     expect(work.ses.webRequest.onBeforeSendHeaders).toHaveBeenCalledTimes(1);
+  });
+
+  test('moves a tab without URL of a removed profile to the default profile', async () => {
+    const window = browser.getWindow(1)!;
+    const desktop = window.selectedDesktop;
+    const tabContainer = desktop.createTabContainer(browser.idGenerator.nextTabContainerId);
+    const tab = tabContainer.createTab(browser.idGenerator.nextTabId, {
+      partition: partitions.get('persist:work')!,
+    });
+    browser.indexTab(window, desktop, tabContainer, tab);
+
+    await syncPartitions(browser, []);
+
+    expect(browser.getTab(tab.id)).toBeNull();
+    expect(tabContainer.tabs).toHaveLength(1);
+    expect(tabContainer.tabs[0].partition).toBe(partitions.default);
+    expect(tabContainer.tabs[0].url).toBeNull();
+  });
+
+  test('keeps the suspended tabs of a removed profile suspended', async () => {
+    const work = await browser.openURL('http://work.com', { partitionId: 'persist:work' });
+    await browser.openURL('http://other.com', { selectTab: true });
+    work!.tab.suspend();
+
+    await syncPartitions(browser, []);
+
+    const moved = work!.tabContainer.tabs[0];
+    expect(moved.partition).toBe(partitions.default);
+    expect(moved.suspended).toBe(true);
+  });
+
+  test('does not stop ad blocking in the default session when a profile named Default is removed', async () => {
+    const disableSpy = vi.spyOn(adblocker, 'disableInSession');
+
+    await syncPartitions(browser, [
+      { name: 'Work', color: '#ff0000' },
+      { name: 'Default', color: '#00ff00' },
+    ]);
+    await syncPartitions(browser, [{ name: 'Work', color: '#ff0000' }]);
+
+    expect(disableSpy).not.toHaveBeenCalledWith(partitions.default.ses);
+  });
+
+  test('runs overlapping syncs one after another', async () => {
+    await browser.openURL('http://work.com', { partitionId: 'persist:work' });
+    const events: string[] = [];
+    const sync = partitions.sync.bind(partitions);
+    vi.spyOn(partitions, 'sync').mockImplementation((configs) => {
+      events.push('sync');
+      return sync(configs);
+    });
+    vi.spyOn(browser, 'replaceTab').mockImplementation(async () => {
+      events.push('replace-start');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      events.push('replace-end');
+      return null as IWinDesConTab | null;
+    });
+
+    await Promise.all([
+      syncPartitions(browser, []),
+      syncPartitions(browser, [{ name: 'Work', color: '#ff0000' }]),
+    ]);
+
+    expect(events).toEqual(['sync', 'replace-start', 'replace-end', 'sync']);
   });
 });

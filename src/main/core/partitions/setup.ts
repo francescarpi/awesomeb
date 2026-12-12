@@ -12,6 +12,9 @@ import { registerWebStoreSession } from '@/core/webstore/session';
 import type { Partition } from './partition';
 import type { IPartitionsSyncResult } from './partitions';
 import type { IConfigPartition } from '~/types';
+import log from 'electron-log';
+
+const scopeLog = log.scope('PartitionsSetup');
 
 const preparedSessions = new WeakSet<Session>();
 
@@ -28,7 +31,18 @@ export function setupPartitionSession(browser: Browser, partition: Partition): P
   ).then(() => undefined);
 }
 
-export async function syncPartitions(
+let syncQueue: Promise<unknown> = Promise.resolve();
+
+export function syncPartitions(
+  browser: Browser,
+  partitionConfigs: IConfigPartition[],
+): Promise<IPartitionsSyncResult> {
+  const run = syncQueue.then(() => applyPartitions(browser, partitionConfigs));
+  syncQueue = run.catch((error) => scopeLog.error('Could not sync partitions:', error));
+  return run;
+}
+
+async function applyPartitions(
   browser: Browser,
   partitionConfigs: IConfigPartition[],
 ): Promise<IPartitionsSyncResult> {
@@ -55,6 +69,9 @@ async function moveTabsToDefault(browser: Browser, partition: Partition): Promis
     .map(({ tab }) => tab.id);
 
   for (const tabId of tabIds) {
-    await browser.replaceTab(tabId, partitions.default.id);
+    const moved = await browser.replaceTab(tabId, partitions.default.id, { allowEmpty: true });
+    if (!moved) {
+      scopeLog.warn(`Could not move tab ${tabId} out of removed partition ${partition.id}`);
+    }
   }
 }

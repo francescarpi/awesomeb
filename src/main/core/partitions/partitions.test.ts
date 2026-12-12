@@ -92,6 +92,17 @@ describe('Partitions.sync', () => {
     expect(registerPreloadScript.mock.calls.length).toBe(registeredCalls);
   });
 
+  test('ignores names that collide with a built-in partition', () => {
+    const result = partitions.sync([
+      { name: 'Default', color: '#ff0000' },
+      { name: 'Work', color: '#00ff00' },
+    ]);
+
+    expect(result.added.map((p) => p.id)).toEqual(['persist:work']);
+    expect(partitions.customPartitions.map((p) => p.id)).toEqual(['persist:work']);
+    expect(partitions.get('persist:default')).toBeNull();
+  });
+
   test('ignores duplicated names', () => {
     const result = partitions.sync([
       { name: 'Work', color: '#ff0000' },

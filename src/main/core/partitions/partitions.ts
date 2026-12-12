@@ -40,8 +40,12 @@ export class Partitions {
     const previous = this._customPartitions;
     const next: Map<TPartitionId, Partition> = new Map();
     const added: Partition[] = [];
+    const reserved = new Set([this._default?.id, this._private?.id, this._internal?.id]);
 
     for (const partitionConfig of partitionConfigs) {
+      if (reserved.has(Partition.idFor(partitionConfig.name, false))) {
+        continue;
+      }
       const partition = this.getOrCreateCustom(partitionConfig);
       if (next.has(partition.id)) {
         continue;

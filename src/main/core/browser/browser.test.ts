@@ -1,5 +1,5 @@
 import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
-import { Browser, partitions, Window, windowOpenHadler } from '@/core';
+import { Browser, partitions, Tab, Window, windowOpenHadler } from '@/core';
 import { Layouts } from '../tab/layouts';
 import { type HandlerDetails } from 'electron';
 import fs from 'fs';
@@ -674,6 +674,42 @@ describe('Browser', () => {
     expect(result).not.toBeNull();
     expect(originalContainer.selectedTab).toBe(result!.tab);
     expect(desktop.selectedTabContainer).toBe(active!.tabContainer);
+  });
+
+  test('replaceTab keeps a suspended tab suspended without loading it', async () => {
+    const w = browser.createWindow(1, { withDesktops: true });
+    const target = await browser.openURL('http://target.com');
+    await browser.openURL('http://active.com', { selectTab: true });
+    target!.tab.suspend();
+    const loadURLSpy = vi.spyOn(Tab.prototype, 'loadURL');
+
+    const result = await browser.replaceTab(target!.tab.id, partitions.private.id);
+
+    expect(result).not.toBeNull();
+    expect(result!.tab.suspended).toBe(true);
+    expect(result!.tab.url).toBe(target!.tab.url);
+    expect(result!.tab.partition.id).toBe(partitions.private.id);
+    expect(w.hasView(result!.tab.viewId)).toBe(false);
+    expect(loadURLSpy).not.toHaveBeenCalled();
+  });
+
+  test('replaceTab replaces a tab without URL only when empty tabs are allowed', async () => {
+    const w = browser.createWindow(1, { withDesktops: true });
+    const desktop = w.selectedDesktop;
+    const tabContainer = desktop.createTabContainer(browser.idGenerator.nextTabContainerId);
+    const tab = tabContainer.createTab(browser.idGenerator.nextTabId, {
+      partition: partitions.private,
+    });
+    browser.indexTab(w, desktop, tabContainer, tab);
+
+    expect(await browser.replaceTab(tab.id, partitions.default.id)).toBeNull();
+
+    const result = await browser.replaceTab(tab.id, partitions.default.id, { allowEmpty: true });
+
+    expect(result).not.toBeNull();
+    expect(result!.tab.url).toBeNull();
+    expect(result!.tab.partition.id).toBe(partitions.default.id);
+    expect(browser.getTab(tab.id)).toBeNull();
   });
 
   test('replaceTab refreshes the URL bar with the selected tab, not the replaced one', async () => {
