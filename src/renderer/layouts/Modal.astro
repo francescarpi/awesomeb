@@ -23,13 +23,16 @@ const { width, height } = Astro.props;
 
 <script>
   import { getSearchParams } from '#/scripts';
+  import { LAYOUT_MARGIN, URLBAR_HEIGHT } from '~/constants';
   const { searchParams } = getSearchParams();
 
   const position = searchParams.get('position');
   const modalBackdrop = document.getElementById('modalBackdrop') as HTMLDivElement;
   switch (position) {
     case 'top':
-      modalBackdrop.classList.add('items-start', 'pt-9');
+      modalBackdrop.classList.remove('items-center');
+      modalBackdrop.classList.add('items-start');
+      modalBackdrop.style.paddingTop = `${LAYOUT_MARGIN + URLBAR_HEIGHT}px`;
       break;
   }
 </script>
