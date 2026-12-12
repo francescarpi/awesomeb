@@ -26,10 +26,14 @@ export function pageSection(
   );
 }
 
-export function card(props: { class?: string } | null, ...children: VNodeChild[]): VNode {
+export function card(
+  props: { class?: string; key?: string } | null,
+  ...children: VNodeChild[]
+): VNode {
   return h(
     'div',
     {
+      key: props?.key,
       class: c('bg-base-200 border border-base-content/10 rounded-xl', props?.class),
     },
     ...children,

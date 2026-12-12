@@ -401,7 +401,28 @@ function applyProps(el: HTMLElement, props: VNodeProps, _oldProps: VNodeProps): 
   }
 }
 
+const LIVE_PROPS = new Set(['checked', 'selected', 'value']);
+
+function isLiveProp(el: HTMLElement, key: string): boolean {
+  return LIVE_PROPS.has(key) && key in el;
+}
+
 function setProp(el: HTMLElement, key: string, value: VNodeProps[string]): void {
+  if (
+    isLiveProp(el, key) &&
+    (typeof value === 'boolean' || typeof value === 'string' || typeof value === 'number')
+  ) {
+    if (key === 'value') {
+      (el as HTMLInputElement).value = String(value);
+      el.setAttribute(key, String(value));
+    } else {
+      (el as unknown as Record<string, boolean>)[key] = Boolean(value);
+      if (value) el.setAttribute(key, '');
+      else el.removeAttribute(key);
+    }
+    return;
+  }
+
   if (value === null || value === undefined || value === false) {
     removeProp(el, key);
     return;
@@ -454,6 +475,12 @@ function setProp(el: HTMLElement, key: string, value: VNodeProps[string]): void 
 }
 
 function removeProp(el: HTMLElement, key: string): void {
+  if (isLiveProp(el, key)) {
+    if (key === 'value') (el as HTMLInputElement).value = '';
+    else (el as unknown as Record<string, boolean>)[key] = false;
+    el.removeAttribute(key);
+    return;
+  }
   if (key.startsWith('on')) {
     const eventType = key.slice(2).toLowerCase();
     const prev = (el as any).__vdom_listeners?.[eventType];

@@ -203,7 +203,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
         );
 
         return card(
-          { class: c('p-4 flex flex-col gap-3', !ext.enabled && 'opacity-70') },
+          { key: ext.id, class: c('p-4 flex flex-col gap-3', !ext.enabled && 'opacity-70') },
           header,
           descp,
           footer,

@@ -18,14 +18,19 @@ import '@thednp/color-picker/color-picker.css';
   const headingKeys = settingsMenuItems.map((item) => ({ key: item.nameKey }));
   const headings = abI18n.t({}, headingKeys);
 
+  let renderToken = 0;
+
   async function renderContent() {
     const menuItem = settingsMenuItems.find((item) => item.hash.includes(window.location.hash));
     if (!menuItem) return;
+    const token = ++renderToken;
 
     const [config, t] = await Promise.all([abConfig.get({}), headings]);
+    if (token !== renderToken) return;
     document.getElementById('internal-page-title')!.textContent = t[menuItem.nameKey];
 
     const { renderer, callback } = await menuItem.rendererFnc(config);
+    if (token !== renderToken) return;
     renderer.render('settingsPageContent', { replace: true, onRendered: callback });
   }
 
