@@ -158,14 +158,27 @@
     }
   },
   "newTab": {
-    "title": "Pestanya nova",
-    "placeholder1": "Escriu una consulta o un URL vàlid...",
-    "placeholder2": "Selecciona un perfil...",
-    "placeholder3": "Selecciona una destinació...",
-    "pageLabels": {
-      "query": "Cerca",
-      "partition": "Perfil",
+    "placeholder": "Cerca o escriu un URL…",
+    "empty": "Cap resultat",
+    "sections": {
+      "history": "Historial",
+      "search": "Cerca",
+      "profile": "Perfil",
       "target": "Destinació"
+    },
+    "tokens": {
+      "profile": "Canvia el perfil (@)",
+      "target": "Canvia la destinació (>)"
+    },
+    "hints": {
+      "open": "Obre",
+      "profile": "Perfil",
+      "target": "Destinació",
+      "reset": "Restableix",
+      "close": "Tanca",
+      "select": "Selecciona",
+      "navigate": "Navega",
+      "cancel": "Cancel·la"
     }
   },
   "newWindow": {

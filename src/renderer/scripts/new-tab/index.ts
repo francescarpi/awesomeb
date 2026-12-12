@@ -1,0 +1,475 @@
+import type { IEntity, IPartitionEntity, TWindowId } from '~/types';
+import { h, c, Renderer, type VNode, type VNodeChild } from '#/scripts/vdom';
+import HistoryIcon from '#/icons/history.svg?raw';
+import SearchIcon from '#/icons/search.svg?raw';
+import TabIcon from '#/icons/tab.svg?raw';
+import {
+  MODE_TRIGGERS,
+  buildProfileItems,
+  buildQueryItems,
+  buildTargetItems,
+  initialIndex,
+  modeFromTrigger,
+  moveIndex,
+  resetLastToken,
+  resolveDefaults,
+  resolveOpenParams,
+  type IHistoryMatch,
+  type INewTabState,
+  type TNewTabItem,
+  type TNewTabMode,
+} from './state';
+
+export const NEW_TAB_I18N_KEYS = [
+  'pages:newTab.placeholder',
+  'pages:newTab.empty',
+  'pages:newTab.sections.history',
+  'pages:newTab.sections.search',
+  'pages:newTab.sections.profile',
+  'pages:newTab.sections.target',
+  'pages:newTab.tokens.profile',
+  'pages:newTab.tokens.target',
+  'pages:newTab.hints.open',
+  'pages:newTab.hints.profile',
+  'pages:newTab.hints.target',
+  'pages:newTab.hints.reset',
+  'pages:newTab.hints.close',
+  'pages:newTab.hints.select',
+  'pages:newTab.hints.navigate',
+  'pages:newTab.hints.cancel',
+] as const;
+
+type TI18n = Record<string, string>;
+
+const SECTION_KEYS: Record<TNewTabItem['kind'], string> = {
+  history: 'pages:newTab.sections.history',
+  search: 'pages:newTab.sections.search',
+  profile: 'pages:newTab.sections.profile',
+  target: 'pages:newTab.sections.target',
+};
+
+export async function newTabManager(winId: TWindowId, t: TI18n) {
+  const input = document.getElementById('newTabInput') as HTMLInputElement;
+
+  const [engines, profiles, targets] = await Promise.all([
+    abEntities.fetch<IEntity>(winId, 'searchEngines'),
+    abEntities.fetch<IPartitionEntity>(winId, 'partitions'),
+    abEntities.fetch<IEntity>(winId, 'targets'),
+  ]);
+
+  const defaults = resolveDefaults(profiles, targets);
+
+  const state: INewTabState = {
+    mode: 'query',
+    query: '',
+    filter: '',
+    profileId: defaults.profileId,
+    targetId: defaults.targetId,
+    index: 0,
+  };
+
+  let history: IHistoryMatch[] = [];
+  let historyRequest = 0;
+  let items: TNewTabItem[] = buildQueryItems('', history, engines);
+
+  input.placeholder = t['pages:newTab.placeholder'];
+
+  const tokensRenderer = new Renderer(renderTokens()).render('newTabTokens');
+  const listRenderer = new Renderer(renderList()).render('newTabList');
+  const hintsRenderer = new Renderer(renderHints()).render('newTabHints');
+
+  function update() {
+    tokensRenderer.update(renderTokens());
+    listRenderer.update(renderList(), {
+      onUpdated: () => {
+        document
+          .querySelector('#newTabList [data-selected="true"]')
+          ?.scrollIntoView({ block: 'nearest' });
+      },
+    });
+    hintsRenderer.update(renderHints());
+  }
+
+  function rebuildItems() {
+    if (state.mode === 'profile') {
+      items = buildProfileItems(profiles, state.filter, state.profileId);
+    } else if (state.mode === 'target') {
+      items = buildTargetItems(targets, state.filter, state.targetId);
+    } else {
+      items = buildQueryItems(state.query, history, engines);
+    }
+  }
+
+  async function refreshHistory() {
+    const request = ++historyRequest;
+    const query = state.query;
+    const matches = query.trim().length > 0 ? await abVisitHistory.autocompleteUrls(query) : [];
+    if (request !== historyRequest || state.mode !== 'query') return;
+    history = matches;
+    rebuildItems();
+    state.index = 0;
+    update();
+  }
+
+  function setInputValue(value: string) {
+    input.value = value;
+    input.setSelectionRange(value.length, value.length);
+  }
+
+  function enterMode(mode: Exclude<TNewTabMode, 'query'>, filter = '') {
+    state.mode = mode;
+    state.filter = filter;
+    setInputValue(MODE_TRIGGERS[mode] + filter);
+    rebuildItems();
+    state.index = filter ? 0 : initialIndex(items);
+    update();
+  }
+
+  function exitMode() {
+    state.mode = 'query';
+    state.filter = '';
+    setInputValue(state.query);
+    rebuildItems();
+    state.index = 0;
+    update();
+  }
+
+  function accept(item: TNewTabItem | undefined) {
+    if (!item) return;
+
+    if (item.kind === 'profile') {
+      state.profileId = item.id;
+      exitMode();
+      return;
+    }
+
+    if (item.kind === 'target') {
+      state.targetId = item.id;
+      exitMode();
+      return;
+    }
+
+    const params = resolveOpenParams(item, state);
+    if (params) abCommands.perform(winId, 'new-tab', { ...params });
+  }
+
+  function select(delta: number) {
+    state.index = moveIndex(state.index, delta, items.length);
+    update();
+  }
+
+  input.addEventListener('keydown', (e) => {
+    const triggerMode = modeFromTrigger(e.key);
+    const caretAtStart = input.selectionStart === 0 && input.selectionEnd === 0;
+
+    if (state.mode === 'query' && triggerMode && caretAtStart) {
+      e.preventDefault();
+      enterMode(triggerMode);
+      return;
+    }
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        select(1);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        select(-1);
+        break;
+      case 'Enter':
+        e.preventDefault();
+        accept(items[state.index]);
+        break;
+      case 'Tab':
+        e.preventDefault();
+        break;
+      case 'Escape':
+        e.preventDefault();
+        if (state.mode !== 'query') {
+          exitMode();
+        } else if (input.value.length > 0) {
+          state.query = '';
+          setInputValue('');
+          refreshHistory();
+        } else {
+          abModal.close(winId);
+        }
+        break;
+      case 'Backspace': {
+        if (state.mode !== 'query' && state.filter === '' && caretAtEnd()) {
+          e.preventDefault();
+          exitMode();
+        } else if (state.mode === 'query' && input.value === '') {
+          const reset = resetLastToken(state, defaults);
+          if (reset) {
+            e.preventDefault();
+            Object.assign(state, reset);
+            update();
+          }
+        }
+        break;
+      }
+    }
+  });
+
+  function caretAtEnd() {
+    return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  }
+
+  input.addEventListener('input', () => {
+    const value = input.value;
+
+    if (state.mode !== 'query') {
+      const trigger = MODE_TRIGGERS[state.mode];
+      if (!value.startsWith(trigger)) {
+        state.query = value;
+        exitMode();
+        refreshHistory();
+        return;
+      }
+      state.filter = value.slice(trigger.length);
+      rebuildItems();
+      state.index = state.filter ? 0 : initialIndex(items);
+      update();
+      return;
+    }
+
+    const pastedMode = modeFromTrigger(value.charAt(0));
+    if (pastedMode) {
+      enterMode(pastedMode, value.slice(1));
+      return;
+    }
+
+    state.query = value;
+    rebuildItems();
+    state.index = 0;
+    update();
+    refreshHistory();
+  });
+
+  input.focus();
+
+  function keepFocus(e: Event) {
+    e.preventDefault();
+    input.focus();
+  }
+
+  function renderTokens(): VNode {
+    const profile = profiles.find((p) => p.id === state.profileId);
+    const target = targets.find((tg) => tg.id === state.targetId);
+
+    return h(
+      'div',
+      { class: 'flex items-center gap-1.5 shrink-0' },
+      profile &&
+        token({
+          key: 'profile',
+          title: t['pages:newTab.tokens.profile'],
+          active: state.mode === 'profile',
+          isDefault: state.profileId === defaults.profileId,
+          onClick: () => (state.mode === 'profile' ? exitMode() : enterMode('profile')),
+          icon: swatch(profile.color),
+          label: profile.label,
+        }),
+      target &&
+        token({
+          key: 'target',
+          title: t['pages:newTab.tokens.target'],
+          active: state.mode === 'target',
+          isDefault: state.targetId === defaults.targetId,
+          onClick: () => (state.mode === 'target' ? exitMode() : enterMode('target')),
+          icon: svgIcon(TabIcon),
+          label: target.label,
+        }),
+    );
+  }
+
+  function token(props: {
+    key: string;
+    title: string;
+    active: boolean;
+    isDefault: boolean;
+    onClick: () => void;
+    icon: VNode;
+    label: string;
+  }): VNode {
+    return h(
+      'button',
+      {
+        key: props.key,
+        type: 'button',
+        tabindex: -1,
+        title: props.title,
+        class: c(
+          'flex items-center gap-1.5 h-7 px-2 rounded-md text-xs cursor-pointer max-w-48',
+          'bg-base-300 border border-base-content/10 hover:border-base-content/30',
+          props.active && 'ring-1 ring-info border-info',
+          props.isDefault && !props.active && 'opacity-60',
+        ),
+        onmousedown: keepFocus,
+        onclick: props.onClick,
+      },
+      props.icon,
+      h('span', { class: 'truncate' }, props.label),
+    );
+  }
+
+  function renderList(): VNode {
+    if (items.length === 0) {
+      return h(
+        'div',
+        { class: 'px-3 py-6 text-sm text-center opacity-50' },
+        t['pages:newTab.empty'],
+      );
+    }
+
+    const children: VNodeChild[] = [];
+    let previousKind: TNewTabItem['kind'] | null = null;
+
+    items.forEach((item, idx) => {
+      if (item.kind !== previousKind) {
+        children.push(
+          h(
+            'div',
+            {
+              key: `section-${item.kind}`,
+              class: 'text-[11px] uppercase tracking-wider opacity-50 px-3 pt-3 pb-1',
+            },
+            t[SECTION_KEYS[item.kind]],
+          ),
+        );
+        previousKind = item.kind;
+      }
+      children.push(renderRow(item, idx));
+    });
+
+    return h('div', { class: 'flex flex-col' }, ...children);
+  }
+
+  function renderRow(item: TNewTabItem, idx: number): VNode {
+    const selected = idx === state.index;
+
+    return h(
+      'div',
+      {
+        key: `${item.kind}-${item.id}`,
+        'data-selected': String(selected),
+        class: c(
+          'flex items-center gap-2.5 px-3 py-1.5 rounded-md text-sm cursor-pointer',
+          '[&_mark]:text-info [&_mark]:bg-transparent',
+          selected ? 'bg-neutral text-neutral-content' : 'hover:bg-base-300',
+        ),
+        onmousedown: keepFocus,
+        onclick: () => {
+          state.index = idx;
+          accept(item);
+        },
+      },
+      rowIcon(item),
+      h('span', { class: 'flex-1 min-w-0 truncate' }, ...highlighted(item)),
+      rowExtra(item),
+    );
+  }
+
+  function rowIcon(item: TNewTabItem): VNode {
+    switch (item.kind) {
+      case 'history':
+        return svgIcon(HistoryIcon);
+      case 'search':
+        return svgIcon(SearchIcon);
+      case 'profile':
+        return swatch(item.color);
+      case 'target':
+        return svgIcon(TabIcon);
+    }
+  }
+
+  function rowExtra(item: TNewTabItem): VNodeChild {
+    if (item.kind === 'search' && item.label !== item.engine) {
+      return h('small', { class: 'opacity-50 text-xs shrink-0' }, item.engine);
+    }
+    if ((item.kind === 'profile' || item.kind === 'target') && item.current) {
+      return h('span', { class: 'text-info text-xs shrink-0' }, '✓');
+    }
+    return null;
+  }
+
+  function highlighted(item: TNewTabItem): VNodeChild[] {
+    if (item.kind === 'history') return markRanges(item.label, item.highlights);
+    if ((item.kind === 'profile' || item.kind === 'target') && state.filter.trim()) {
+      const needle = state.filter.trim().toLowerCase();
+      const start = item.label.toLowerCase().indexOf(needle);
+      if (start >= 0) return markRanges(item.label, [[start, start + needle.length]]);
+    }
+    return [item.label];
+  }
+
+  function renderHints(): VNode {
+    const hints: Array<[string, string]> =
+      state.mode === 'query'
+        ? [
+            ['↵', t['pages:newTab.hints.open']],
+            [MODE_TRIGGERS.profile, t['pages:newTab.hints.profile']],
+            [MODE_TRIGGERS.target, t['pages:newTab.hints.target']],
+            ...(resetLastToken(state, defaults)
+              ? ([['⌫', t['pages:newTab.hints.reset']]] as Array<[string, string]>)
+              : []),
+            ['Esc', t['pages:newTab.hints.close']],
+          ]
+        : [
+            ['↵', t['pages:newTab.hints.select']],
+            ['↑↓', t['pages:newTab.hints.navigate']],
+            ['Esc', t['pages:newTab.hints.cancel']],
+          ];
+
+    return h(
+      'div',
+      { class: 'flex flex-wrap items-center gap-4 text-xs opacity-60' },
+      ...hints.map(([key, label]) =>
+        h(
+          'span',
+          { key: `${key}-${label}`, class: 'inline-flex items-center gap-1.5' },
+          h('kbd', { class: 'kbd kbd-xs' }, key),
+          label,
+        ),
+      ),
+    );
+  }
+}
+
+function svgIcon(svg: string): VNode {
+  return h(
+    'span',
+    { class: 'w-4 h-4 shrink-0 opacity-70 [&>svg]:w-full [&>svg]:h-full', innerHTML: svg },
+    '',
+  );
+}
+
+function swatch(color: string): VNode {
+  return h(
+    'span',
+    {
+      class: 'w-3 h-3 shrink-0 border border-base-content/60',
+      style: { backgroundColor: color },
+    },
+    '',
+  );
+}
+
+function markRanges(label: string, ranges: Array<[number, number]>): VNodeChild[] {
+  const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
+  const nodes: VNodeChild[] = [];
+  let cursor = 0;
+
+  for (const [rawStart, rawEnd] of sorted) {
+    const start = Math.max(cursor, Math.min(rawStart, label.length));
+    const end = Math.max(start, Math.min(rawEnd, label.length));
+    if (start > cursor) nodes.push(label.slice(cursor, start));
+    if (end > start) nodes.push(h('mark', null, label.slice(start, end)));
+    cursor = end;
+  }
+
+  if (cursor < label.length) nodes.push(label.slice(cursor));
+  return nodes;
+}

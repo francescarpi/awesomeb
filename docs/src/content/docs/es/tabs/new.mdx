@@ -14,55 +14,58 @@ También puedes hacer clic en el botón **+** del panel izquierdo.
 
 Verás un modal como este:
 
-![Modal nueva pestaña](../../../../assets/new-tab-1.png)
+![Modal nueva pestaña con los tokens de perfil y destino](../../../../assets/new-tab-1.png)
 
 Donde:
 
-1. Es un campo de texto donde podrás introducir:
+1. **Token de perfil**: el perfil con el que se abrirá la nueva pestaña. Por defecto, es el perfil de la pestaña seleccionada.
+2. **Token de destino**: dónde se abrirá la nueva pestaña. Por defecto, **New tab**.
+3. Campo de texto donde podrás introducir:
     * Cualquier cadena de texto para buscarla a través de uno de los buscadores configurados.
     * Un dominio válido.
-    * Buscar en el historial de navegación.
-2. Indicador de páginas (esquina superior derecha):
-    * Muestra la página actual y el total, por ejemplo `Página 1 de 3: Buscar`.
-    * Tres puntos clicables que te permiten saltar directamente a cualquier página.
-    * Pulsa **Tab** para ir a la siguiente página, **Shift+Tab** para volver a la anterior.
-3. Listado con:
-    * Selección de buscadores configurados.
-    * Selección de un elemento del historial de navegación.
+    * Texto para buscar en el historial de navegación.
+4. Listado con:
+    * Resultados del historial de navegación (sección **Historial**).
+    * Los buscadores configurados (sección **Buscar**).
+5. Barra con los atajos disponibles. Cambia según lo que estés haciendo.
+
+Todo está en una sola página: si el perfil y el destino por defecto te sirven, solo tendrás que escribir y pulsar **Enter**. Los tokens que mantienen su valor por defecto se muestran atenuados.
+
+:::note
+Para moverte por el listado, utiliza **Arrow Up** / **Arrow Down**. **Esc** vacía el campo de texto y, si ya está vacío, cierra el modal.
+:::
 
 ## Utilizar un buscador
 
-Para utilizar uno de los buscadores [configurados](/es/config/general/), deberás introducir el texto que quieres buscar (1), seleccionar el buscador deseado y pulsar enter.
-
-:::note
-Si quieres navegar al anterior o siguiente elemento de la lista rápidamente, podrás utilizar las combinaciones: `Shift+j` / `Shift+k` / `Arrow Up` / `Arrow Down`.
-:::
+Para utilizar uno de los buscadores [configurados](/es/config/general/), deberás introducir el texto que quieres buscar, seleccionar el buscador deseado y pulsar **Enter**.
 
 ![Utilizar un buscador](../../../../assets/new-tab-2.png)
 
 ## Introducir un dominio válido
 
-También podrás introducir un dominio válido (no es necesario añadir el protocolo) y pulsar enter.
+También podrás introducir un dominio válido (no es necesario añadir el protocolo) y pulsar **Enter**.
 
 ![Utilizar un dominio](../../../../assets/new-tab-3.png)
 
 ## Utilizar el historial
 
-Cuando escribas una cadena de texto, **AwesomeB** buscará también en el historial y mostrará los resultados en la lista. Podrás seleccionar uno y pulsar enter.
+Cuando escribas una cadena de texto, **AwesomeB** buscará también en el historial y mostrará los resultados en la sección **Historial**, con el texto coincidente resaltado. Selecciona uno y pulsa **Enter**.
 
 ![Utilizar el historial](../../../../assets/new-tab-4.png)
 
 ## Seleccionar un perfil
 
-Como has visto en la [configuración](/es/config/profiles/) es posible tener varios perfiles. Para abrir una nueva pestaña con un perfil distinto al **default**, deberás pulsar la tecla **Tab** para pasar a la siguiente página. Allí podrás seleccionar el perfil deseado.
+Como has visto en la [configuración](/es/config/profiles/) es posible tener varios perfiles. Para abrir la nueva pestaña con otro perfil, escribe **@** al principio del campo de texto (o haz clic en el token de perfil). El listado mostrará los perfiles disponibles: sigue escribiendo para filtrarlos y pulsa **Enter** para seleccionar uno.
 
 ![Selección de perfil](../../../../assets/new-tab-5.png)
 
-## Selección del target
+El texto que ya habías escrito se conserva, así que podrás cambiar el perfil en cualquier momento: mueve el cursor al principio del campo de texto, escribe **@**, elige el perfil y continúa donde lo habías dejado. Pulsa **Esc** para volver sin cambiar nada.
 
-Finalmente, si lo deseas, volviendo a pulsar **Tab** podrás acceder a la tercera página, la cual te permitirá seleccionar dónde quieres abrir la nueva pestaña:
+## Selección del destino
 
-![Selección del target](../../../../assets/new-tab-6.png)
+Del mismo modo, escribe **>** al principio del campo de texto (o haz clic en el token de destino) para elegir dónde quieres abrir la nueva pestaña. Filtra escribiendo y pulsa **Enter** para seleccionarlo:
+
+![Selección del destino](../../../../assets/new-tab-6.png)
 
 Las opciones disponibles son:
 
@@ -74,6 +77,10 @@ Las opciones disponibles son:
 * **New right window**: Útil si tienes una pantalla a la derecha. Abrirá el nuevo sitio web en una nueva ventana situada en la pantalla de la derecha.
 * **Window 1**: Abre el nuevo sitio web en una pestaña en la ventana 1. Este elemento es dinámico. Esto quiere decir que si tuvieses dos ventanas, verías las opciones "Window 1" y "Window 2".
 * **Desktop 1, 2, ...**: Abre el nuevo sitio web en el escritorio indicado.
+
+## Restablecer el perfil y el destino
+
+Si has cambiado el perfil o el destino y quieres volver a los valores por defecto, pulsa **Backspace** con el campo de texto vacío. La primera pulsación restablece el destino, y la segunda, el perfil.
 
 ## Una vez abierta la nueva pestaña
 

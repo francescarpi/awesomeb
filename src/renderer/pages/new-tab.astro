@@ -1,94 +1,32 @@
 ---
 import Modal from '#/layouts/Modal.astro';
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Title from '#/components/common/Title.astro';
-import Pagination from '#/components/common/Pagination.astro';
 ---
 
-<Modal width="700px" height="600px">
-  <Title title="pages:newTab.title" />
-  <div class="h-full">
-    <Pagination
-      pages={[
-        { id: 'query', labelKey: 'pages:newTab.pageLabels.query' },
-        { id: 'partition', labelKey: 'pages:newTab.pageLabels.partition' },
-        { id: 'target', labelKey: 'pages:newTab.pageLabels.target' },
-      ]}
+<Modal width="720px">
+  <div class="flex items-center gap-2 h-12 px-2 rounded-lg bg-base-100 border border-base-content/10 outline-2 outline-offset-2 outline-base-content focus-within:outline-solid">
+    <div id="newTabTokens" class="contents"></div>
+    <input
+      id="newTabInput"
+      class="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px] px-1"
+      autocomplete="off"
+      spellcheck="false"
+      autofocus
     />
-    <ListWithSearch placeholder="pages:newTab.placeholder1" oneColumn id="query" />
-    <ListWithSearch placeholder="pages:newTab.placeholder2" id="partition" />
-    <ListWithSearch placeholder="pages:newTab.placeholder3" id="target" />
   </div>
+  <div id="newTabList" class="h-[340px] overflow-y-auto mt-2"></div>
+  <div id="newTabHints" class="border-t border-base-content/10 mt-2 pt-3"></div>
 </Modal>
 
 <script>
-  import { listWithSearchManager, getSearchParams, getPaginatorAsync } from '#/scripts';
-  import { IPartitionEntity } from '~/types';
+  import { getSearchParams } from '#/scripts';
+  import { newTabManager, NEW_TAB_I18N_KEYS } from '#/scripts/new-tab';
 
   const { winId } = getSearchParams();
 
-  const { nextPage, previousPage } = await getPaginatorAsync('pagesIndicator');
+  const t = await abI18n.t(
+    { winId },
+    NEW_TAB_I18N_KEYS.map((key) => ({ key })),
+  );
 
-  const { getSelected: getSearchEngine, inputEl: queryEl } = await listWithSearchManager('query', {
-    entity: 'searchEngines',
-    filtering: false,
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    onAccept: () => handleSelect(),
-    onChange: async (inputValue, _entity, _inputEl, originalEntities) => {
-      const matches = await abVisitHistory.autocompleteUrls(inputValue);
-      return [
-        ...matches.map((item) => ({
-          id: item.value,
-          label: item.value,
-          highlights: item.range,
-        })),
-        ...originalEntities.map((item) => ({
-          id: item.id,
-          label:
-            inputValue.trim().length > 0 ? `${inputValue} - Search by ${item.label}` : item.label,
-        })),
-      ];
-    },
-  });
-
-  const { getSelected: getPartition } = await listWithSearchManager('partition', {
-    entity: 'partitions',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    renderExtra: (item, rowEl) => {
-      const entity = item as IPartitionEntity;
-      const style = `background-color: ${entity.color}`;
-      rowEl.innerHTML = `<div class="w-[15px] h-[15px] border" style="${style}"></div>`;
-    },
-    onAccept: () => handleSelect(),
-  });
-
-  const { getSelected: getTarget } = await listWithSearchManager('target', {
-    entity: 'targets',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    onAccept: () => handleSelect(),
-  });
-
-  function handleSelect() {
-    if (queryEl.value.trim().length > 0) {
-      const partitionId = getPartition()!.id;
-      const searchEngine = getSearchEngine()!.id;
-      const targetId = getTarget()!.id;
-
-      const query = searchEngine.startsWith('http') ? searchEngine : queryEl.value;
-      const searchEngineCode = searchEngine.startsWith('http') ? '' : searchEngine;
-
-      abCommands.perform(winId, 'new-tab', {
-        query,
-        partitionId,
-        searchEngineCode,
-        targetId,
-      });
-    }
-  }
+  await newTabManager(winId, t);
 </script>
