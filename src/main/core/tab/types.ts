@@ -18,6 +18,7 @@ export interface ITabProps {
   parent?: Tab;
   favicon?: string | null;
   closedAt?: number | null;
+  lastAccessed?: number;
   openTabsAsChild?: boolean;
   emoji?: string | null;
 }

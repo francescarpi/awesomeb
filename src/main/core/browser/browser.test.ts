@@ -740,6 +740,45 @@ describe('Browser', () => {
     expect(w.hasView(preview.tab.viewId)).toBe(false);
   });
 
+  test('replaceTab keeps the last accessed time of the replaced tab', async () => {
+    browser.createWindow(1, { withDesktops: true });
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const target = await browser.openURL('http://target.com');
+    now.mockReturnValue(5000);
+
+    const result = await browser.replaceTab(target!.tab.id, partitions.private.id);
+
+    expect(result!.tab.lastAccessed).toBe(1000);
+  });
+
+  test('replaceTab keeps showing the URL of a suspended tab without page title', async () => {
+    browser.createWindow(1, { withDesktops: true });
+    const target = await browser.openURL('http://target.com');
+    await browser.openURL('http://active.com', { selectTab: true });
+    target!.tab.suspend();
+    expect(target!.tab.pageTitle).toBeNull();
+
+    const result = await browser.replaceTab(target!.tab.id, partitions.private.id);
+
+    expect(result!.tab.title).toBe(target!.tab.url);
+  });
+
+  test('replaceTab does not attach a view for a closed tab without URL', async () => {
+    const w = browser.createWindow(1, { withDesktops: true });
+    const desktop = w.selectedDesktop;
+    const tabContainer = desktop.createTabContainer(browser.idGenerator.nextTabContainerId);
+    const tab = tabContainer.createTab(browser.idGenerator.nextTabId, {
+      partition: partitions.private,
+    });
+    browser.indexTab(w, desktop, tabContainer, tab);
+    tab.markAsClosed();
+
+    const result = await browser.replaceTab(tab.id, partitions.default.id, { allowEmpty: true });
+
+    expect(result!.tab.isClosed).toBe(true);
+    expect(w.hasView(result!.tab.viewId)).toBe(false);
+  });
+
   test('replaceTab refreshes the URL bar with the selected tab, not the replaced one', async () => {
     const w = browser.createWindow(1, { withDesktops: true });
     const target = await browser.openURL('http://target.com', { selectTab: true });

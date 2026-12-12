@@ -318,17 +318,18 @@ export class Browser {
       : partitions.get(partitionId) || partitions.default;
     const wasSelected = tabContainer.selectedTab?.id === oldTab.id;
     const wasActiveContainer = desktop.selectedTabContainer === tabContainer;
-    const keepSuspended = !!url && (oldTab.suspended || oldTab.isClosed);
+    const keepSuspended = oldTab.isClosed || (!!url && oldTab.suspended);
     const replacement = new Tab(this, this.idGenerator.nextTabId, {
       partition,
       suspended: keepSuspended,
       url,
-      title: keepSuspended ? oldTab.rawTitle : undefined,
+      title: keepSuspended ? oldTab.pageTitle : undefined,
       favicon: keepSuspended ? oldTab.favicon : undefined,
       customTitle: oldTab.customTitle,
       openTabsAsChild: oldTab.openTabsAsChild,
       emoji: oldTab.emoji,
       closedAt: oldTab.closedAt,
+      lastAccessed: oldTab.lastAccessed,
     });
 
     if (!tabContainer.replaceTab(oldTab.id, replacement)) {
