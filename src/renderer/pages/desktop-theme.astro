@@ -1,55 +1,33 @@
 ---
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Modal from '#/layouts/Modal.astro';
-import Title from '#/components/common/Title.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal>
-  <Title title="pages:desktopTheme.title" />
-  <ListWithSearch placeholder="pages:desktopTheme.placeholder" id="list" />
-</Modal>
+<PickerModal />
 
 <script>
-  import { IDesktopEntity, IThemeEntity } from '~/types';
-  import { getSearchParams, listWithSearchManager } from '#/scripts';
+  import type { IDesktopEntity } from '~/types';
+  import { getSearchParams } from '#/scripts';
+  import { listPicker, themeIcon } from '#/scripts/picker/entities';
 
   const { winId, searchParams } = getSearchParams();
   const desktopId = searchParams.get('desktopId');
 
-  async function setup() {
-    // Fetch desktops
-    const desktopEntities = (await abEntities.fetch(winId, 'desktops')) as IDesktopEntity[];
+  const desktops = await abEntities.fetch<IDesktopEntity>(winId, 'desktops');
+  const desktop = desktopId
+    ? desktops.find((d) => d.id === desktopId)!
+    : desktops.find((d) => d.selected)!;
 
-    // Find selected desktop
-    const selectedDesktop = desktopId
-      ? desktopEntities.find((d: IDesktopEntity) => d.id === desktopId)!
-      : desktopEntities.find((d) => d.selected)!;
-
-    // Load themes for the selected desktop
-    listWithSearchManager('list', {
-      entity: 'themes',
-      onAccept: (item) => {
-        abCommands.perform(winId, 'desktop-theme', {
-          desktopId: parseInt(selectedDesktop.id, 10),
-          themeName: item.id,
-        });
-      },
-      onEscape: () => {
-        abModal.close(winId);
-      },
-      renderExtra: (item, el) => {
-        const entity = item as IThemeEntity;
-        const swatch = document.createElement('div');
-        if (entity.image) {
-          swatch.className = 'w-[15px] h-[15px] bg-cover bg-center';
-          swatch.style.backgroundImage = `url(${JSON.stringify(entity.image)})`;
-        } else {
-          swatch.className = 'w-[15px] h-[15px] bg-white';
-          swatch.style.backgroundImage = `linear-gradient(${entity.degrees}deg, ${entity.primary}, ${entity.secondary})`;
-        }
-        el.replaceChildren(swatch);
-      },
-    });
-  }
-  setup();
+  await listPicker({
+    winId,
+    entity: 'themes',
+    titleKey: 'pages:desktopTheme.title',
+    placeholderKey: 'pages:desktopTheme.placeholder',
+    icon: themeIcon,
+    onAccept: (item) => {
+      abCommands.perform(winId, 'desktop-theme', {
+        desktopId: parseInt(desktop.id, 10),
+        themeName: item.id,
+      });
+    },
+  });
 </script>

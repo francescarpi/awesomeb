@@ -20,14 +20,6 @@
   "move": "Mou",
   "delete": "Elimina",
   "loading": "Carregant...",
-  "pagination": {
-    "pageOf": "Pàgina {{current}} de {{total}}: {{label}}",
-    "legend": "<kbd>{{next}}</kbd> / <kbd>{{prev}}</kbd>",
-    "ariaLabel": "Paginació",
-    "goToPage": "Anar a {{label}}",
-    "nextShortcut": "Tab",
-    "prevShortcut": "Maj+Tab"
-  },
   "extensionUninstall": {
     "title": "Desinstal·la l'extensió",
     "message": "Vols suprimir «{{name}}»?",
@@ -45,5 +37,25 @@
     "message": "Vols desactivar «{{name}}»?",
     "detail": "L'extensió deixarà d'executar-se fins que la tornis a activar.",
     "confirm": "Desactiva"
+  },
+  "picker": {
+    "empty": "Cap resultat",
+    "navigate": "Navega",
+    "reset": "Restableix",
+    "close": "Tanca",
+    "select": "Selecciona",
+    "cancel": "Cancel·la",
+    "sections": {
+      "profile": "Perfil",
+      "target": "Destinació"
+    },
+    "tokens": {
+      "profile": "Canvia el perfil (@)",
+      "target": "Canvia la destinació (>)"
+    },
+    "hints": {
+      "profile": "Perfil",
+      "target": "Destinació"
+    }
   }
 }

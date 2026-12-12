@@ -34,7 +34,8 @@
     "current": "Actual",
     "new": "Nueva",
     "failed": "Oops... algo fue mal :(",
-    "versionsSkipped": "{{count}} versiones omitidas"
+    "versionsSkipped": "{{count}} versiones omitidas",
+    "updateNow": "Actualizar ahora"
   },
   "downloads": {
     "title": "Descargas",
@@ -93,14 +94,8 @@
   },
   "duplicateTab": {
     "title": "Duplicar una pestaña",
-    "placeholder1": "Selecciona una pestaña",
-    "placeholder2": "Selecciona un perfil",
-    "placeholder3": "Selecciona un destino",
-    "pageLabels": {
-      "tab": "Pestaña",
-      "partition": "Perfil",
-      "target": "Destino"
-    }
+    "placeholder": "Busca la pestaña a duplicar…",
+    "duplicate": "Duplicar"
   },
   "editURL": {
     "title": "Editar la URL",
@@ -171,35 +166,17 @@
   },
   "moveTab": {
     "title": "Mover pestaña",
-    "placeholder1": "Selecciona la pestaña...",
-    "placeholder2": "Selecciona el destino...",
-    "pageLabels": {
-      "tab": "Pestaña",
-      "target": "Destino"
-    }
+    "placeholder": "Busca la pestaña a mover…",
+    "move": "Mover"
   },
   "newTab": {
     "placeholder": "Busca o escribe una URL…",
-    "empty": "Sin resultados",
     "sections": {
       "history": "Historial",
-      "search": "Buscar",
-      "profile": "Perfil",
-      "target": "Destino"
-    },
-    "tokens": {
-      "profile": "Cambiar perfil (@)",
-      "target": "Cambiar destino (>)"
+      "search": "Buscar"
     },
     "hints": {
-      "open": "Abrir",
-      "profile": "Perfil",
-      "target": "Destino",
-      "reset": "Restablecer",
-      "close": "Cerrar",
-      "select": "Seleccionar",
-      "navigate": "Navegar",
-      "cancel": "Cancelar"
+      "open": "Abrir"
     }
   },
   "newWindow": {
@@ -208,14 +185,8 @@
   },
   "openBookmark": {
     "title": "Abrir un marcador",
-    "placeholder1": "Busca y selecciona un marcador...",
-    "placeholder2": "Selecciona un perfil...",
-    "placeholder3": "Selecciona un destino...",
-    "pageLabels": {
-      "list": "Marcador",
-      "partition": "Perfil",
-      "target": "Destino"
-    }
+    "placeholder": "Busca marcadores…",
+    "open": "Abrir"
   },
   "openClosed": {
     "title": "Abrir una pestaña cerrada",

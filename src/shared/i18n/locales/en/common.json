@@ -20,14 +20,6 @@
   "move": "Move",
   "delete": "Delete",
   "loading": "Loading...",
-  "pagination": {
-    "pageOf": "Page {{current}} of {{total}}: {{label}}",
-    "legend": "<kbd>{{next}}</kbd> / <kbd>{{prev}}</kbd>",
-    "ariaLabel": "Pagination",
-    "goToPage": "Go to {{label}}",
-    "nextShortcut": "Tab",
-    "prevShortcut": "Shift+Tab"
-  },
   "extensionUninstall": {
     "title": "Uninstall extension",
     "message": "Remove \"{{name}}\"?",
@@ -45,5 +37,25 @@
     "message": "Disable \"{{name}}\"?",
     "detail": "The extension will stop running until you enable it again.",
     "confirm": "Disable"
+  },
+  "picker": {
+    "empty": "No matches",
+    "navigate": "Navigate",
+    "reset": "Reset",
+    "close": "Close",
+    "select": "Select",
+    "cancel": "Cancel",
+    "sections": {
+      "profile": "Profile",
+      "target": "Destination"
+    },
+    "tokens": {
+      "profile": "Change profile (@)",
+      "target": "Change destination (>)"
+    },
+    "hints": {
+      "profile": "Profile",
+      "target": "Destination"
+    }
   }
 }

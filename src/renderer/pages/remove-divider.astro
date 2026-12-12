@@ -1,26 +1,22 @@
 ---
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Modal from '#/layouts/Modal.astro';
-import Title from '#/components/common/Title.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="400px" height="500px">
-  <Title title="pages:removeDivider.title" />
-  <ListWithSearch placeholder="pages:removeDivider.placeholder" id="list" oneColumn />
-</Modal>
+<PickerModal />
 
 <script>
-  import { getSearchParams, listWithSearchManager } from '#/scripts';
+  import { getSearchParams } from '#/scripts';
+  import { listPicker } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  listWithSearchManager('list', {
+  await listPicker({
+    winId,
     entity: 'tabContainers',
+    titleKey: 'pages:removeDivider.title',
+    placeholderKey: 'pages:removeDivider.placeholder',
     onAccept: (item) => {
       abCommands.perform(winId, 'remove-divider', { tabContainerId: parseInt(item.id, 10) });
-    },
-    onEscape: () => {
-      abModal.close(winId);
     },
   });
 </script>

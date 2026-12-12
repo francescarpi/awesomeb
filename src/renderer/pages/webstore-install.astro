@@ -2,12 +2,12 @@
 import Modal from '#/layouts/Modal.astro';
 ---
 
-<Modal width="460px">
+<Modal size="md">
   <div id="content"></div>
 </Modal>
 
 <script>
-  import { Renderer, h, getSearchParams, confirmButtons } from '#/scripts';
+  import { Renderer, h, getSearchParams, confirmButtons, modalFooter } from '#/scripts';
 
   const { winId } = getSearchParams();
   const prompt = await abWebStore.getInstallPrompt(winId);
@@ -64,7 +64,7 @@ import Modal from '#/layouts/Modal.astro';
             : []),
           h(
             'h1',
-            { class: 'text-lg font-semibold break-words min-w-0' },
+            { class: 'text-base font-semibold break-words min-w-0' },
             t['pages:webstoreInstall.title'],
           ),
         ),
@@ -80,7 +80,7 @@ import Modal from '#/layouts/Modal.astro';
               ]
             : []),
         ),
-        h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
+        modalFooter(...btns),
       ),
     ).render('content', { onRendered: registerBtnsEvents });
   }

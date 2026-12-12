@@ -34,7 +34,8 @@
     "current": "Current",
     "new": "New",
     "failed": "Oops... something went wrong :(",
-    "versionsSkipped": "{{count}} versions skipped"
+    "versionsSkipped": "{{count}} versions skipped",
+    "updateNow": "Update now"
   },
   "downloads": {
     "title": "Downloads",
@@ -93,14 +94,8 @@
   },
   "duplicateTab": {
     "title": "Duplicate a tab",
-    "placeholder1": "Select a tab",
-    "placeholder2": "Select a profile",
-    "placeholder3": "Select a destination",
-    "pageLabels": {
-      "tab": "Tab",
-      "partition": "Profile",
-      "target": "Destination"
-    }
+    "placeholder": "Search a tab to duplicate…",
+    "duplicate": "Duplicate"
   },
   "editURL": {
     "title": "Edit URL",
@@ -171,35 +166,17 @@
   },
   "moveTab": {
     "title": "Move Tab",
-    "placeholder1": "Select a tab...",
-    "placeholder2": "Select a destination...",
-    "pageLabels": {
-      "tab": "Tab",
-      "target": "Destination"
-    }
+    "placeholder": "Search a tab to move…",
+    "move": "Move"
   },
   "newTab": {
     "placeholder": "Search or enter a URL…",
-    "empty": "No matches",
     "sections": {
       "history": "History",
-      "search": "Search",
-      "profile": "Profile",
-      "target": "Destination"
-    },
-    "tokens": {
-      "profile": "Change profile (@)",
-      "target": "Change destination (>)"
+      "search": "Search"
     },
     "hints": {
-      "open": "Open",
-      "profile": "Profile",
-      "target": "Destination",
-      "reset": "Reset",
-      "close": "Close",
-      "select": "Select",
-      "navigate": "Navigate",
-      "cancel": "Cancel"
+      "open": "Open"
     }
   },
   "newWindow": {
@@ -208,14 +185,8 @@
   },
   "openBookmark": {
     "title": "Open Bookmark",
-    "placeholder1": "Filter and select a bookmark...",
-    "placeholder2": "Select a profile...",
-    "placeholder3": "Select a destination...",
-    "pageLabels": {
-      "list": "Bookmark",
-      "partition": "Profile",
-      "target": "Destination"
-    }
+    "placeholder": "Search bookmarks…",
+    "open": "Open"
   },
   "openClosed": {
     "title": "Open Closed Tab",

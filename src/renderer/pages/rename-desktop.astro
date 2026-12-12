@@ -9,7 +9,7 @@ import Title from '#/components/common/Title.astro';
 </Modal>
 
 <script>
-  import { Renderer, h, input, getSearchParams, confirmButtons } from '#/scripts';
+  import { Renderer, h, input, getSearchParams, confirmButtons, modalFooter } from '#/scripts';
   import { IDesktopEntity } from '~/types';
 
   const { winId, searchParams } = getSearchParams();
@@ -51,7 +51,7 @@ import Title from '#/components/common/Title.astro';
       input('longName', t['pages:renameDesktop.longName'], selectedDesktop.longName || '', {
         maxLength: 30,
       }),
-      h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
+      modalFooter(...btns),
     ),
   ).render('content', {
     onRendered: () => {

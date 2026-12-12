@@ -20,14 +20,6 @@
   "move": "Mover",
   "delete": "Eliminar",
   "loading": "Cargando...",
-  "pagination": {
-    "pageOf": "Página {{current}} de {{total}}: {{label}}",
-    "legend": "<kbd>{{next}}</kbd> / <kbd>{{prev}}</kbd>",
-    "ariaLabel": "Paginación",
-    "goToPage": "Ir a {{label}}",
-    "nextShortcut": "Tab",
-    "prevShortcut": "Mayús+Tab"
-  },
   "extensionUninstall": {
     "title": "Desinstalar extensión",
     "message": "¿Quitar «{{name}}»?",
@@ -45,5 +37,25 @@
     "message": "¿Inhabilitar «{{name}}»?",
     "detail": "La extensión dejará de ejecutarse hasta que la vuelvas a habilitar.",
     "confirm": "Inhabilitar"
+  },
+  "picker": {
+    "empty": "Sin resultados",
+    "navigate": "Navegar",
+    "reset": "Restablecer",
+    "close": "Cerrar",
+    "select": "Seleccionar",
+    "cancel": "Cancelar",
+    "sections": {
+      "profile": "Perfil",
+      "target": "Destino"
+    },
+    "tokens": {
+      "profile": "Cambiar perfil (@)",
+      "target": "Cambiar destino (>)"
+    },
+    "hints": {
+      "profile": "Perfil",
+      "target": "Destino"
+    }
   }
 }

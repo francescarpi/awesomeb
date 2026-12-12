@@ -1,0 +1,27 @@
+---
+import Modal from '#/layouts/Modal.astro';
+
+interface Props {
+  size?: 'md' | 'lg';
+}
+
+const { size = 'md' } = Astro.props;
+---
+
+<Modal size={size}>
+  <div class="flex items-center gap-2 h-12 px-2 rounded-lg bg-base-100 border border-base-content/10 outline-2 outline-offset-2 outline-base-content focus-within:outline-solid">
+    <div id="pickerTokens" class="contents"></div>
+    <input
+      id="pickerInput"
+      class="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px] px-1"
+      autocomplete="off"
+      spellcheck="false"
+      autofocus
+    />
+  </div>
+  <div
+    id="pickerList"
+    class:list={['overflow-y-auto mt-4', size === 'lg' ? 'h-[340px]' : 'h-[280px]']}
+  ></div>
+  <div id="pickerHints" class="border-t border-base-content/10 mt-4 pt-4"></div>
+</Modal>

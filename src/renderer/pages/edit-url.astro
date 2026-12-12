@@ -3,7 +3,7 @@ import Modal from '#/layouts/Modal.astro';
 import Title from '#/components/common/Title.astro';
 ---
 
-<Modal width="800px">
+<Modal size="lg">
   <Title title="pages:editURL.title" />
   <div id="content"></div>
 </Modal>
@@ -18,6 +18,7 @@ import Title from '#/components/common/Title.astro';
     btnIcon,
     buildURL,
     parseURL,
+    modalFooter,
   } from '#/scripts';
   import type { UrlParts } from '#/scripts';
   import deleteIcon from '#/icons/delete.svg?raw';
@@ -251,7 +252,7 @@ import Title from '#/components/common/Title.astro';
           ),
         ),
       ),
-      h('div', { class: 'flex justify-end gap-2 mt-4' }, ...btns),
+      modalFooter(...btns),
     );
   };
 

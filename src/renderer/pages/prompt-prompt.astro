@@ -7,7 +7,15 @@ import Modal from '#/layouts/Modal.astro';
 </Modal>
 
 <script>
-  import { Renderer, h, getSearchParams, confirmButtons, input } from '#/scripts';
+  import {
+    Renderer,
+    h,
+    getSearchParams,
+    confirmButtons,
+    modalTitle,
+    input,
+    modalFooter,
+  } from '#/scripts';
 
   const { searchParams, winId } = getSearchParams();
 
@@ -33,15 +41,15 @@ import Modal from '#/layouts/Modal.astro';
   new Renderer(
     h(
       'div',
-      { class: 'flex flex-col gap-3' },
-      h('h1', { class: 'text-lg' }, t['pages:prompt.message']),
+      { class: 'flex flex-col' },
+      modalTitle(t['pages:prompt.message']),
       h(
         'fieldset',
-        { class: 'fieldset mb-6' },
+        { class: 'fieldset' },
         h('legend', { class: 'fieldset-legend' }, message),
         input('prompt-input', '', defaultValue || ''),
       ),
-      h('div', { class: 'flex justify-center gap-3' }, ...btns),
+      modalFooter(...btns),
     ),
   ).render('container', {
     onRendered: () => {

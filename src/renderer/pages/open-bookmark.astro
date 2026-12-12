@@ -1,72 +1,62 @@
 ---
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Modal from '#/layouts/Modal.astro';
-import Title from '#/components/common/Title.astro';
-import Pagination from '#/components/common/Pagination.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="500px" height="600px">
-  <Title title="pages:openBookmark.title" />
-  <div class="h-full">
-    <Pagination
-      pages={[
-        { id: 'list', labelKey: 'pages:openBookmark.pageLabels.list' },
-        { id: 'partition', labelKey: 'pages:openBookmark.pageLabels.partition' },
-        { id: 'target', labelKey: 'pages:openBookmark.pageLabels.target' },
-      ]}
-    />
-    <ListWithSearch placeholder="pages:openBookmark.placeholder1" id="list" />
-    <ListWithSearch placeholder="pages:openBookmark.placeholder2" id="partition" />
-    <ListWithSearch placeholder="pages:openBookmark.placeholder3" id="target" />
-  </div>
-</Modal>
+<PickerModal size="lg" />
 
 <script>
-  import { getSearchParams, listWithSearchManager, getPaginatorAsync } from '#/scripts';
-  import { IPartitionEntity } from '~/types';
+  import type { IEntity, IPartitionEntity } from '~/types';
+  import BookmarkIcon from '#/icons/bookmark.svg?raw';
+  import { getSearchParams } from '#/scripts';
+  import { filterItems, pickerManager } from '#/scripts/picker';
+  import {
+    PICKER_TOKEN_KEYS,
+    defaultProfileId,
+    entityItems,
+    profileToken,
+    targetToken,
+  } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  const { nextPage, previousPage } = await getPaginatorAsync('pagesIndicator');
+  const [bookmarks, profiles, targets, t] = await Promise.all([
+    abEntities.fetch<IEntity>(winId, 'bookmarks'),
+    abEntities.fetch<IPartitionEntity>(winId, 'partitions'),
+    abEntities.fetch<IEntity>(winId, 'targets'),
+    abI18n.t(
+      { winId },
+      [
+        'pages:openBookmark.title',
+        'pages:openBookmark.placeholder',
+        'pages:openBookmark.open',
+        ...PICKER_TOKEN_KEYS,
+      ].map((key) => ({ key })),
+    ),
+  ]);
 
-  const { getSelected: getBookmark } = await listWithSearchManager('list', {
-    entity: 'bookmarks',
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    onAccept: () => handleSelect(),
-    onEscape: () => abModal.close(winId),
-  });
+  const all = entityItems('bookmarks', bookmarks);
 
-  const { getSelected: getPartition } = await listWithSearchManager('partition', {
-    entity: 'partitions',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    renderExtra: (item, rowEl) => {
-      const entity = item as IPartitionEntity;
-      const style = `background-color: ${entity.color}`;
-      rowEl.innerHTML = `<div class="w-[15px] h-[15px] border" style="${style}"></div>`;
+  await pickerManager({
+    winId,
+    placeholder: t['pages:openBookmark.placeholder'],
+    acceptHint: t['pages:openBookmark.open'],
+    sections: {
+      bookmarks: {
+        label: t['pages:openBookmark.title'],
+        icon: { type: 'svg', svg: BookmarkIcon },
+      },
     },
-    onAccept: () => handleSelect(),
+    tokens: [
+      profileToken(t, profiles, defaultProfileId(profiles)),
+      targetToken(t, targets, targets[0]?.id ?? ''),
+    ],
+    items: (query) => filterItems(all, query),
+    onAccept: (item, { values }) => {
+      abCommands.perform(winId, 'new-tab', {
+        query: item.id,
+        partitionId: values.profile,
+        targetId: values.target,
+      });
+    },
   });
-
-  const { getSelected: getTarget } = await listWithSearchManager('target', {
-    entity: 'targets',
-    onEscape: () => abModal.close(winId),
-    onTab: () => nextPage(),
-    onShiftTab: () => previousPage(),
-    onAccept: () => handleSelect(),
-  });
-
-  function handleSelect() {
-    const query = getBookmark()!.id;
-    const partitionId = getPartition()!.id;
-    const targetId = getTarget()!.id;
-
-    abCommands.perform(winId, 'new-tab', {
-      query,
-      partitionId,
-      targetId,
-    });
-  }
 </script>

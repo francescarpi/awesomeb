@@ -1,26 +1,23 @@
 ---
-import Modal from '#/layouts/Modal.astro';
-import ListWithSearch from '#/components/common/ListWithSearch.astro';
-import Title from '#/components/common/Title.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="600px" height="500px">
-  <Title title="pages:selectTab.title" />
-  <ListWithSearch placeholder="pages:selectTab.placeholder" id="list" />
-</Modal>
+<PickerModal size="lg" />
 
 <script>
-  import { getSearchParams, listWithSearchManager } from '#/scripts';
+  import { getSearchParams } from '#/scripts';
+  import { listPicker, tabIcon } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
-  listWithSearchManager('list', {
+  await listPicker({
+    winId,
     entity: 'tabs',
+    titleKey: 'pages:selectTab.title',
+    placeholderKey: 'pages:selectTab.placeholder',
+    icon: tabIcon,
     onAccept: (item) => {
       abCommands.perform(winId, 'select-tab', { tabId: parseInt(item.id, 10) });
-    },
-    onEscape: () => {
-      abModal.close(winId);
     },
   });
 </script>

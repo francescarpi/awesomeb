@@ -2,19 +2,19 @@
 import Base from './Base.astro';
 
 interface Props {
-  width?: string;
-  height?: string;
-  padding?: string;
+  size?: 'sm' | 'md' | 'lg';
 }
 
-const { width, height, padding = 'px-6 py-4' } = Astro.props;
+const WIDTHS = { sm: '480px', md: '600px', lg: '760px' };
+
+const { size = 'sm' } = Astro.props;
 ---
 
 <Base>
   <div class="fixed inset-0 flex justify-center items-center bg-black/70" id="modalBackdrop">
     <div
-      class:list={['bg-base-200 text-base-content rounded-lg shadow-xl relative', padding]}
-      style={`width: ${width ?? '400px'}; max-height: ${height ?? 'auto'}; height: ${height ?? 'auto'};`}
+      class="bg-base-200 text-base-content rounded-lg shadow-xl relative p-8"
+      style={`width: ${WIDTHS[size]};`}
       id="modal-content"
     >
       <slot />

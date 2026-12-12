@@ -1,21 +1,8 @@
 ---
-import Modal from '#/layouts/Modal.astro';
+import PickerModal from '#/components/common/PickerModal.astro';
 ---
 
-<Modal width="720px" padding="p-4">
-  <div class="flex items-center gap-2 h-12 px-2 rounded-lg bg-base-100 border border-base-content/10 outline-2 outline-offset-2 outline-base-content focus-within:outline-solid">
-    <div id="newTabTokens" class="contents"></div>
-    <input
-      id="newTabInput"
-      class="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px] px-1"
-      autocomplete="off"
-      spellcheck="false"
-      autofocus
-    />
-  </div>
-  <div id="newTabList" class="h-[340px] overflow-y-auto mt-2"></div>
-  <div id="newTabHints" class="border-t border-base-content/10 mt-2 pt-3"></div>
-</Modal>
+<PickerModal size="lg" />
 
 <script>
   import { getSearchParams } from '#/scripts';
