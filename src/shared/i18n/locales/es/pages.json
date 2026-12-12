@@ -155,7 +155,9 @@
     "yesterday": "Ayer",
     "clearSelection": "Quitar selección",
     "selected": "{{count}} seleccionados",
-    "noResults": "No se han encontrado visitas"
+    "noResults": "No se han encontrado visitas",
+    "day": "{{date, datetime(weekday: long; day: numeric; month: long)}}",
+    "dayWithYear": "{{date, datetime(weekday: long; day: numeric; month: long; year: numeric)}}"
   },
   "layoutSize": {
     "title": "Seleccionar un tamaño",

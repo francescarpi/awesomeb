@@ -70,7 +70,7 @@ import Search from '#/icons/search.svg?raw';
         'div',
         { class: 'flex flex-col gap-5' },
         await renderSelectionBar(),
-        ...renderGroups(currentItems),
+        ...(await renderGroups(currentItems)),
         renderPagination(),
       ),
     );
@@ -121,30 +121,26 @@ import Search from '#/icons/search.svg?raw';
     );
   }
 
-  function dayLabel(time: number): string {
+  async function dayLabel(time: number): Promise<string> {
     const day = dayjs(time).startOf('day');
     const today = dayjs().startOf('day');
-    const date = new Date(time).toLocaleDateString(undefined, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: day.year() === today.year() ? undefined : 'numeric',
-    });
+    const key = day.year() === today.year() ? 'pages:history.day' : 'pages:history.dayWithYear';
+    const date = (await abI18n.t({}, [{ key, params: { date: time } }]))[key];
     if (day.isSame(today)) return `${t['pages:history.today']} · ${date}`;
     if (day.isSame(today.subtract(1, 'day'))) return `${t['pages:history.yesterday']} · ${date}`;
     return date;
   }
 
-  function renderGroups(items: IHistoryItem[]): VNode[] {
+  async function renderGroups(items: IHistoryItem[]): Promise<VNode[]> {
     if (items.length === 0) {
       return [emptyState({ icon: HistoryIcon, title: t['pages:history.noResults'] })];
     }
 
     const groups = new Map<string, IHistoryItem[]>();
-    for (const item of items) {
-      const label = dayLabel(item.lastVisitTime);
-      groups.set(label, [...(groups.get(label) ?? []), item]);
-    }
+    const labels = await Promise.all(items.map((item) => dayLabel(item.lastVisitTime)));
+    items.forEach((item, idx) => {
+      groups.set(labels[idx], [...(groups.get(labels[idx]) ?? []), item]);
+    });
 
     return [...groups.entries()].map(([label, groupItems]) => {
       const allSelected = groupItems.every((item) => selectedUrls.has(item.url));
