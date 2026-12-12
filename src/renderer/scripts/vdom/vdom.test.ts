@@ -1461,7 +1461,7 @@ describe('live form properties', () => {
     expect(el.checked).toBe(true);
   });
 
-  test('value follows the VNode after the user typed', () => {
+  test('keeps the text the user typed when the rendered value changes', () => {
     const oldNode = h('input', { value: 'a' });
     const el = asEl(oldNode) as HTMLInputElement;
     container.appendChild(el);
@@ -1469,6 +1469,6 @@ describe('live form properties', () => {
 
     patch(el, diff(oldNode, h('input', { value: 'b' })));
 
-    expect(el.value).toBe('b');
+    expect(el.value).toBe('typed');
   });
 });
