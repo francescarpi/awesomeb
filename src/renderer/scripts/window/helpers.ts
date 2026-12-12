@@ -46,6 +46,11 @@ export function updateLayout(data: ILayoutData) {
   const urlContainer = document.getElementById('url-container') as HTMLDivElement;
   const tabSelected = document.getElementById('tab-container-selected') as HTMLDivElement;
   const sidebarResizer = document.getElementById('sidebar-resizer');
+  const instant = !data.animated && !document.documentElement.classList.contains('layout-instant');
+
+  if (instant) {
+    setInstantLayout(true);
+  }
 
   sidebarContainer.style.width = `${data.sidebarWidth - LAYOUT_MARGIN}px`;
   document.documentElement.style.setProperty(
@@ -88,6 +93,10 @@ export function updateLayout(data: ILayoutData) {
   }
 
   sidebarResizer?.classList.toggle('hidden', data.areaMaximized || data.sidebarCollapsed);
+
+  if (instant) {
+    setInstantLayout(false);
+  }
 }
 
 export function setInstantLayout(instant: boolean) {

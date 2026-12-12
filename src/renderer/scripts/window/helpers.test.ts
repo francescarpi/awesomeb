@@ -33,6 +33,7 @@ describe('updateLayout', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -53,6 +54,35 @@ describe('updateLayout', () => {
     expect(document.documentElement.classList.contains('layout-instant')).toBe(false);
     const sidebar = document.getElementById('sidebar-container') as HTMLDivElement;
     expect(sidebar.style.width).toBe(`${320 - LAYOUT_MARGIN}px`);
+  });
+
+  test('applies non animated layout changes without transitions', () => {
+    const root = document.documentElement;
+    const add = vi.spyOn(root.classList, 'add');
+    const remove = vi.spyOn(root.classList, 'remove');
+
+    updateLayout(buildLayoutData({ sidebarWidth: 320, animated: false }));
+
+    expect(add).toHaveBeenCalledWith('layout-instant');
+    expect(remove).toHaveBeenCalledWith('layout-instant');
+    expect(root.classList.contains('layout-instant')).toBe(false);
+  });
+
+  test('keeps transitions for animated layout changes', () => {
+    const add = vi.spyOn(document.documentElement.classList, 'add');
+
+    updateLayout(buildLayoutData({ sidebarCollapsed: true, sidebarWidth: 40, animated: true }));
+
+    expect(add).not.toHaveBeenCalledWith('layout-instant');
+  });
+
+  test('does not end an instant layout started by someone else', () => {
+    setInstantLayout(true);
+
+    updateLayout(buildLayoutData({ sidebarWidth: 320, animated: false }));
+
+    expect(document.documentElement.classList.contains('layout-instant')).toBe(true);
+    setInstantLayout(false);
   });
 
   test('shows the sidebar resizer only when the sidebar is expanded', () => {
