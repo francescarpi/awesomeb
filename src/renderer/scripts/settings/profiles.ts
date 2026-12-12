@@ -14,7 +14,6 @@ const KEYS = [
   'pages:settings.profiles.name',
   'pages:settings.profiles.color',
   'pages:settings.profiles.add',
-  'pages:settings.profiles.restartNote',
   'pages:settings.profiles.saveChanges',
   'pages:settings.profiles.newProfile',
 ];
@@ -118,8 +117,7 @@ function buildGeneralBody(
     ),
     h(
       'div',
-      { class: 'flex justify-between' },
-      h('p', {}, t['pages:settings.profiles.restartNote']),
+      { class: 'flex justify-end' },
       h(
         'button',
         { class: 'btn btn-sm btn-primary', onclick: callbacks.onSave },

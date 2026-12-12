@@ -294,32 +294,42 @@ export class Browser {
     });
   }
 
-  async replaceTab(tabId: TTabId, partitionId: TPartitionId): Promise<IWinDesConTab | null> {
+  async replaceTab(
+    tabId: TTabId,
+    partitionId: TPartitionId,
+    options?: { allowEmpty?: boolean },
+  ): Promise<IWinDesConTab | null> {
     if (partitionId === partitions.internal.id) {
       return null;
     }
 
     const result = this.getTab(tabId);
-    if (!result || !result.tab.url) {
+    if (!result) {
       return null;
     }
 
     const { tab: oldTab, tabContainer, window, desktop } = result;
     const url = oldTab.url;
-    if (!url || tabContainer.getTab(oldTab.id) !== oldTab) {
+    if ((!url && !options?.allowEmpty) || tabContainer.getTab(oldTab.id) !== oldTab) {
       return null;
     }
-    const partition = url.startsWith(`${INTERNAL_PROTOCOL}://`)
+    const partition = url?.startsWith(`${INTERNAL_PROTOCOL}://`)
       ? partitions.internal
       : partitions.get(partitionId) || partitions.default;
     const wasSelected = tabContainer.selectedTab?.id === oldTab.id;
+    const wasActiveContainer = desktop.selectedTabContainer === tabContainer;
+    const keepSuspended = oldTab.isClosed || (!!url && oldTab.suspended);
     const replacement = new Tab(this, this.idGenerator.nextTabId, {
       partition,
-      suspended: false,
+      suspended: keepSuspended,
       url,
+      title: keepSuspended ? oldTab.pageTitle : undefined,
+      favicon: keepSuspended ? oldTab.favicon : undefined,
       customTitle: oldTab.customTitle,
       openTabsAsChild: oldTab.openTabsAsChild,
       emoji: oldTab.emoji,
+      closedAt: oldTab.closedAt,
+      lastAccessed: oldTab.lastAccessed,
     });
 
     if (!tabContainer.replaceTab(oldTab.id, replacement)) {
@@ -327,15 +337,23 @@ export class Browser {
       return null;
     }
 
+    if (oldTab.tabPreview) {
+      this.closeTabPreview(oldTab.id);
+    }
+
     this._disposeTabResources(oldTab, window, true);
     history.delete(oldTab.id);
 
     this.indexTab(window, desktop, tabContainer, replacement);
-    window.addView(replacement);
+    if (!keepSuspended) {
+      window.addView(replacement);
+    }
     window.renderViews();
 
     if (wasSelected) {
       tabContainer.selectTab(replacement.id);
+    }
+    if (wasActiveContainer) {
       desktop.selectTabContainer(tabContainer.id);
     }
 
@@ -345,7 +363,9 @@ export class Browser {
       tab: replacement,
     });
 
-    replacement.loadURL(replacement.url!);
+    if (url && !keepSuspended) {
+      replacement.loadURL(url);
+    }
 
     return { window, desktop, tabContainer, tab: replacement };
   }

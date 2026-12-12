@@ -64,6 +64,7 @@ export class Tab extends UIView {
     this._parent = props.parent ?? null;
     this._favicon = props.favicon ?? null;
     this._closedAt = props.closedAt ?? null;
+    this._lastAccessed = props.lastAccessed ?? this._lastAccessed;
     this._openTabsAsChild = props.openTabsAsChild ?? false;
     this._emoji = props.emoji ?? null;
 
@@ -173,6 +174,10 @@ export class Tab extends UIView {
 
   get rawTitle(): string {
     return this._title || 'Untitled';
+  }
+
+  get pageTitle(): string | null {
+    return this._title;
   }
 
   setTitle(title: string): boolean {

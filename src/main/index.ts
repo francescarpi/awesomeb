@@ -16,11 +16,8 @@ import {
   setupCertificatesIPC,
   setupConfigIPC,
   setupExtensionsIPC,
-  setupExtensionsServiceWorkerIPC,
   partitions,
   setupPromptsIpc,
-  registerSessionEvents,
-  loadExtensionToSession,
   setupWebauthIpc,
   setupPermissionsIPC,
   setupShortcutsIPC,
@@ -33,7 +30,8 @@ import {
   setupAdBlockerIPC,
 } from '@/core';
 import { setupUIIPC } from '@/ui';
-import { createWebStore, registerWebStoreSession, setupWebStoreIPC } from '@/core/webstore';
+import { createWebStore, setupWebStoreIPC } from '@/core/webstore';
+import { setupPartitionSession } from '@/core/partitions/setup';
 import { applyInstanceScope, resolveInstanceTag } from '@/instance';
 import { setupLogs, setupAbout, setupFeatures } from './boot';
 import { registerAppEvents, startClosedTabsPurge } from './app.events';
@@ -70,18 +68,9 @@ if (!gotTheLock) {
 
     partitions.init();
 
-    const extPromises = new Set<Promise<void>>();
-
-    for (const partition of partitions.allForExtensions) {
-      registerSessionEvents(browser, partition.ses);
-      setupExtensionsServiceWorkerIPC(browser, partition.ses);
-      registerWebStoreSession(partition.ses);
-      for (const ext of browser.extensions.active) {
-        extPromises.add(loadExtensionToSession(partition.ses, ext));
-      }
-    }
-
-    await Promise.all(extPromises);
+    await Promise.all(
+      partitions.allForExtensions.map((partition) => setupPartitionSession(browser, partition)),
+    );
 
     registerProtocols(browser);
 

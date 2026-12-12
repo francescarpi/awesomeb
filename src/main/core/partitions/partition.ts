@@ -6,12 +6,11 @@ export class Partition {
   public readonly ses: Session;
 
   constructor(
-    private readonly _name: string,
-    private readonly _color: string,
+    private _name: string,
+    private _color: string,
     private readonly _private: boolean = false,
   ) {
-    const id = this._name.toLowerCase().replace(/\s+/g, '-');
-    this.id = this._private ? id : `persist:${id}`;
+    this.id = Partition.idFor(this._name, this._private);
 
     this.ses = session.fromPartition(this.id);
     this.ses.setSpellCheckerLanguages([
@@ -21,8 +20,17 @@ export class Partition {
     ]);
   }
 
+  static idFor(name: string, isPrivate: boolean): TPartitionId {
+    const id = name.toLowerCase().replace(/\s+/g, '-');
+    return isPrivate ? id : `persist:${id}`;
+  }
+
   get name(): string {
     return this._name;
+  }
+
+  set name(name: string) {
+    this._name = name;
   }
 
   get private(): boolean {
@@ -31,6 +39,10 @@ export class Partition {
 
   get color(): string {
     return this._color;
+  }
+
+  set color(color: string) {
+    this._color = color;
   }
 
   registerPreloadScript(filePath: string, type: 'frame' | 'service-worker' = 'frame') {
