@@ -10,6 +10,7 @@ import Palette from '#/icons/palette.svg?raw';
 import Safe from '#/icons/safe.svg?raw';
 import Command from '#/icons/command.svg?raw';
 import Tag from '#/icons/tag.svg?raw';
+import logo from '#/assets/icon.png';
 
 const library = [
   { page: 'history', key: 'pages:history.title', icon: History },
@@ -43,9 +44,7 @@ const groups = [
   class="w-60 shrink-0 h-full overflow-y-auto bg-base-200 border-r border-base-content/10 px-3 py-5 flex flex-col gap-5"
 >
   <div class="flex items-center gap-2.5 px-2">
-    <div class="w-7 h-7 rounded-lg bg-primary text-primary-content flex items-center justify-center font-bold text-sm">
-      a
-    </div>
+    <img src={logo.src} alt="" width="28" height="28" class="w-7 h-7" />
     <span class="text-sm font-semibold">AwesomeB</span>
   </div>
   {groups.map((group) => (
