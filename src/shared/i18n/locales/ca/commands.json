@@ -15,10 +15,6 @@
     "name": "Informació del certificat",
     "description": "Mostra la informació del certificat SSL/TLS de la pestanya actual."
   },
-  "changeLayoutSize": {
-    "name": "Canvia la mida del disseny",
-    "description": "Canvia la mida del disseny dividit"
-  },
   "changeTabProfile": {
     "name": "Canvia el perfil de la pestanya",
     "description": "Canvia el perfil de la pestanya actual."

@@ -11,6 +11,7 @@ function buildLayoutData(overrides: Partial<ILayoutData> = {}): ILayoutData {
     selectedTabBounds: { x: 100, y: 50, width: 800, height: 600 },
     selectedTabPartitionColor: '#ff0000',
     sidebarWidth: 255,
+    splitDividers: [],
     animated: false,
     ...overrides,
   };

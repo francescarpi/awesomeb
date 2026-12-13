@@ -15,10 +15,6 @@
     "name": "Certificate Info",
     "description": "View SSL/TLS certificate information for the current tab."
   },
-  "changeLayoutSize": {
-    "name": "Change layout size",
-    "description": "Change the size of the split layout"
-  },
   "changeTabProfile": {
     "name": "Change Tab Profile",
     "description": "Changes the profile of the current tab."

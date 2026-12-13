@@ -154,10 +154,6 @@
     "day": "{{date, datetime(weekday: long; day: numeric; month: long)}}",
     "dayWithYear": "{{date, datetime(weekday: long; day: numeric; month: long; year: numeric)}}"
   },
-  "layoutSize": {
-    "title": "Select a size",
-    "placeholder": "Select a size..."
-  },
   "login": {
     "title": "Login",
     "message": "The site ({{host}}) requires a username and password to continue.",

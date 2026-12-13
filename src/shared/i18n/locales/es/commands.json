@@ -15,10 +15,6 @@
     "name": "Información del certificado",
     "description": "Muestra la información del certificado SSL/TLS de la pestaña actual."
   },
-  "changeLayoutSize": {
-    "name": "Cambiar tamaño del diseño",
-    "description": "Cambia el tamaño del diseño dividido"
-  },
   "changeTabProfile": {
     "name": "Cambiar perfil de pestaña",
     "description": "Cambia el perfil de la pestaña actual."

@@ -25,6 +25,7 @@ import type {
   IConfigTag,
   ITheme,
   IDesktopLockData,
+  ISplitDivider,
   ILayoutData,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
@@ -39,7 +40,6 @@ import {
   Window,
   partitions,
   Layouts,
-  LAYOUT_SIZES,
 } from '@/core';
 import dayjs from 'dayjs';
 import { extensionsPath } from '@/paths';
@@ -83,8 +83,22 @@ export class BrowserRenderer {
       selectedTabBounds: selectedTab ? selectedTab.tab.targetBounds : null,
       selectedTabPartitionColor: selectedTab ? selectedTab.tab.partition.color : null,
       sidebarWidth: window.sidebarWidth,
+      splitDividers: this.splitDividers(window),
       animated: !!options?.animated,
     };
+  }
+
+  splitDividers(window: Window): ISplitDivider[] {
+    const selected = window.visibleSelectedTab;
+    if (!selected || window.fullScreen || !selected.tabContainer.isSplit) {
+      return [];
+    }
+    const { tabContainer } = selected;
+    return tabContainer.layout.calculateDividers(
+      window.tabsArea,
+      tabContainer.visibleTabs.length,
+      tabContainer.splitSizes,
+    );
   }
 
   desktopLock(window: Window): IDesktopLockData {
@@ -480,16 +494,6 @@ export class BrowserRenderer {
         currentLocale(),
       ),
     };
-  }
-
-  layoutSizes(): IEntity[] {
-    const selectedTab = this.browser.selectedTab;
-
-    return LAYOUT_SIZES.map((size) => ({
-      id: size.toString(),
-      label: `${size}%`,
-      selected: selectedTab !== null && selectedTab.tabContainer.layoutSize === size,
-    }));
   }
 
   layoutsEntities(): IEntity[] {

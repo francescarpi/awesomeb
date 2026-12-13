@@ -9,11 +9,13 @@ import { TabSwitcher, TabMarks, DesktopLock } from './views';
 import log from 'electron-log';
 import type { TWindowId } from '~/types';
 import {
+  LAYOUT_MARGIN,
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MAX_WIDTH_RATIO,
   SIDEBAR_MIN_WIDTH,
+  URLBAR_HEIGHT,
 } from '~/constants';
 
 const scopeLog = log.scope('UIWindow');
@@ -185,6 +187,28 @@ export class UIWindow {
     this.eventsChannel.emit('window:layout-did-change', window, {
       animate: !this._reducedMotion,
     });
+  }
+
+  get tabsArea(): Rectangle {
+    const bounds = this.bounds;
+
+    if (this._areaMaximized) {
+      return {
+        x: LAYOUT_MARGIN,
+        y: LAYOUT_MARGIN,
+        width: bounds.width - LAYOUT_MARGIN * 2,
+        height: bounds.height - LAYOUT_MARGIN * 2,
+      };
+    }
+
+    const x = LAYOUT_MARGIN + this.sidebarWidth;
+    const y = LAYOUT_MARGIN + URLBAR_HEIGHT + LAYOUT_MARGIN;
+    return {
+      x,
+      y,
+      width: bounds.width - x - LAYOUT_MARGIN,
+      height: bounds.height - y - LAYOUT_MARGIN,
+    };
   }
 
   get sidebarCollapsed(): boolean {

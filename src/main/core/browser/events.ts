@@ -544,14 +544,17 @@ export function registerBrowserEvents(browser: Browser) {
   });
 
   //--------------------------------------------------------------------------------------
-  browser.eventsChannel.on('tabcontainer:layout-size-did-change', async () => {
-    const selectedTab = browser.selectedTab;
-    if (!selectedTab) {
-      return;
-    }
-    selectedTab.window.renderViews();
-    browser.toRenderer.refreshLayoutData(selectedTab.window);
-  });
+  browser.eventsChannel.on(
+    'tabcontainer:split-size-did-change',
+    async (tabContainer: TabContainer) => {
+      const result = browser.getTabContainer(tabContainer.id);
+      if (!result) {
+        return;
+      }
+      result.window.renderViews();
+      browser.toRenderer.refreshLayoutData(result.window);
+    },
+  );
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tabcontainer:children-collapsed-did-change', async () => {

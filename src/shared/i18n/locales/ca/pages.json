@@ -154,10 +154,6 @@
     "day": "{{date, datetime(weekday: long; day: numeric; month: long)}}",
     "dayWithYear": "{{date, datetime(weekday: long; day: numeric; month: long; year: numeric)}}"
   },
-  "layoutSize": {
-    "title": "Selecciona una mida",
-    "placeholder": "Selecciona una mida..."
-  },
   "login": {
     "title": "Accés",
     "message": "El lloc ({{host}}) requereix un nom d'usuari i una contrasenya per continuar.",

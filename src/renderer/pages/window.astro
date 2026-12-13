@@ -10,13 +10,15 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     <SidebarContainer />
     <div
       id="sidebar-resizer"
-      class="absolute top-0 bottom-0 z-10 w-2 cursor-col-resize after:absolute after:inset-y-2 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-white after:opacity-0 after:transition-opacity after:duration-150 hover:after:opacity-100"
+      class="absolute top-0 bottom-0 z-10 w-2 cursor-col-resize"
       style="left: var(--sidebar-width, 255px)"
     ></div>
     <div id="url-and-tab-container" class="w-full flex flex-col gap-2">
       <UrlBarContainer />
       <TabContainer />
     </div>
+    <div id="split-resizer-primary" class="split-resizer hidden"></div>
+    <div id="split-resizer-secondary" class="split-resizer hidden"></div>
   </div>
 </Layout>
 
@@ -45,6 +47,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     showTabContainer,
     setSidebarDragable,
     initSidebarResizer,
+    initSplitResizers,
     clearDragTargetBg,
     Tooltip,
   } from '#/scripts/window';
@@ -114,6 +117,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   window.addEventListener('dragleave', clearDragTargetBg);
 
   initSidebarResizer(winId);
+  initSplitResizers(winId);
 
   // The main process cannot evaluate `prefers-reduced-motion` on its own, so
   // we relay the media query result (and any change to it) to it.

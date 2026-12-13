@@ -14,7 +14,7 @@ import { TabPreview } from './tab-preview';
 import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
 import { isInternalUrl, isViewSourceUrl } from './helpers';
-import { LAYOUT_MARGIN, URLBAR_HEIGHT } from '~/constants';
+import { LAYOUT_MARGIN } from '~/constants';
 
 const scopeLog = log.scope('Tab');
 
@@ -112,35 +112,21 @@ export class Tab extends UIView {
 
     this.webContentsView.setBorderRadius(12);
 
-    let x = LAYOUT_MARGIN + window.sidebarWidth;
-    let y = LAYOUT_MARGIN + URLBAR_HEIGHT + LAYOUT_MARGIN;
-    let width = bounds.width - x - LAYOUT_MARGIN;
-    let height = bounds.height - y - LAYOUT_MARGIN;
+    let { x, y, width, height } = window.tabsArea;
 
-    if (window.areaMaximized) {
-      y = LAYOUT_MARGIN;
-      x = LAYOUT_MARGIN;
-      width = bounds.width - LAYOUT_MARGIN * 2;
-      height = bounds.height - LAYOUT_MARGIN * 2;
-    }
-
-    // Split tabs calculation
     if (selectedTab?.tabContainer.isSplit) {
-      const tabNum = selectedTab.tabContainer.getVisibleTabPosition(this.id);
-      const totalTabs = selectedTab.tabContainer.visibleTabs.length;
-      const percentSize = selectedTab.tabContainer.layoutSize;
-
-      const positon = selectedTab.tabContainer.layout.calculateBounds(
+      const tabContainer = selectedTab.tabContainer;
+      const position = tabContainer.layout.calculateBounds(
         { x, y, width, height },
-        totalTabs,
-        tabNum,
-        percentSize,
+        tabContainer.visibleTabs.length,
+        tabContainer.getVisibleTabPosition(this.id),
+        tabContainer.splitSizes,
       );
 
-      x = positon.x;
-      y = positon.y;
-      width = positon.width;
-      height = positon.height;
+      x = position.x;
+      y = position.y;
+      width = position.width;
+      height = position.height;
     }
 
     if (this.findInPage) {

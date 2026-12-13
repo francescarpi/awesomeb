@@ -61,7 +61,6 @@ import * as sessionSave from './session-save';
 import * as layoutSelect from './layout-select';
 import * as layoutSwapTabs from './layout-swap-tabs';
 import * as layoutUnsplitt from './layout-unsplit';
-import * as layoutSize from './layout-size';
 import * as tabpreviewSplit from './tabpreview-split';
 import * as devtoolsWindow from './devtools-window';
 import * as devtoolsTabswitcher from './devtools-tabswitcher';
@@ -142,7 +141,6 @@ const COMMANDS = {
   [layoutSelect.TRIGGER]: layoutSelect.Command,
   [layoutSwapTabs.TRIGGER]: layoutSwapTabs.Command,
   [layoutUnsplitt.TRIGGER]: layoutUnsplitt.Command,
-  [layoutSize.TRIGGER]: layoutSize.Command,
   [tabpreviewSplit.TRIGGER]: tabpreviewSplit.Command,
   [devtoolsWindow.TRIGGER]: devtoolsWindow.Command,
   [devtoolsTabswitcher.TRIGGER]: devtoolsTabswitcher.Command,
