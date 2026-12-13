@@ -6,6 +6,10 @@ import { parse } from 'tldts';
 
 const scopeLog = log.scope('Webauth');
 
+export type SerializedBuffer = { __b64: string };
+
+export type WebauthResult<T> = { ok: true; data: T } | { ok: false; name: string; message: string };
+
 function getOrigins(event: IpcMainInvokeEvent) {
   const currentOrigin = event.senderFrame?.origin || '';
   const topFrameOrigin = event.senderFrame?.top?.origin;
@@ -19,85 +23,104 @@ function isPublicSuffix(domain: string) {
   return parse(domain, { allowPrivateDomains: false }).domain === null;
 }
 
-function b64(s: string): ArrayBuffer {
-  const buf = Buffer.from(s, 'base64');
-  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+function isSerializedBuffer(value: unknown): value is SerializedBuffer {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.keys(value).length === 1 &&
+    typeof (value as SerializedBuffer).__b64 === 'string'
+  );
 }
 
-// The preload serializes all BufferSource fields to base64 strings to survive
-// contextBridge + IPC serialization. We reconstruct them here as Buffer.
-export type SerializedGetOptions = Omit<
-  PublicKeyCredentialRequestOptions,
-  'challenge' | 'allowCredentials'
-> & {
-  challenge: string;
-  allowCredentials?: (Omit<PublicKeyCredentialDescriptor, 'id'> & { id: string })[];
+export function deserialize(value: unknown): unknown {
+  if (isSerializedBuffer(value)) {
+    const buf = Buffer.from(value.__b64, 'base64');
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  }
+  if (Array.isArray(value)) return value.map(deserialize);
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, deserialize(v)]));
+  }
+  return value;
+}
+
+function hostnameOf(origin: string) {
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return undefined;
+  }
+}
+
+function failure(name: string, message: string): { ok: false; name: string; message: string } {
+  return { ok: false, name, message };
+}
+
+const MESSAGES: Record<string, string> = {
+  TypeError: 'The request options are invalid.',
+  NotAllowedError:
+    'The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/#sctn-privacy-considerations-client.',
+  SecurityError: 'The relying party ID is not a registrable domain suffix of the origin.',
+  AbortError: 'The operation was aborted.',
+  InvalidStateError: 'The authenticator was previously registered.',
 };
-
-export type SerializedCreateOptions = Omit<
-  PublicKeyCredentialCreationOptions,
-  'challenge' | 'user' | 'excludeCredentials'
-> & {
-  challenge: string;
-  user: Omit<PublicKeyCredentialUserEntity, 'id'> & { id: string };
-  excludeCredentials?: (Omit<PublicKeyCredentialDescriptor, 'id'> & { id: string })[];
-};
-
-function deserializeGetOptions(
-  serialized: SerializedGetOptions,
-): PublicKeyCredentialRequestOptions {
-  return {
-    ...serialized,
-    challenge: b64(serialized.challenge),
-    allowCredentials: serialized.allowCredentials?.map((c) => ({ ...c, id: b64(c.id) })),
-  };
-}
-
-function deserializeCreateOptions(
-  serialized: SerializedCreateOptions,
-): PublicKeyCredentialCreationOptions {
-  return {
-    ...serialized,
-    challenge: b64(serialized.challenge),
-    user: { ...serialized.user, id: b64(serialized.user.id) },
-    excludeCredentials: serialized.excludeCredentials?.map((c) => ({ ...c, id: b64(c.id) })),
-  };
-}
 
 export async function webauthGet(
   event: IpcMainInvokeEvent,
   tabData: IWinDesConTab,
-  serialized: SerializedGetOptions,
-) {
-  const result = await getCredential(deserializeGetOptions(serialized), {
-    ...getOrigins(event),
+  serialized: unknown,
+): Promise<WebauthResult<unknown>> {
+  if (process.platform !== 'darwin') {
+    return failure('NotSupportedError', 'WebAuthn is only supported on macOS.');
+  }
+
+  const origins = getOrigins(event);
+  const options = deserialize(serialized) as PublicKeyCredentialRequestOptions;
+  if (!options.rpId) {
+    const hostname = hostnameOf(origins.currentOrigin);
+    if (hostname) options.rpId = hostname;
+  }
+
+  const result = await getCredential(options, {
+    ...origins,
     isPublicSuffix,
     nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
   });
 
   if (!result.success) {
-    scopeLog.error('webauthn getCredential failed', result.errorObject);
-    return result.error;
+    scopeLog.error('getCredential failed', result.error, result.errorObject);
+    return failure(result.error, MESSAGES[result.error] ?? result.error);
   }
 
-  return result.data;
+  return { ok: true, data: result.data };
 }
 
 export async function webauthCreate(
   event: IpcMainInvokeEvent,
   tabData: IWinDesConTab,
-  serialized: SerializedCreateOptions,
-) {
-  const result = await createCredential(deserializeCreateOptions(serialized), {
-    ...getOrigins(event),
-    isPublicSuffix,
-    nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
-  });
-
-  if (!result.success) {
-    scopeLog.error('webauthn createCredential failed', result.errorObject);
-    return result.error;
+  serialized: unknown,
+): Promise<WebauthResult<unknown>> {
+  if (process.platform !== 'darwin') {
+    return failure('NotSupportedError', 'WebAuthn is only supported on macOS.');
   }
 
-  return result.data;
+  const result = await createCredential(
+    deserialize(serialized) as PublicKeyCredentialCreationOptions,
+    {
+      ...getOrigins(event),
+      isPublicSuffix,
+      nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
+    },
+  );
+
+  if (!result.success) {
+    scopeLog.error('createCredential failed', result.error, result.errorObject);
+    return failure(result.error, MESSAGES[result.error] ?? result.error);
+  }
+
+  return { ok: true, data: result.data };
+}
+
+export function unknownSender(): WebauthResult<never> {
+  return failure('NotAllowedError', MESSAGES.NotAllowedError);
 }
