@@ -22,3 +22,4 @@ export * from './media';
 export * from './appupdater';
 export * from './collections';
 export * from './adblocker';
+export * from './safe-browsing';

@@ -8,6 +8,8 @@ import { FindInPage } from './find-in-page';
 import { FailLoad } from './fail-load';
 import { Certificate } from 'electron';
 import { CertificateError } from './certificate-error';
+import { SafeBrowsingWarning } from './safe-browsing-warning';
+import { safeBrowsing } from '@/core/safe-browsing';
 import { TabPreview } from './tab-preview';
 import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
@@ -32,6 +34,7 @@ export class Tab extends UIView {
   private _clientCertificatesAndCallback: [Certificate[], TCertificateCallback] | null = null;
   private _safe: boolean = true;
   private _certificateError: CertificateError | null = null;
+  private _safeBrowsingWarning: SafeBrowsingWarning | null = null;
   private readonly _permissionRequests: TPermissionRequest[] = [];
   private _parent: Tab | null = null;
   private _preview: TabPreview | null = null;
@@ -311,6 +314,10 @@ export class Tab extends UIView {
       scopeLog.warn(`Refused to load ${url} in internal Tab ${this.id}`);
       return;
     }
+    if (this.guardNavigation(url)) {
+      return;
+    }
+    this.clearSafeBrowsingWarning();
     this._url = url;
     try {
       await this.webContents.loadURL(url);
@@ -503,6 +510,48 @@ export class Tab extends UIView {
     this._safe = true;
     this._certificateError = null;
     this.browser.eventsChannel.emit('tab:certificate-error-did-change', this, false);
+  }
+
+  guardNavigation(url: string): boolean {
+    if (this.isInternal) {
+      return false;
+    }
+
+    const threat = safeBrowsing.check(url);
+    if (!threat) {
+      return false;
+    }
+
+    scopeLog.warn(`Blocked navigation of Tab ${this.id} to ${url}: ${threat}`);
+
+    if (this.isTabPreview) {
+      const parent = this._parent;
+      setImmediate(() => {
+        if (parent) {
+          this.browser.closeTabPreview(parent.id);
+        }
+        this.browser.openURL(url, { selectTab: true });
+      });
+      return true;
+    }
+
+    this.clearSafeBrowsingWarning();
+    this._safeBrowsingWarning = new SafeBrowsingWarning(this, url, threat);
+    this.browser.eventsChannel.emit('tab:safe-browsing-warning-did-change', this, true);
+    return true;
+  }
+
+  get safeBrowsingWarning(): SafeBrowsingWarning | null {
+    return this._safeBrowsingWarning;
+  }
+
+  clearSafeBrowsingWarning() {
+    if (!this._safeBrowsingWarning) {
+      return;
+    }
+
+    this._safeBrowsingWarning = null;
+    this.browser.eventsChannel.emit('tab:safe-browsing-warning-did-change', this, false);
   }
 
   addPermissionRequest(data: TPermissionRequest) {

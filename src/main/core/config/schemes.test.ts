@@ -22,6 +22,7 @@ const validConfig = {
   closedTabsMaxLength: 30,
   uiTheme: 'cupcake',
   adBlockEnabled: true,
+  safeBrowsingEnabled: true,
 };
 
 describe('ConfigScheme', () => {
@@ -153,6 +154,12 @@ describe('ConfigScheme', () => {
   test('adBlockEnabled can be explicitly disabled', () => {
     const result = ConfigScheme.parse({ ...validConfig, adBlockEnabled: false });
     expect(result.adBlockEnabled).toBe(false);
+  });
+
+  test('missing safeBrowsingEnabled is valid and defaults to true', () => {
+    const config = { ...validConfig };
+    delete (config as Record<string, unknown>).safeBrowsingEnabled;
+    expect(ConfigScheme.parse(config).safeBrowsingEnabled).toBe(true);
   });
 
   test('non-boolean adBlockEnabled throws ZodError', () => {

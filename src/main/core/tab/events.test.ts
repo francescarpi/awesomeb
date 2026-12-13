@@ -134,7 +134,11 @@ describe('internal tab navigation guard', () => {
     vi.restoreAllMocks();
   });
 
-  function registerFakeTab(isInternal: boolean) {
+  function registerFakeTab(
+    isInternal: boolean,
+    guardNavigation = vi.fn(() => false),
+    stop = vi.fn(),
+  ) {
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
     let windowOpenHandler: ((details: unknown) => unknown) | null = null;
     const tab = {
@@ -142,7 +146,9 @@ describe('internal tab navigation guard', () => {
       isInternal,
       eventsRegistered: false,
       partition: { private: false },
+      guardNavigation,
       webContents: {
+        stop,
         on: (event: string, handler: (...args: unknown[]) => unknown) => {
           handlers.set(event, handler);
         },
@@ -186,6 +192,62 @@ describe('internal tab navigation guard', () => {
 
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  test('cancels will-navigate when safe browsing flags the URL', () => {
+    const guard = vi.fn(() => true);
+    const { handlers } = registerFakeTab(false, guard);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-navigate')!(event, 'https://phish.example/');
+
+    expect(guard).toHaveBeenCalledWith('https://phish.example/');
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  test('cancels a main-frame redirect when safe browsing flags the URL', () => {
+    const guard = vi.fn(() => true);
+    const { handlers } = registerFakeTab(false, guard);
+    const event = { preventDefault: vi.fn() };
+
+    handlers.get('will-redirect')!(event, 'https://phish.example/', false, true);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  test('stops a main-frame history navigation that safe browsing flags', () => {
+    const guard = vi.fn(() => true);
+    const stop = vi.fn();
+    const { handlers } = registerFakeTab(false, guard, stop);
+
+    handlers.get('did-start-navigation')!({
+      url: 'https://phish.example/',
+      isMainFrame: true,
+      isSameDocument: false,
+    });
+
+    expect(guard).toHaveBeenCalledWith('https://phish.example/');
+    expect(stop).toHaveBeenCalled();
+  });
+
+  test('ignores subframe and same-document navigations in did-start-navigation', () => {
+    const guard = vi.fn(() => true);
+    const stop = vi.fn();
+    const { handlers } = registerFakeTab(false, guard, stop);
+
+    handlers.get('did-start-navigation')!({
+      url: 'https://a/',
+      isMainFrame: false,
+      isSameDocument: false,
+    });
+    handlers.get('did-start-navigation')!({
+      url: 'https://a/#x',
+      isMainFrame: true,
+      isSameDocument: true,
+    });
+
+    expect(guard).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
   });
 
   test('blocks a main-frame redirect of an internal tab to an external site', () => {

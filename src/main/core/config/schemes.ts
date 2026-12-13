@@ -56,6 +56,7 @@ export const ConfigScheme = z
     // Optional so configs written before the ad blocker existed still validate;
     // a required field would discard every other setting of an old config.
     adBlockEnabled: z.boolean().default(true),
+    safeBrowsingEnabled: z.boolean().default(true),
   })
   .strict();
 

@@ -45,3 +45,19 @@ El bloqueo se aplica al perfil predeterminado y a cualquier perfil personalizado
 :::note
 Las listas de filtros se descargan la primera vez que inicias el navegador y luego se guardan en disco, por lo que los siguientes inicios funcionan sin conexión. Si reinicias **AwesomeB** después de cambiar el interruptor, el cambio se aplicará en todas partes.
 :::
+
+## Navegación segura
+
+**AwesomeB** te avisará antes de abrir un sitio que podría intentar engañarte. Cuando detecte uno, verás un aviso rojo sobre la pestaña en lugar de la página, con dos opciones: volver a un lugar seguro o continuar de todos modos. Si continúas, **AwesomeB** no volverá a avisarte de esa dirección exacta hasta que reinicies el navegador. Las demás páginas del mismo sitio se seguirán comprobando.
+
+El aviso aparece en tres casos:
+
+* El sitio está en una lista de sitios denunciados por phishing o malware.
+* La dirección usa letras de otros alfabetos que imitan un dominio conocido (por ejemplo, una `а` cirílica en lugar de una `a` latina).
+* El enlace oculta el destino real detrás de un nombre de usuario, como en `https://tubanco.com@otro-sitio.com`.
+
+El interruptor te permite desactivar estos avisos.
+
+:::note
+Las listas provienen de [malware-filter](https://gitlab.com/malware-filter/phishing-filter) y de [uBlock Origin](https://github.com/uBlockOrigin/uAssets). Se descargan y se actualizan cada 12 horas, y todas las comprobaciones se hacen en tu dispositivo: las direcciones que visitas nunca se envían a ningún sitio. Ninguna lista detecta todos los sitios fraudulentos, así que mantente atento aunque no aparezca ningún aviso.
+:::

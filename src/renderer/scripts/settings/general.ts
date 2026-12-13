@@ -39,6 +39,8 @@ const KEYS = [
   'pages:settings.general.adBlock.title',
   'pages:settings.general.adBlock.desc',
   'pages:settings.general.adBlock.restartNote',
+  'pages:settings.general.safeBrowsing.title',
+  'pages:settings.general.safeBrowsing.desc',
   'pages:settings.general.days_one',
   'pages:settings.general.days_other',
 ];
@@ -111,6 +113,7 @@ async function buildGeneralBody(
       renderClosedTabsRetention(config, t),
     ),
     renderAdBlock(config, t),
+    renderSafeBrowsing(config, t),
     saveBar(t['pages:settings.general.saveChanges'], callbacks.onSave),
   );
 }
@@ -423,6 +426,25 @@ function renderAdBlock(config: IConfig, t: Translations): VNode {
 }
 
 //-----------------------------------------------------------------------------
+function renderSafeBrowsing(config: IConfig, t: Translations): VNode {
+  return box(
+    t['pages:settings.general.safeBrowsing.title'],
+    t['pages:settings.general.safeBrowsing.desc'],
+    h(
+      'label',
+      { class: 'flex items-center gap-2 cursor-pointer' },
+      h('input', {
+        id: 'safe-browsing-enabled',
+        type: 'checkbox',
+        class: 'toggle toggle-primary',
+        checked: config.safeBrowsingEnabled ?? true,
+      }),
+      h('span', { class: 'text-sm' }, t['pages:settings.general.safeBrowsing.title']),
+    ),
+  );
+}
+
+//-----------------------------------------------------------------------------
 async function saveChanges(config: IConfig) {
   // Search engines
   const searchEngines = getTableSearchEngines();
@@ -449,6 +471,10 @@ async function saveChanges(config: IConfig) {
   const adBlockCheckbox = document.getElementById('ad-block-enabled') as HTMLInputElement;
   const adBlockEnabled = adBlockCheckbox.checked;
 
+  // Safe browsing
+  const safeBrowsingCheckbox = document.getElementById('safe-browsing-enabled') as HTMLInputElement;
+  const safeBrowsingEnabled = safeBrowsingCheckbox.checked;
+
   const newConfig = {
     ...config,
     searchEngines,
@@ -457,6 +483,7 @@ async function saveChanges(config: IConfig) {
     closedTabsRetentionDays,
     locale,
     adBlockEnabled,
+    safeBrowsingEnabled,
   };
   await abConfig.save(newConfig);
 }

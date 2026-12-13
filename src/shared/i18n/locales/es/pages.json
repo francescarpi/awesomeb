@@ -282,6 +282,14 @@
     "message": "El certificado para la url <i>{{url}}</i> no es válido. Como resultado, la conexión entre tu navegador y el servidor no está debidamente cifrada, lo que podría permitir a un atacante interceptar o robar datos sensibles. Código de error: <strong>{{error}}</strong>.",
     "button": "Entiendo los riesgos y deseo continuar de todos modos."
   },
+  "tabSafeBrowsingWarning": {
+    "title": "Sitio engañoso",
+    "blocklist": "Este sitio ha sido denunciado por phishing o malware. Podría intentar robar tus contraseñas o datos de pago, o instalar software dañino.",
+    "lookalike-domain": "Esta dirección usa caracteres que imitan otro dominio. Podría estar haciéndose pasar por un sitio de confianza.",
+    "deceptive-url": "Este enlace oculta el destino real detrás de un nombre de usuario. El sitio que vas a visitar no es el que aparece al principio de la dirección.",
+    "back": "Volver a un lugar seguro",
+    "proceed": "Continuar de todos modos"
+  },
   "tabFailLoad": {
     "title": "No se puede conectar al sitio web",
     "message": "La página en <strong>{{url}}</strong> no se puede acceder.",
@@ -357,6 +365,10 @@
         "title": "Bloqueador de anuncios",
         "desc": "Bloquea anuncios y rastreadores usando listas de filtros mantenidas por la comunidad.",
         "restartNote": "* Se recomienda reiniciar para que el cambio se aplique por completo"
+      },
+      "safeBrowsing": {
+        "title": "Navegación segura",
+        "desc": "Avisa antes de abrir sitios denunciados por phishing o malware, y enlaces que imitan otros dominios. Las listas se descargan de malware-filter y uBlock Origin y se comprueban en tu dispositivo."
       }
     },
     "profiles": {
