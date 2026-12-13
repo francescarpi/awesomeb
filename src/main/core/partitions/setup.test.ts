@@ -10,6 +10,7 @@ function fakeSession() {
     setSpellCheckerLanguages: vi.fn(),
     setDisplayMediaRequestHandler: vi.fn(),
     setPermissionRequestHandler: vi.fn(),
+    setPermissionCheckHandler: vi.fn(),
     on: vi.fn(),
     webRequest: { onBeforeSendHeaders: vi.fn() },
     serviceWorkers: {

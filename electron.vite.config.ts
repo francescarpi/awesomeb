@@ -56,7 +56,7 @@ export default defineConfig({
       externalizeDeps: true,
       rollupOptions: {
         input: { index: resolve('src/main/index.ts') },
-        external: ['@electron-webauthn/macos'],
+        external: ['@electron-webauthn/macos', 'objc-js'],
       },
     },
     resolve: { alias: aliases },
