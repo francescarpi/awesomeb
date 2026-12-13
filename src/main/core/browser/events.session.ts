@@ -1,4 +1,5 @@
 import { ALLOWED_PERMISSIONS, Browser, config, permissions } from '@/core';
+import { withSystemLocationAccess } from '@/core/geolocation/system-location';
 import { EDownloadStatus } from '~/types';
 import { desktopCapturer, Session } from 'electron';
 import log from 'electron-log';
@@ -103,7 +104,10 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
   });
 
   // ----------------------------------------------------------------------------------------------- //
-  ses.setPermissionRequestHandler(async (webContents, permission, callback, details) => {
+  ses.setPermissionRequestHandler(async (webContents, permission, requestCallback, details) => {
+    const callback =
+      permission === 'geolocation' ? withSystemLocationAccess(requestCallback) : requestCallback;
+
     if (config.isStandardPermissions && ALLOWED_PERMISSIONS.includes(permission)) {
       scopeLog.info(`Automatically granting standard permission: ${permission}`);
       callback(true);
@@ -175,7 +179,25 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
       },
     });
   });
+
+  // ----------------------------------------------------------------------------------------------- //
+  ses.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => {
+    if (!STORED_CHECK_PERMISSIONS.includes(permission)) {
+      return permission !== 'deprecated-sync-clipboard-read';
+    }
+
+    let host: string;
+    try {
+      host = new URL(requestingOrigin).host;
+    } catch {
+      return true;
+    }
+
+    return permissions.get(host, permission) !== false;
+  });
 }
+
+const STORED_CHECK_PERMISSIONS: string[] = ['geolocation'];
 
 function requestFrameUrl(
   details:

@@ -94,6 +94,7 @@
     "fflate": "0.8.4",
     "i18next-fs-backend": "2.7.4",
     "mime-types": "3.0.2",
+    "objc-js": "1.6.0",
     "sharp": "0.35.6",
     "slugify": "1.6.9",
     "zod": "4.6.7"
