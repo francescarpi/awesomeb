@@ -1,30 +1,79 @@
+<div align="center">
+
+<img src="./build/icon.png" alt="AwesomeB logo" width="128" />
+
 # AwesomeB
 
+**A Chromium-based browser with isolated profiles and workspaces, all in a single window.**
+
+[Website & docs](https://awesomeb.app) · [Download](https://github.com/francescarpi/awesomeb/releases/latest) · [Report a bug](https://github.com/francescarpi/awesomeb/issues/new/choose)
+
+[![Latest release](https://img.shields.io/github/v/release/francescarpi/awesomeb?include_prereleases&label=release)](https://github.com/francescarpi/awesomeb/releases/latest)
 [![Latest release downloads](https://img.shields.io/github/downloads/francescarpi/awesomeb/latest/total?label=latest%20release%20downloads)](https://github.com/francescarpi/awesomeb/releases/latest)
 [![Total downloads](https://img.shields.io/github/downloads/francescarpi/awesomeb/total?label=total%20downloads)](https://github.com/francescarpi/awesomeb/releases)
+[![License: MIT](https://img.shields.io/github/license/francescarpi/awesomeb)](./LICENSE)
 
-Welcome! I’m really glad you found your way to the AwesomeB repository.
+![AwesomeB](./images/sc1.png)
 
-AwesomeB is a personal project that has been living in my head for a long time. For the longest time, I’ve dreamed of having a Chrome-based browser with true multi-container capabilities—the kind where you can use different profiles and workspaces all within one single window. While Firefox has had this solved for ages, Chrome still hasn't quite figured it out, often forcing you to juggle multiple separate windows just to keep things organized.
+</div>
 
-I eventually came across [Flow Browser](https://github.com/multiboxlabs/flow-browser) (and a huge thanks to **iamEvanYT** for sharing that project!), and it honestly opened up a whole new world of possibilities for me. It provided exactly the spark of inspiration I needed to finally start building this.
+## Features
 
-My goal wasn't to follow the crowd or stick to the usual browser standards; I wanted to be a bit more creative and build something that actually fits the way I work. Because of that, I’ve added several features that mean a lot to me, such as organizing tabs into "desktops" where you can keep them dormant and only wake them up when you need them. I also made sure that all configuration and session files are in JSON format, so you can easily save them right inside your own repositories. I’ll be launching a website soon to showcase all the different things this browser can do.
+- **Isolated profiles (containers):** every profile has its own cookies, cache and storage, so work accounts, personal accounts and experiments never mix, even inside the same window.
+- **Desktops:** group tabs into independent workspaces, each with its own theme. Suspend tabs so they stay dormant until you need them.
+- **Command palette:** more than 40 commands to jump between tabs, switch desktops, mute audio or split the screen without touching the mouse.
+- **Tabs that do more:** split view, tab previews, dividers, tags, emojis, child tabs, duplication, reopening closed tabs and a media widget.
+- **Built-in protection:** ad blocking, plus warnings before you open phishing sites or links that imitate other domains.
+- **Plain JSON configuration:** settings and sessions are stored as JSON files, so you can keep them in your own repositories.
+- **AI automation:** let an AI agent drive the browser through the Chrome DevTools Protocol.
+- **Also included:** bookmarks, history, auto-updates, customizable shortcuts and themes, and an interface in English, Spanish and Catalan.
 
-**Just a quick heads-up**: even though I use this every single day—both personally and for my professional work—please keep in mind that this is still an experimental personal project. It can be unstable, it might have bugs, and there could be security risks (for instance, extension support isn't fully implemented yet).
+See the [documentation](https://awesomeb.app/overview/) for the full list.
 
-I’m sharing it publicly because I thought if the community finds the idea interesting, we might be able to work together to make it much more robust, stable, and scalable.
+## Download
 
-## Quick Start
+Get the latest version from the [releases page](https://github.com/francescarpi/awesomeb/releases/latest) or from [awesomeb.app](https://awesomeb.app/install/).
 
-If you are a developer and want to get the project running quickly, you will need:
+| Platform | Status                                   |
+| -------- | ---------------------------------------- |
+| macOS    | Signed and notarized. Used every day.    |
+| Windows  | Builds are available but not tested yet. |
+| Linux    | Builds are available but not tested yet. |
+
+Once it is installed, AwesomeB [updates itself](https://awesomeb.app/autoupdate/).
+
+> [!WARNING]
+> AwesomeB is an **alpha**, experimental personal project. I use it every day, both personally and for my professional work, but it can be unstable, it might have bugs, and there could be security risks (for instance, extension support isn't fully implemented yet).
+
+## Screenshots
+
+|                                      |                                 |
+| :----------------------------------: | :-----------------------------: |
+| ![Command palette](./images/sc2.png) | ![Split tabs](./images/sc3.png) |
+|           Command palette            |           Split tabs            |
+|   ![Tab preview](./images/sc4.png)   |  ![Profiles](./images/sc5.png)  |
+|             Tab preview              |     Profiles configuration      |
+
+## Why AwesomeB?
+
+For a long time I wanted a Chrome-based browser with real multi-container support: different profiles and workspaces in one single window. Firefox solved this ages ago, but in Chrome you still end up juggling separate windows just to keep things organized.
+
+My goal wasn't to follow the usual browser standards, but to build something that fits the way I work. That's why AwesomeB has features that mean a lot to me, such as desktops with dormant tabs and configuration you can version in a repository.
+
+I'm sharing it publicly because, if the community finds the idea interesting, we might be able to work together to make it more robust, stable and scalable.
+
+## Contributing
+
+Contributions are welcome! Read [CONTRIBUTING.md](./CONTRIBUTING.md) to get started, and [TRANSLATORS.md](./TRANSLATORS.md) if you want to add a new language.
+
+### Development setup
+
+You will need:
 
 - node >= 24
 - pnpm >= 10
 
-### Installation & Setup
-
-Install dependencies and configure husky:
+Install the dependencies and set up the git hooks:
 
 ```bash
 pnpm install
@@ -37,25 +86,22 @@ Run the project in development mode:
 pnpm dev
 ```
 
-To build for Mac (the OS I currently use):
+Build for macOS:
 
 ```bash
 pnpm build:mac
 ```
 
-_(Note: Windows and Linux builds are available but have not been tested yet.)_
+Other useful commands: `pnpm test`, `pnpm tscheck`, `pnpm lint` and `pnpm format`. The architecture is described in [AGENTS.md](./AGENTS.md).
 
-## Screenshots
+### Troubleshooting
 
-![Blank browser](./images/sc1.png)
-![Perform a command](./images/sc2.png)
-![Split tabs](./images/sc3.png)
-![Tab preview](./images/sc4.png)
-![Profiles configuration](./images/sc5.png)
+If `pnpm dev` fails with `Error: Electron uninstall` (especially after upgrading Electron), see [AGENTS.md → Common Issues & Solutions](./AGENTS.md#-debugging--troubleshooting) for the cause and fix.
 
-## Troubleshooting
+## Acknowledgements
 
-If `pnpm dev` fails with `Error: Electron uninstall` (especially after upgrading
-Electron), see
-[AGENTS.md → Common Issues & Solutions](./AGENTS.md#-debugging--troubleshooting)
-for the cause and fix.
+A huge thanks to **iamEvanYT** for sharing [Flow Browser](https://github.com/multiboxlabs/flow-browser). It opened up a whole new world of possibilities for me and gave me the spark I needed to finally start building AwesomeB.
+
+## License
+
+[MIT](./LICENSE)
