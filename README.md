@@ -1,5 +1,8 @@
 # AwesomeB
 
+[![Latest release downloads](https://img.shields.io/github/downloads/francescarpi/awesomeb/latest/total?label=latest%20release%20downloads)](https://github.com/francescarpi/awesomeb/releases/latest)
+[![Total downloads](https://img.shields.io/github/downloads/francescarpi/awesomeb/total?label=total%20downloads)](https://github.com/francescarpi/awesomeb/releases)
+
 Welcome! I’m really glad you found your way to the AwesomeB repository.
 
 AwesomeB is a personal project that has been living in my head for a long time. For the longest time, I’ve dreamed of having a Chrome-based browser with true multi-container capabilities—the kind where you can use different profiles and workspaces all within one single window. While Firefox has had this solved for ages, Chrome still hasn't quite figured it out, often forcing you to juggle multiple separate windows just to keep things organized.
