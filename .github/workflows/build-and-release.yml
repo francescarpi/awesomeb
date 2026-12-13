@@ -54,9 +54,20 @@ jobs:
           p12-file-base64: ${{ secrets.MAC_CERT_P12_BASE64 }}
           p12-password: ${{ secrets.MAC_CERT_PASSWORD }}
 
+      - name: Install macOS Provisioning Profile
+        id: profile
+        if: matrix.os == 'macos-latest'
+        env:
+          MAC_PROVISIONING_PROFILE_BASE64: ${{ secrets.MAC_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [ -n "$MAC_PROVISIONING_PROFILE_BASE64" ]; then
+            echo "$MAC_PROVISIONING_PROFILE_BASE64" | base64 --decode > build/embedded.provisionprofile
+            echo "args=-c.mac.provisioningProfile=build/embedded.provisionprofile -c.mac.entitlements=build/entitlements.mac.passkeys.plist" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build for Mac
         if: matrix.os == 'macos-latest'
-        run: pnpm run build:mac -p always
+        run: pnpm run build:mac -p always ${{ steps.profile.outputs.args }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}

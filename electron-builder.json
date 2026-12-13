@@ -16,7 +16,12 @@
   ],
   "mac": {
     "category": "public.app-category.productivity",
+    "entitlements": "./build/entitlements.mac.plist",
     "entitlementsInherit": "./build/entitlements.mac.plist",
+    "extendInfo": {
+      "NSLocationUsageDescription": "Websites you visit can ask for your location.",
+      "NSLocationWhenInUseUsageDescription": "Websites you visit can ask for your location."
+    },
     "notarize": true
   },
   "dmg": {
