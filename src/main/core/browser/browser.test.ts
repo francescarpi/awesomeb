@@ -993,7 +993,7 @@ describe('Browser', () => {
         expect(tabContainer.layout.id).toBe('horizontal');
       });
 
-      test('should change layout size', async () => {
+      test('should change split sizes within limits', async () => {
         browser.createWindow(1, { withDesktops: true });
 
         const result1 = await browser.openURL('http://tab1.com', { selectTab: true });
@@ -1002,11 +1002,19 @@ describe('Browser', () => {
         });
 
         const tabContainer = result1!.tabContainer;
-        expect(tabContainer.layoutSize).toBe(50);
+        expect(tabContainer.splitSizes).toEqual({ primary: 50, secondary: 50 });
 
-        tabContainer.setLayoutSize(75);
+        tabContainer.setSplitSize('primary', 64.37);
+        expect(tabContainer.splitSizes).toEqual({ primary: 64.4, secondary: 50 });
 
-        expect(tabContainer.layoutSize).toBe(75);
+        tabContainer.setSplitSize('secondary', 5);
+        expect(tabContainer.splitSizes.secondary).toBe(20);
+
+        tabContainer.setSplitSize('primary', 95);
+        expect(tabContainer.splitSizes.primary).toBe(80);
+
+        tabContainer.resetSplitSize('primary');
+        expect(tabContainer.splitSizes.primary).toBe(50);
       });
     });
 

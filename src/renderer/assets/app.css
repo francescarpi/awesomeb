@@ -44,8 +44,27 @@ html.sidebar-resizing * {
   cursor: col-resize !important;
 }
 
-html.sidebar-resizing #sidebar-resizer::after {
-  opacity: 1;
+html.split-resizing-col,
+html.split-resizing-col * {
+  cursor: col-resize !important;
+}
+
+html.split-resizing-row,
+html.split-resizing-row * {
+  cursor: row-resize !important;
+}
+
+.split-resizer {
+  position: absolute;
+  z-index: 10;
+}
+
+.split-resizer[data-orientation='vertical'] {
+  cursor: col-resize;
+}
+
+.split-resizer[data-orientation='horizontal'] {
+  cursor: row-resize;
 }
 
 html.sidebar-resizing #sidebar-container,

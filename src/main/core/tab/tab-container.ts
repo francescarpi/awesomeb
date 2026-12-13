@@ -1,4 +1,5 @@
-import { IConTab, TTabContainerId, TTabId } from '~/types';
+import { IConTab, ISplitSizes, TSplitDividerId, TTabContainerId, TTabId } from '~/types';
+import { SPLIT_DEFAULT_SIZE, SPLIT_MAX_SIZE, SPLIT_MIN_SIZE } from '~/constants';
 import { Tab } from './tab';
 import { ITabContainerProps, ITabProps } from './types';
 import { Browser } from '@/core';
@@ -9,7 +10,7 @@ export class TabContainer {
   private readonly _tabs: Map<TTabId, Tab> = new Map();
   private _selectedTabId: TTabId | null = null;
   private _layout: LayoutBase = Layouts['vertical'];
-  private _layoutSize: number = 50;
+  private _splitSizes: ISplitSizes = { primary: SPLIT_DEFAULT_SIZE, secondary: SPLIT_DEFAULT_SIZE };
 
   private readonly _children: Map<TTabContainerId, TabContainer> = new Map();
   private _childrenCollapsed = false;
@@ -233,16 +234,24 @@ export class TabContainer {
     return poppedTab;
   }
 
-  get layoutSize(): number {
-    return this._layoutSize;
+  get splitSizes(): ISplitSizes {
+    return { ...this._splitSizes };
   }
 
-  setLayoutSize(size: number) {
-    if (this._layoutSize === size) {
+  setSplitSize(divider: TSplitDividerId, size: number) {
+    if (!Number.isFinite(size)) {
       return;
     }
-    this._layoutSize = size;
-    this.browser.eventsChannel.emit('tabcontainer:layout-size-did-change', this);
+    const next = Math.round(Math.min(SPLIT_MAX_SIZE, Math.max(SPLIT_MIN_SIZE, size)) * 10) / 10;
+    if (this._splitSizes[divider] === next) {
+      return;
+    }
+    this._splitSizes = { ...this._splitSizes, [divider]: next };
+    this.browser.eventsChannel.emit('tabcontainer:split-size-did-change', this);
+  }
+
+  resetSplitSize(divider: TSplitDividerId) {
+    this.setSplitSize(divider, SPLIT_DEFAULT_SIZE);
   }
 
   get firstSuspendedTab(): Tab | null {

@@ -1,6 +1,7 @@
 import { LayoutBase } from './base';
 import { Rectangle } from 'electron';
 import { EIcon, getIcon } from '@/menu/utils';
+import type { ISplitDivider, ISplitSizes } from '~/types';
 
 export class LayoutHorizontal extends LayoutBase {
   public readonly id: string = 'horizontal';
@@ -11,19 +12,14 @@ export class LayoutHorizontal extends LayoutBase {
     availableArea: Rectangle,
     totalTabs: number,
     tabNumber: number,
-    percentSize: number,
+    sizes: ISplitSizes,
   ): Rectangle {
     const { x: ax, y: ay, width: totalWidth, height: totalHeight } = availableArea;
-    const halfWidth = Math.round(totalWidth / 2);
-    const primaryHeight = Math.round((totalHeight * percentSize) / 100);
+    const primaryHeight = this.split(totalHeight, sizes.primary);
+    const secondaryWidth = this.split(totalWidth, sizes.secondary);
 
     if (totalTabs === 1) {
-      return {
-        x: ax,
-        y: ay,
-        width: totalWidth,
-        height: totalHeight - this.MARGIN,
-      };
+      return { x: ax, y: ay, width: totalWidth, height: totalHeight };
     }
 
     if (totalTabs === 2) {
@@ -43,7 +39,7 @@ export class LayoutHorizontal extends LayoutBase {
         return {
           x: ax,
           y: ay,
-          width: halfWidth - this.MARGIN,
+          width: secondaryWidth - this.MARGIN,
           height: primaryHeight - this.MARGIN,
         };
       }
@@ -51,15 +47,15 @@ export class LayoutHorizontal extends LayoutBase {
         return {
           x: ax,
           y: ay + primaryHeight + this.MARGIN,
-          width: halfWidth - this.MARGIN,
+          width: secondaryWidth - this.MARGIN,
           height: totalHeight - primaryHeight - this.MARGIN,
         };
       }
       return {
-        x: ax + halfWidth + this.MARGIN,
+        x: ax + secondaryWidth + this.MARGIN,
         y: ay,
-        width: totalWidth - halfWidth - this.MARGIN,
-        height: totalHeight - this.MARGIN,
+        width: totalWidth - secondaryWidth - this.MARGIN,
+        height: totalHeight,
       };
     }
 
@@ -68,7 +64,54 @@ export class LayoutHorizontal extends LayoutBase {
       x: ax + (tabNumber - 1) * tabWidth,
       y: ay,
       width: tabWidth - this.MARGIN,
-      height: totalHeight - this.MARGIN,
+      height: totalHeight,
     };
+  }
+
+  calculateDividers(
+    availableArea: Rectangle,
+    totalTabs: number,
+    sizes: ISplitSizes,
+  ): ISplitDivider[] {
+    const { x: ax, y: ay, width: totalWidth, height: totalHeight } = availableArea;
+    const primaryHeight = this.split(totalHeight, sizes.primary);
+    const secondaryWidth = this.split(totalWidth, sizes.secondary);
+
+    if (totalTabs !== 2 && totalTabs !== 3) {
+      return [];
+    }
+
+    const primary: ISplitDivider = {
+      id: 'primary',
+      orientation: 'horizontal',
+      bounds: {
+        x: ax,
+        y: ay + primaryHeight - this.MARGIN,
+        width: totalTabs === 2 ? totalWidth : secondaryWidth - this.MARGIN,
+        height: this.MARGIN * 2,
+      },
+      start: ay,
+      length: totalHeight,
+    };
+
+    if (totalTabs === 2) {
+      return [primary];
+    }
+
+    return [
+      primary,
+      {
+        id: 'secondary',
+        orientation: 'vertical',
+        bounds: {
+          x: ax + secondaryWidth - this.MARGIN,
+          y: ay,
+          width: this.MARGIN * 2,
+          height: totalHeight,
+        },
+        start: ax,
+        length: totalWidth,
+      },
+    ];
   }
 }

@@ -1,5 +1,6 @@
 import type {
   TWindowId,
+  TSplitDividerId,
   TEntityType,
   TMenuType,
   ITabContainer,
@@ -135,6 +136,12 @@ const abWindow = {
   },
   resetSidebarWidth: (winId: TWindowId) => {
     ipcRenderer.send('window:reset-sidebar-width', { winId });
+  },
+  resizeSplit: (winId: TWindowId, divider: TSplitDividerId, size: number) => {
+    ipcRenderer.send('window:resize-split', { winId, divider, size });
+  },
+  resetSplitSize: (winId: TWindowId, divider: TSplitDividerId) => {
+    ipcRenderer.send('window:reset-split-size', { winId, divider });
   },
 };
 

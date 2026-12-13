@@ -5,5 +5,5 @@ export type { ITabContainerProps } from './types';
 export { FindInPage } from './find-in-page';
 export { FailLoad } from './fail-load';
 export { TabPreview } from './tab-preview';
-export { Layouts, LAYOUT_SIZES } from './layouts';
+export { Layouts } from './layouts';
 export * from './helpers';

@@ -13,8 +13,7 @@ export type TEntityType =
   | 'tabContainers'
   | 'bookmarks'
   | 'closedTabs'
-  | 'layouts'
-  | 'layoutSizes';
+  | 'layouts';
 
 export interface IEntity {
   id: string;

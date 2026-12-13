@@ -1,5 +1,6 @@
 import type {
   TWindowId,
+  TSplitDividerId,
   TEntityType,
   IEntity,
   IDesktopEntity,
@@ -87,6 +88,8 @@ declare global {
     setReducedMotion: (winId: TWindowId, reduced: boolean) => void;
     resizeSidebar: (winId: TWindowId, width: number) => void;
     resetSidebarWidth: (winId: TWindowId) => void;
+    resizeSplit: (winId: TWindowId, divider: TSplitDividerId, size: number) => void;
+    resetSplitSize: (winId: TWindowId, divider: TSplitDividerId) => void;
   };
 
   //--------------------------------------------------------------------------------------

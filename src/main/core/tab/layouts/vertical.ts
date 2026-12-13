@@ -1,6 +1,7 @@
 import { LayoutBase } from './base';
 import { Rectangle } from 'electron';
 import { EIcon, getIcon } from '@/menu/utils';
+import type { ISplitDivider, ISplitSizes } from '~/types';
 
 export class LayoutVertical extends LayoutBase {
   public readonly id: string = 'vertical';
@@ -11,19 +12,14 @@ export class LayoutVertical extends LayoutBase {
     availableArea: Rectangle,
     totalTabs: number,
     tabNumber: number,
-    percentSize: number,
+    sizes: ISplitSizes,
   ): Rectangle {
     const { x: ax, y: ay, width: totalWidth, height: totalHeight } = availableArea;
-    const halfHeight = Math.round(totalHeight / 2);
-    const primaryWidth = Math.round((totalWidth * percentSize) / 100);
+    const primaryWidth = this.split(totalWidth, sizes.primary);
+    const secondaryHeight = this.split(totalHeight, sizes.secondary);
 
     if (totalTabs === 1) {
-      return {
-        x: ax,
-        y: ay,
-        width: totalWidth - this.MARGIN,
-        height: totalHeight,
-      };
+      return { x: ax, y: ay, width: totalWidth, height: totalHeight };
     }
 
     if (totalTabs === 2) {
@@ -44,7 +40,7 @@ export class LayoutVertical extends LayoutBase {
           x: ax,
           y: ay,
           width: primaryWidth - this.MARGIN,
-          height: halfHeight - this.MARGIN,
+          height: secondaryHeight - this.MARGIN,
         };
       }
       if (tabNumber === 2) {
@@ -52,14 +48,14 @@ export class LayoutVertical extends LayoutBase {
           x: ax + primaryWidth + this.MARGIN,
           y: ay,
           width: totalWidth - primaryWidth - this.MARGIN,
-          height: halfHeight - this.MARGIN,
+          height: secondaryHeight - this.MARGIN,
         };
       }
       return {
         x: ax,
-        y: ay + halfHeight + this.MARGIN,
-        width: totalWidth - this.MARGIN,
-        height: totalHeight - halfHeight - this.MARGIN,
+        y: ay + secondaryHeight + this.MARGIN,
+        width: totalWidth,
+        height: totalHeight - secondaryHeight - this.MARGIN,
       };
     }
 
@@ -67,8 +63,55 @@ export class LayoutVertical extends LayoutBase {
     return {
       x: ax,
       y: ay + (tabNumber - 1) * tabHeight,
-      width: totalWidth - this.MARGIN,
+      width: totalWidth,
       height: tabHeight - this.MARGIN,
     };
+  }
+
+  calculateDividers(
+    availableArea: Rectangle,
+    totalTabs: number,
+    sizes: ISplitSizes,
+  ): ISplitDivider[] {
+    const { x: ax, y: ay, width: totalWidth, height: totalHeight } = availableArea;
+    const primaryWidth = this.split(totalWidth, sizes.primary);
+    const secondaryHeight = this.split(totalHeight, sizes.secondary);
+
+    if (totalTabs !== 2 && totalTabs !== 3) {
+      return [];
+    }
+
+    const primary: ISplitDivider = {
+      id: 'primary',
+      orientation: 'vertical',
+      bounds: {
+        x: ax + primaryWidth - this.MARGIN,
+        y: ay,
+        width: this.MARGIN * 2,
+        height: totalTabs === 2 ? totalHeight : secondaryHeight - this.MARGIN,
+      },
+      start: ax,
+      length: totalWidth,
+    };
+
+    if (totalTabs === 2) {
+      return [primary];
+    }
+
+    return [
+      primary,
+      {
+        id: 'secondary',
+        orientation: 'horizontal',
+        bounds: {
+          x: ax,
+          y: ay + secondaryHeight - this.MARGIN,
+          width: totalWidth,
+          height: this.MARGIN * 2,
+        },
+        start: ay,
+        length: totalHeight,
+      },
+    ];
   }
 }

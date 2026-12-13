@@ -2,6 +2,23 @@ import { Rectangle } from 'electron';
 
 export type TWindowId = number;
 
+export type TSplitDividerId = 'primary' | 'secondary';
+
+export type TSplitDividerOrientation = 'vertical' | 'horizontal';
+
+export interface ISplitSizes {
+  primary: number;
+  secondary: number;
+}
+
+export interface ISplitDivider {
+  id: TSplitDividerId;
+  orientation: TSplitDividerOrientation;
+  bounds: Rectangle;
+  start: number;
+  length: number;
+}
+
 export interface ILayoutData {
   sidebarCollapsed: boolean;
   areaMaximized: boolean;
@@ -9,6 +26,7 @@ export interface ILayoutData {
   selectedTabBounds: Rectangle | null;
   selectedTabPartitionColor: string | null;
   sidebarWidth: number;
+  splitDividers: ISplitDivider[];
   // True when the layout change was animated in the main process. The renderer
   // uses it to hide the selected-tab overlay while the view is sliding, since
   // it only receives the final bounds.

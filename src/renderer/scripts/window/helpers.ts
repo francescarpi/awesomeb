@@ -1,6 +1,7 @@
 import type { ITheme, ILayoutData, TDesktopId } from '~/types';
 import { LAYOUT_MARGIN, BORDER_WIDTH, LAYOUT_ANIMATION_DURATION } from '~/constants';
 import { DRAG_IMAGE_SIZE, DRAG_TARGET_BG } from './constants';
+import { updateSplitResizers } from './split.resize';
 
 let completedFlashTimer: ReturnType<typeof setTimeout> | undefined;
 let layoutAnimationTimer: ReturnType<typeof setTimeout> | undefined;
@@ -77,6 +78,7 @@ export function updateLayout(data: ILayoutData) {
 
   if (data.animated) {
     tabSelected.style.opacity = '0';
+    updateSplitResizers([]);
 
     layoutAnimationTimer = setTimeout(() => {
       layoutAnimationTimer = undefined;
@@ -110,6 +112,7 @@ export function setInstantLayout(instant: boolean) {
 }
 
 function applySelectedTabOverlay(tabSelected: HTMLDivElement, data: ILayoutData) {
+  updateSplitResizers(data.splitDividers);
   if (data.selectedTabBounds && data.selectedTabPartitionColor) {
     tabSelected.classList.remove('hidden');
     tabSelected.style.left = `${data.selectedTabBounds.x - BORDER_WIDTH}px`;

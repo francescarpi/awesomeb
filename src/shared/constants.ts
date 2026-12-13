@@ -50,6 +50,9 @@ export const UI_THEMES = [
 export const DEFAULT_UI_THEME = 'cupcake';
 
 export const MAX_SPLIT_TABS = 3;
+export const SPLIT_DEFAULT_SIZE = 50;
+export const SPLIT_MIN_SIZE = 20;
+export const SPLIT_MAX_SIZE = 80;
 
 export const MAX_TAB_NAME_LENGTH = 50;
 
