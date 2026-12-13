@@ -1,4 +1,13 @@
-import { Browser, Window, config, notification, getTheme, adblocker, partitions } from '@/core';
+import {
+  Browser,
+  Window,
+  config,
+  notification,
+  getTheme,
+  adblocker,
+  partitions,
+  safeBrowsing,
+} from '@/core';
 import { t } from '~/i18n';
 import {
   createHandler,
@@ -62,6 +71,7 @@ export function setupConfigIPC(browser: Browser) {
     [internalPageChecker.bind(null, ['settings'])],
     async ({ config: newConfig }) => {
       const adBlockChanged = newConfig.adBlockEnabled !== config.adBlockEnabled;
+      const safeBrowsingChanged = newConfig.safeBrowsingEnabled !== config.safeBrowsingEnabled;
       const partitionsChanged = !isDeepStrictEqual(
         newConfig.partitions,
         config.getProperty('partitions'),
@@ -80,6 +90,10 @@ export function setupConfigIPC(browser: Browser) {
           newConfig.adBlockEnabled,
           partitions.allForExtensions.map((partition) => partition.ses),
         );
+      }
+
+      if (safeBrowsingChanged) {
+        await safeBrowsing.apply(newConfig.safeBrowsingEnabled);
       }
 
       for (const window of browser.windows) {

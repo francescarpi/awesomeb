@@ -45,3 +45,19 @@ Blocking applies to the default profile and to any custom profile you create. Pr
 :::note
 The filter lists are downloaded the first time you start the browser and then cached on disk, so later startups work offline. Restarting **AwesomeB** after changing the switch makes the change apply everywhere.
 :::
+
+## Safe browsing
+
+**AwesomeB** will warn you before opening a site that may try to deceive you. When it detects one, you'll see a red warning over the tab instead of the page, with two options: go back to safety or continue anyway. If you continue, **AwesomeB** won't warn you again about that site until you restart the browser.
+
+The warning appears in three cases:
+
+* The site is on a list of sites reported for phishing or malware.
+* The address uses letters from other alphabets that imitate a known domain (for example, a Cyrillic `а` in place of a Latin `a`).
+* The link hides the real destination behind a username, as in `https://yourbank.com@other-site.com`.
+
+The switch lets you turn these warnings off.
+
+:::note
+The lists come from [malware-filter](https://gitlab.com/malware-filter/phishing-filter) and [uBlock Origin](https://github.com/uBlockOrigin/uAssets). They are downloaded and refreshed every 12 hours, and every check is done on your device: the addresses you visit are never sent anywhere. No list catches every fraudulent site, so stay alert even when no warning appears.
+:::

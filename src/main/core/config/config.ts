@@ -31,6 +31,7 @@ export class Config extends Store<IConfig> {
       // locale is set on first run via initI18n() based on the OS locale
       locale: undefined,
       adBlockEnabled: true,
+      safeBrowsingEnabled: true,
     };
 
     // Validate defaults before passing to electron-store
@@ -76,6 +77,10 @@ export class Config extends Store<IConfig> {
 
   get adBlockEnabled() {
     return this.getProperty('adBlockEnabled');
+  }
+
+  get safeBrowsingEnabled() {
+    return this.getProperty('safeBrowsingEnabled');
   }
 
   get config(): IConfig {

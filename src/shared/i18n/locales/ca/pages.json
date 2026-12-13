@@ -282,6 +282,14 @@
     "message": "El certificat per a la url <i>{{url}}</i> no és vàlid. Com a resultat, la connexió entre el teu navegador i el servidor no està degudament xifrada, la qual cosa podria permetre que un atacant intercepti o robi dades sensibles. Codi d'error: <strong>{{error}}</strong>.",
     "button": "Entenc els riscos i vull continuar igualment."
   },
+  "tabSafeBrowsingWarning": {
+    "title": "Lloc enganyós",
+    "blocklist": "Aquest lloc ha estat denunciat per phishing o programari maliciós. Podria intentar robar les teves contrasenyes o dades de pagament, o instal·lar programari perjudicial.",
+    "lookalike-domain": "Aquesta adreça fa servir caràcters que imiten un altre domini. Podria estar fent-se passar per un lloc de confiança.",
+    "deceptive-url": "Aquest enllaç amaga la destinació real darrere d'un nom d'usuari. El lloc que visitaràs no és el que apareix al principi de l'adreça.",
+    "back": "Tornar a un lloc segur",
+    "proceed": "Continuar igualment"
+  },
   "tabFailLoad": {
     "title": "No es pot connectar al lloc web",
     "message": "La pàgina <strong>{{url}}</strong> no és accessible.",
@@ -357,6 +365,10 @@
         "title": "Bloquejador d'anuncis",
         "desc": "Bloqueja anuncis i rastrejadors usant llistes de filtres mantingudes per la comunitat.",
         "restartNote": "* Es recomana reiniciar perquè el canvi s'apliqui completament"
+      },
+      "safeBrowsing": {
+        "title": "Navegació segura",
+        "desc": "Avisa abans d'obrir llocs denunciats per phishing o programari maliciós, i enllaços que imiten altres dominis. Les llistes es descarreguen de malware-filter i uBlock Origin i es comproven al teu dispositiu."
       }
     },
     "profiles": {

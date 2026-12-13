@@ -28,6 +28,7 @@ import {
   setupAppUpdaterIPC,
   setupAutomationIPC,
   setupAdBlockerIPC,
+  safeBrowsing,
 } from '@/core';
 import { setupUIIPC } from '@/ui';
 import { createWebStore, setupWebStoreIPC } from '@/core/webstore';
@@ -65,6 +66,10 @@ if (!gotTheLock) {
     await initI18n();
 
     setupAdBlockerIPC(browser);
+
+    if (config.safeBrowsingEnabled) {
+      void safeBrowsing.enable();
+    }
 
     partitions.init();
 

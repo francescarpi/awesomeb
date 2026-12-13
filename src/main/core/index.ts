@@ -7,6 +7,7 @@ export * from './session';
 export * from './config';
 export * from './partitions';
 export * from './adblocker';
+export * from './safe-browsing';
 export * from './tab';
 export * from './history/';
 export * from './bookmarks';

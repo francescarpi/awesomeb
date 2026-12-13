@@ -6,6 +6,7 @@ import { INTERNAL_PROTOCOL } from '~/constants';
 import type { IWinDesConTab, TWindowId, TExtensionId, IExtension, TTabId } from '~/types';
 import { PromptBase } from '@/core/prompts/models';
 import { CertificateError } from '@/core/tab/certificate-error';
+import { SafeBrowsingWarning } from '@/core/tab/safe-browsing-warning';
 
 const scopeLog = log.scope('IPCEventManager');
 
@@ -358,6 +359,36 @@ export function certificateErrorChecker(
   }
 
   return { certificateError: tab.tab.certificateError };
+}
+
+//--------------------------------------------------------------------------------
+export function safeBrowsingWarningChecker(
+  _browser: Browser,
+  event: IpcMainInvokeEvent,
+  args: Record<string, unknown>,
+): { safeBrowsingWarning: SafeBrowsingWarning } | null {
+  const { tab } = args as { tab?: IWinDesConTab };
+  if (!tab) {
+    scopeLog.warn(`[SafeBrowsingWarningChecker] Missing tab object for safe browsing response`);
+    return null;
+  }
+
+  const warning = tab.tab.safeBrowsingWarning;
+  if (!warning) {
+    scopeLog.warn(
+      `[SafeBrowsingWarningChecker] Tab ${tab.tab.id} does not have a pending safe browsing warning`,
+    );
+    return null;
+  }
+
+  if (warning.webContentsId !== event.sender.id) {
+    scopeLog.warn(
+      `[SafeBrowsingWarningChecker] WebContents ID ${event.sender.id} does not match safe browsing warning WebContents ID ${warning.webContentsId} for tab ${tab.tab.id}`,
+    );
+    return null;
+  }
+
+  return { safeBrowsingWarning: warning };
 }
 
 //--------------------------------------------------------------------------------

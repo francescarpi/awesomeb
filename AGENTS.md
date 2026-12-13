@@ -163,6 +163,7 @@ AwesomeB follows Electron's **multi-process architecture** with clear separation
 │   │   │   ├── bookmarks/     # Bookmark management
 │   │   │   ├── downloads/     # Download handling
 │   │   │   ├── certificates/  # SSL certificate management
+│   │   │   ├── safe-browsing/ # Phishing/malware URL checks before navigation
 │   │   │   └── config/        # Application configuration
 │   │   ├── ipc/               # IPC handlers per module
 │   │   └── main.ts            # Application entry point

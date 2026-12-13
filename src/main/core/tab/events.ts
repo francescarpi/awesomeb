@@ -81,14 +81,14 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
 
   //--------------------------------------------------------------------------------------
   tab.webContents.on('will-navigate', (event, url) => {
-    if (blockExternalNavigation(browser, tab, url)) {
+    if (blockExternalNavigation(browser, tab, url) || tab.guardNavigation(url)) {
       event.preventDefault();
     }
   });
 
   //--------------------------------------------------------------------------------------
   tab.webContents.on('will-redirect', (event, url, _isInPlace, isMainFrame) => {
-    if (isMainFrame && blockExternalNavigation(browser, tab, url)) {
+    if (isMainFrame && (blockExternalNavigation(browser, tab, url) || tab.guardNavigation(url))) {
       event.preventDefault();
     }
   });
@@ -105,6 +105,7 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
 
   //--------------------------------------------------------------------------------------
   tab.webContents.on('did-navigate', (_event, url, _httpResponseCode, _httpStatusText) => {
+    tab.clearSafeBrowsingWarning();
     tab.setUrl(url);
   });
 

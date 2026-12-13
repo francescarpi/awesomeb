@@ -117,6 +117,8 @@ declare global {
     ) => void;
     clientCertificate: (winId: TWindowId, tabId: TTabId, fingeprint: string | null) => void;
     trustCertificateError: (tabId: TTabId) => void;
+    proceedSafeBrowsingWarning: (tabId: TTabId) => void;
+    leaveSafeBrowsingWarning: (tabId: TTabId) => void;
     grantPermission: (winId: TWindowId, tabId: TTabId, value: boolean) => void;
     tabPreviewAction: (parentTabId: TTabId, action: TTabPreviewAction) => void;
     close: (winId: TWindowId, tabIds: TTabId[]) => Promise<void>;

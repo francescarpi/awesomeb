@@ -49,3 +49,19 @@ El bloqueig s'aplica al perfil per defecte i a qualsevol perfil personalitzat qu
 :::note
 Les llistes de filtres es descarreguen la primera vegada que inicies el navegador i després es desen al disc, de manera que els inicis següents funcionen sense connexió. Si reinicies **AwesomeB** després de canviar l'interruptor, el canvi s'aplicarà a tot arreu.
 :::
+
+## Navegació segura
+
+**AwesomeB** t'avisarà abans d'obrir un lloc que podria intentar enganyar-te. Quan en detecti un, veuràs un avís vermell sobre la pestanya en lloc de la pàgina, amb dues opcions: tornar a un lloc segur o continuar igualment. Si continues, **AwesomeB** no et tornarà a avisar d'aquest lloc fins que reiniciïs el navegador.
+
+L'avís apareix en tres casos:
+
+* El lloc és en una llista de llocs denunciats per phishing o programari maliciós.
+* L'adreça fa servir lletres d'altres alfabets que imiten un domini conegut (per exemple, una `а` ciríl·lica en lloc d'una `a` llatina).
+* L'enllaç amaga la destinació real darrere d'un nom d'usuari, com a `https://elteubanc.com@un-altre-lloc.com`.
+
+L'interruptor et permet desactivar aquests avisos.
+
+:::note
+Les llistes provenen de [malware-filter](https://gitlab.com/malware-filter/phishing-filter) i d'[uBlock Origin](https://github.com/uBlockOrigin/uAssets). Es descarreguen i s'actualitzen cada 12 hores, i totes les comprovacions es fan al teu dispositiu: les adreces que visites no s'envien enlloc. Cap llista no detecta tots els llocs fraudulents, així que estigues atent encara que no aparegui cap avís.
+:::

@@ -424,6 +424,30 @@ export function registerBrowserEvents(browser: Browser) {
   );
 
   //--------------------------------------------------------------------------------------
+  browser.eventsChannel.on(
+    'tab:safe-browsing-warning-did-change',
+    async (tab: Tab, visible: boolean) => {
+      const result = browser.getTab(tab.id);
+      if (!result) {
+        return;
+      }
+
+      if (visible) {
+        const warningView = result.tab.safeBrowsingWarning;
+        if (!warningView) {
+          scopeLog.warn(`Safe browsing warning view not found for Tab with id ${tab.id}`);
+          return;
+        }
+        result.window.addView(warningView);
+      } else {
+        result.window.removeView(`tab-${tab.id}#safe-browsing-warning`);
+      }
+
+      result.window.renderViews();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tabpreview:closed', async (window: Window) => {
     browser.toRenderer.refreshTabContainers(window);
     browser.refreshMainMenu();

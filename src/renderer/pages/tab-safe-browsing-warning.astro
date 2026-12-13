@@ -1,0 +1,71 @@
+---
+import Layout from '#/layouts/Base.astro';
+---
+
+<Layout borderRadius="10px">
+  <div id="content"></div>
+</Layout>
+
+<script>
+  import { getSearchParams, Renderer, h } from '#/scripts';
+  import alert from '#/icons/alert.svg?raw';
+  import type { TSafeBrowsingThreat } from '~/types';
+
+  const { winId, searchParams } = getSearchParams();
+  const url = searchParams.get('url')!;
+  const threat = searchParams.get('threat') as TSafeBrowsingThreat;
+  const tabId = parseInt(searchParams.get('tabId')!, 10);
+
+  const messageKey = `pages:tabSafeBrowsingWarning.${threat}` as const;
+
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:tabSafeBrowsingWarning.title' },
+    { key: messageKey },
+    { key: 'pages:tabSafeBrowsingWarning.back' },
+    { key: 'pages:tabSafeBrowsingWarning.proceed' },
+  ]);
+
+  new Renderer(
+    h(
+      'div',
+      {
+        class: 'bg-error text-error-content rounded-xl fixed inset-0',
+      },
+      h(
+        'div',
+        {
+          class: 'max-w-2xl mx-auto flex flex-col items-center justify-center h-full gap-4 px-10',
+        },
+        h('div', {
+          innerHTML: alert,
+          class: 'w-24 h-24 [&>svg]:w-full [&>svg]:h-full',
+        }),
+        h('h6', { class: 'font-bold text-lg' }, t['pages:tabSafeBrowsingWarning.title']),
+        h('p', { class: 'text-center' }, t[messageKey]),
+        h('p', { class: 'w-full font-mono text-sm text-center break-all opacity-80' }, url),
+        h(
+          'div',
+          { class: 'flex gap-2 mt-4' },
+          h(
+            'button',
+            {
+              id: 'back',
+              class: 'btn btn-sm',
+              onclick: () => abTabs.leaveSafeBrowsingWarning(tabId),
+            },
+            t['pages:tabSafeBrowsingWarning.back'],
+          ),
+          h(
+            'button',
+            {
+              id: 'proceed',
+              class: 'btn btn-sm btn-ghost underline',
+              onclick: () => abTabs.proceedSafeBrowsingWarning(tabId),
+            },
+            t['pages:tabSafeBrowsingWarning.proceed'],
+          ),
+        ),
+      ),
+    ),
+  ).render('content');
+</script>

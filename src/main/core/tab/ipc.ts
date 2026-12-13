@@ -1,16 +1,18 @@
-import { Browser, permissions, Window, FindInPage } from '@/core';
+import { Browser, permissions, Window, FindInPage, safeBrowsing } from '@/core';
 import {
   createHandler,
   windowChecker,
   findInPageChecker,
   tabChecker,
   certificateErrorChecker,
+  safeBrowsingWarningChecker,
   modalChecker,
 } from '@/utils';
 import { FindInPageOptions, Certificate, type IpcMainInvokeEvent } from 'electron';
 import type { IWinDesConTab, TFindInPageAction, TTabPreviewAction, TTabId } from '~/types';
 import log from 'electron-log';
 import { CertificateError } from '@/core/tab/certificate-error';
+import { SafeBrowsingWarning } from '@/core/tab/safe-browsing-warning';
 
 const scopeLog = log.scope('TabIPC');
 
@@ -164,6 +166,34 @@ export function setupTabIPC(browser: Browser) {
     async ({ certificateError, tab }) => {
       certificateError.callback(true);
       tab.tab.cleanCertificateError();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ safeBrowsingWarning: SafeBrowsingWarning; tab: IWinDesConTab }>(
+    'tabs:proceed-safe-browsing-warning',
+    'on',
+    browser,
+    [tabChecker, safeBrowsingWarningChecker],
+    async ({ safeBrowsingWarning, tab }) => {
+      safeBrowsing.allow(safeBrowsingWarning.url);
+      tab.tab.clearSafeBrowsingWarning();
+      await tab.tab.loadURL(safeBrowsingWarning.url);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ tab: IWinDesConTab }>(
+    'tabs:leave-safe-browsing-warning',
+    'on',
+    browser,
+    [tabChecker, safeBrowsingWarningChecker],
+    async ({ tab }) => {
+      tab.tab.clearSafeBrowsingWarning();
+      const currentUrl = tab.tab.webContents.getURL();
+      if (!currentUrl || currentUrl === 'about:blank') {
+        await browser.performCommand(tab.window, 'close-tab', { tabId: tab.tab.id });
+      }
     },
   );
 
