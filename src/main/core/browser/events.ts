@@ -533,6 +533,8 @@ export function registerBrowserEvents(browser: Browser) {
         return;
       }
 
+      result.window.renderViews();
+      browser.toRenderer.refreshLayoutData(result.window);
       browser.toRenderer.refreshTabContainers(result.window);
       browser.toRenderer.refreshTabSwitcher(result.window);
     },
