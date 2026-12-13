@@ -1,6 +1,6 @@
 {
   "name": "AwesomeB",
-  "version": "0.24.0-alpha",
+  "version": "0.24.1-alpha",
   "description": "",
   "main": "dist-electron/main/index.js",
   "repository": "https://github.com/francescarpi/awesomeb.git",
@@ -63,7 +63,7 @@
     "globals": "17.15.0",
     "husky": "9.1.7",
     "i18next": "27.2.12",
-    "jsdom": "31.2.0",
+    "jsdom": "31.3.0",
     "lint-staged": "17.7.0",
     "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
