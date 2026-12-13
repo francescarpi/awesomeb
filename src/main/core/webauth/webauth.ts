@@ -3,6 +3,8 @@ import log from 'electron-log';
 import { type IpcMainInvokeEvent } from 'electron';
 import type { IWinDesConTab } from '~/types';
 import { parse } from 'tldts';
+import fs from 'fs';
+import path from 'path';
 
 const scopeLog = log.scope('Webauth');
 
@@ -65,6 +67,11 @@ const MESSAGES: Record<string, string> = {
   InvalidStateError: 'The authenticator was previously registered.',
 };
 
+export function isWebauthAvailable() {
+  if (process.platform !== 'darwin' || !process.resourcesPath) return false;
+  return fs.existsSync(path.join(process.resourcesPath, '..', 'embedded.provisionprofile'));
+}
+
 export async function webauthGet(
   event: IpcMainInvokeEvent,
   tabData: IWinDesConTab,
@@ -74,25 +81,30 @@ export async function webauthGet(
     return failure('NotSupportedError', 'WebAuthn is only supported on macOS.');
   }
 
-  const origins = getOrigins(event);
-  const options = deserialize(serialized) as PublicKeyCredentialRequestOptions;
-  if (!options.rpId) {
-    const hostname = hostnameOf(origins.currentOrigin);
-    if (hostname) options.rpId = hostname;
+  try {
+    const origins = getOrigins(event);
+    const options = deserialize(serialized) as PublicKeyCredentialRequestOptions;
+    if (!options.rpId) {
+      const hostname = hostnameOf(origins.currentOrigin);
+      if (hostname) options.rpId = hostname;
+    }
+
+    const result = await getCredential(options, {
+      ...origins,
+      isPublicSuffix,
+      nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
+    });
+
+    if (!result.success) {
+      scopeLog.error('getCredential failed', result.error, result.errorObject);
+      return failure(result.error, MESSAGES[result.error] ?? result.error);
+    }
+
+    return { ok: true, data: result.data };
+  } catch (error) {
+    scopeLog.error('getCredential threw', error);
+    return failure('NotAllowedError', MESSAGES.NotAllowedError);
   }
-
-  const result = await getCredential(options, {
-    ...origins,
-    isPublicSuffix,
-    nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
-  });
-
-  if (!result.success) {
-    scopeLog.error('getCredential failed', result.error, result.errorObject);
-    return failure(result.error, MESSAGES[result.error] ?? result.error);
-  }
-
-  return { ok: true, data: result.data };
 }
 
 export async function webauthCreate(
@@ -104,21 +116,26 @@ export async function webauthCreate(
     return failure('NotSupportedError', 'WebAuthn is only supported on macOS.');
   }
 
-  const result = await createCredential(
-    deserialize(serialized) as PublicKeyCredentialCreationOptions,
-    {
-      ...getOrigins(event),
-      isPublicSuffix,
-      nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
-    },
-  );
+  try {
+    const result = await createCredential(
+      deserialize(serialized) as PublicKeyCredentialCreationOptions,
+      {
+        ...getOrigins(event),
+        isPublicSuffix,
+        nativeWindowHandle: tabData.window.bw.getNativeWindowHandle(),
+      },
+    );
 
-  if (!result.success) {
-    scopeLog.error('createCredential failed', result.error, result.errorObject);
-    return failure(result.error, MESSAGES[result.error] ?? result.error);
+    if (!result.success) {
+      scopeLog.error('createCredential failed', result.error, result.errorObject);
+      return failure(result.error, MESSAGES[result.error] ?? result.error);
+    }
+
+    return { ok: true, data: result.data };
+  } catch (error) {
+    scopeLog.error('createCredential threw', error);
+    return failure('NotAllowedError', MESSAGES.NotAllowedError);
   }
-
-  return { ok: true, data: result.data };
 }
 
 export function unknownSender(): WebauthResult<never> {

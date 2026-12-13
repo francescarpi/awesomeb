@@ -9,6 +9,7 @@ export function iniWebAuth() {
     func: (
       webauthGet: (options: unknown) => Promise<WebauthResult>,
       webauthCreate: (options: unknown) => Promise<WebauthResult>,
+      webauthAvailable: () => Promise<boolean>,
     ) => {
       if (!navigator.credentials || typeof PublicKeyCredential === 'undefined') return;
 
@@ -77,18 +78,26 @@ export function iniWebAuth() {
         return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
       }
 
-      function withSignal<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise<T> {
-        if (!signal) return promise;
+      function withSignal<T>(start: () => Promise<T>, signal?: AbortSignal | null): Promise<T> {
+        if (!signal) return start();
         if (signal.aborted) return Promise.reject(abortReason(signal));
         return new Promise<T>((resolve, reject) => {
           const onAbort = () => reject(abortReason(signal));
           signal.addEventListener('abort', onAbort, { once: true });
-          promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+          start()
+            .then(resolve, reject)
+            .finally(() => signal.removeEventListener('abort', onAbort));
         });
       }
 
       function untilAborted(signal?: AbortSignal | null): Promise<never> {
-        return withSignal(new Promise<never>(() => {}), signal);
+        return withSignal(() => new Promise<never>(() => {}), signal);
+      }
+
+      let availability: Promise<boolean> | undefined;
+      function isAvailable() {
+        availability ??= webauthAvailable().catch(() => false);
+        return availability;
       }
 
       function unwrap<T>(result: WebauthResult): T {
@@ -213,46 +222,47 @@ export function iniWebAuth() {
       navigator.credentials.get = (options?: CredentialRequestOptions) => {
         if (!options?.publicKey) return nativeGet(options);
         if (options.mediation === 'conditional') return untilAborted(options.signal);
+        const publicKey = options.publicKey;
         return withSignal(
-          webauthGet(serialize(options.publicKey)).then((r) => assertion(unwrap<GetData>(r))),
+          () => webauthGet(serialize(publicKey)).then((r) => assertion(unwrap<GetData>(r))),
           options.signal,
         );
       };
 
       navigator.credentials.create = (options?: CredentialCreationOptions) => {
         if (!options?.publicKey) return nativeCreate(options);
+        const publicKey = options.publicKey;
         return withSignal(
-          webauthCreate(serialize(options.publicKey)).then((r) =>
-            attestation(unwrap<CreateData>(r)),
-          ),
+          () => webauthCreate(serialize(publicKey)).then((r) => attestation(unwrap<CreateData>(r))),
           options.signal,
         );
       };
 
       const PKC = PublicKeyCredential as unknown as Record<string, unknown>;
-      PKC.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(true);
+      PKC.isUserVerifyingPlatformAuthenticatorAvailable = isAvailable;
       PKC.isConditionalMediationAvailable = () => Promise.resolve(false);
       if (typeof PKC.getClientCapabilities === 'function') {
         PKC.getClientCapabilities = () =>
-          Promise.resolve({
+          isAvailable().then((available) => ({
             conditionalCreate: false,
             conditionalGet: false,
-            hybridTransport: true,
-            passkeyPlatformAuthenticator: true,
-            userVerifyingPlatformAuthenticator: true,
+            hybridTransport: available,
+            passkeyPlatformAuthenticator: available,
+            userVerifyingPlatformAuthenticator: available,
             relatedOrigins: false,
             signalAllAcceptedCredentials: false,
             signalCurrentUserDetails: false,
             signalUnknownCredential: false,
-            'extension:credProps': true,
-            'extension:largeBlob': true,
-            'extension:prf': true,
-          });
+            'extension:credProps': available,
+            'extension:largeBlob': available,
+            'extension:prf': available,
+          }));
       }
     },
     args: [
       (options: unknown) => ipcRenderer.invoke('webauth:get', { publicKey: options }),
       (options: unknown) => ipcRenderer.invoke('webauth:create', { publicKey: options }),
+      () => ipcRenderer.invoke('webauth:available'),
     ],
   });
 }

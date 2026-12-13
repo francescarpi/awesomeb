@@ -1,6 +1,6 @@
 import { Browser } from '@/core';
 import log from 'electron-log';
-import { webauthGet, webauthCreate, unknownSender } from './webauth';
+import { webauthGet, webauthCreate, unknownSender, isWebauthAvailable } from './webauth';
 import { createHandler } from '@/utils';
 import { type IpcMainInvokeEvent } from 'electron';
 
@@ -22,6 +22,7 @@ export function setupWebauthIpc(browser: Browser) {
 
       return webauthGet(event, tabData, publicKey);
     },
+    { logArgs: false },
   );
 
   //--------------------------------------------------------------------------------------
@@ -39,5 +40,9 @@ export function setupWebauthIpc(browser: Browser) {
 
       return webauthCreate(event, tabData, publicKey);
     },
+    { logArgs: false },
   );
+
+  //--------------------------------------------------------------------------------------
+  createHandler('webauth:available', 'handle', browser, [], async () => isWebauthAvailable());
 }
