@@ -67,8 +67,8 @@ describe('System location access', () => {
     expect(fakeManager.requestWhenInUseAuthorization).toHaveBeenCalledTimes(1);
   });
 
-  test('does not ask macOS again once it has an answer', async () => {
-    fakeManager.status = 2;
+  test('grants without asking macOS again once it is authorized', async () => {
+    fakeManager.status = 3;
     const { withSystemLocationAccess } = await loadModule();
     const callback = vi.fn();
 
@@ -79,7 +79,19 @@ describe('System location access', () => {
     expect(fakeManager.requestWhenInUseAuthorization).not.toHaveBeenCalled();
   });
 
-  test('grants after the wait limit when macOS never answers', async () => {
+  test.each([1, 2])('denies the page when macOS has status %i', async (status) => {
+    fakeManager.status = status;
+    const { withSystemLocationAccess } = await loadModule();
+    const callback = vi.fn();
+
+    withSystemLocationAccess(callback)(true);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(callback).toHaveBeenCalledWith(false);
+    expect(fakeManager.requestWhenInUseAuthorization).not.toHaveBeenCalled();
+  });
+
+  test('denies after the wait limit when macOS never answers', async () => {
     const { withSystemLocationAccess } = await loadModule();
     const callback = vi.fn();
 
@@ -88,10 +100,10 @@ describe('System location access', () => {
     expect(callback).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1_500);
-    expect(callback).toHaveBeenCalledWith(true);
+    expect(callback).toHaveBeenCalledWith(false);
   });
 
-  test('does not ask macOS when the app has no location usage description', async () => {
+  test('denies without asking macOS when the app has no location usage description', async () => {
     bundle.usageDescription = null;
     const { withSystemLocationAccess } = await loadModule();
     const callback = vi.fn();
@@ -99,7 +111,7 @@ describe('System location access', () => {
     withSystemLocationAccess(callback)(true);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(callback).toHaveBeenCalledWith(true);
+    expect(callback).toHaveBeenCalledWith(false);
     expect(fakeManager.requestWhenInUseAuthorization).not.toHaveBeenCalled();
   });
 

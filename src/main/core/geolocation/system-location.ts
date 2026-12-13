@@ -16,7 +16,7 @@ interface ILocationManager {
 }
 
 let manager: ILocationManager | null | undefined;
-let pending: Promise<void> | null = null;
+let pending: Promise<boolean> | null = null;
 
 async function getManager(): Promise<ILocationManager | null> {
   if (manager === undefined) {
@@ -44,10 +44,10 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function requestAccess(): Promise<void> {
+async function requestAccess(): Promise<boolean> {
   const locationManager = await getManager();
   if (!locationManager) {
-    return;
+    return false;
   }
 
   const status = () => Number(locationManager.authorizationStatus());
@@ -64,22 +64,22 @@ async function requestAccess(): Promise<void> {
   const finalStatus = status();
   if (AUTHORIZED_STATUSES.includes(finalStatus)) {
     scopeLog.info(`macOS location access is granted (status ${finalStatus})`);
-    return;
+    return true;
   }
 
-  scopeLog.warn(
-    `macOS location access is not granted (status ${finalStatus}); pages will not get a position`,
-  );
+  scopeLog.warn(`macOS location access is not granted (status ${finalStatus}); denying the page`);
+  return false;
 }
 
-export function ensureSystemLocationAccess(): Promise<void> {
+export function ensureSystemLocationAccess(): Promise<boolean> {
   if (process.platform !== 'darwin') {
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
 
   pending ??= requestAccess()
     .catch((error) => {
       scopeLog.error('Could not request macOS location access', error);
+      return true;
     })
     .finally(() => {
       pending = null;
@@ -96,6 +96,6 @@ export function withSystemLocationAccess(
       callback(false);
       return;
     }
-    void ensureSystemLocationAccess().then(() => callback(true));
+    void ensureSystemLocationAccess().then(callback);
   };
 }
