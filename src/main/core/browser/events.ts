@@ -457,6 +457,7 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on('tabpreview:split', async (window: Window, tabData: IDesConTab) => {
     browser.toRenderer.refreshTabSwitcher(window);
     browser.toRenderer.refreshTabContainers(window);
+    browser.toRenderer.refreshLayoutData(window);
     browser.toRenderer.refreshURLBar(window, tabData);
     browser.toRenderer.refreshDesktops(window);
     browser.refreshMainMenu();
