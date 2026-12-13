@@ -17,6 +17,7 @@ import {
   Bookmarks,
   Favicons,
   tabTags,
+  safeBrowsing,
 } from '@/core';
 import { Desktop } from '@/core/desktop/desktop';
 import { TabContainer } from '@/core/tab/tab-container';
@@ -849,6 +850,11 @@ export class Browser {
   }
 
   openTabPreview(win: Window, parent: Tab, url: string) {
+    if (safeBrowsing.check(url)) {
+      this.openURL(url, { selectTab: true });
+      return;
+    }
+
     const previewTab = new Tab(this, this.idGenerator.nextTabId, {
       partition: parent.partition,
       suspended: false,

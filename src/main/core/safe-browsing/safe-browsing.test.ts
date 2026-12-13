@@ -100,13 +100,55 @@ describe('SafeBrowsing', () => {
     safeBrowsing.disable();
   });
 
-  test('stops warning about a host the user chose to visit', async () => {
+  test('stops warning only about the exact URL the user chose to visit', async () => {
     await safeBrowsing.enable();
 
     safeBrowsing.allow('https://phish.example/login');
 
-    expect(safeBrowsing.check('https://phish.example/other')).toBeNull();
+    expect(safeBrowsing.check('https://phish.example/login')).toBeNull();
+    expect(safeBrowsing.check('https://phish.example/other')).toBe('blocklist');
     safeBrowsing.disable();
+  });
+
+  test('retries the download with backoff when there is no engine', async () => {
+    vi.useFakeTimers();
+    try {
+      fromLists
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockRejectedValueOnce(new Error('offline'));
+
+      await safeBrowsing.enable();
+      expect(safeBrowsing.isReady).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      expect(fromLists).toHaveBeenCalledTimes(2);
+      expect(safeBrowsing.isReady).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      expect(fromLists).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      expect(fromLists).toHaveBeenCalledTimes(3);
+      expect(safeBrowsing.isReady).toBe(true);
+    } finally {
+      safeBrowsing.disable();
+      vi.useRealTimers();
+    }
+  });
+
+  test('stops retrying once disabled', async () => {
+    vi.useFakeTimers();
+    try {
+      fromLists.mockRejectedValue(new Error('offline'));
+
+      await safeBrowsing.enable();
+      safeBrowsing.disable();
+      await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+      expect(fromLists).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('stops checking once disabled', async () => {

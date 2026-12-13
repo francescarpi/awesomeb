@@ -523,6 +523,18 @@ export class Tab extends UIView {
     }
 
     scopeLog.warn(`Blocked navigation of Tab ${this.id} to ${url}: ${threat}`);
+
+    if (this.isTabPreview) {
+      const parent = this._parent;
+      setImmediate(() => {
+        if (parent) {
+          this.browser.closeTabPreview(parent.id);
+        }
+        this.browser.openURL(url, { selectTab: true });
+      });
+      return true;
+    }
+
     this.clearSafeBrowsingWarning();
     this._safeBrowsingWarning = new SafeBrowsingWarning(this, url, threat);
     this.browser.eventsChannel.emit('tab:safe-browsing-warning-did-change', this, true);

@@ -94,6 +94,13 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
   });
 
   //--------------------------------------------------------------------------------------
+  tab.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument && tab.guardNavigation(details.url)) {
+      tab.webContents.stop();
+    }
+  });
+
+  //--------------------------------------------------------------------------------------
   tab.webContents.on('did-start-loading', () => {
     tab.setLoading(true);
   });

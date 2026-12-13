@@ -11,6 +11,8 @@ describe('hasLookalikeHostname', () => {
     ['cyrillic lookalike on a cyrillic ccTLD', new URL('https://аре.ru').hostname, false],
     ['latin IDN with accents', new URL('https://café.com').hostname, false],
     ['cyrillic word that is not a lookalike', new URL('https://привет.com').hostname, false],
+    ['numeric label next to a latin IDN', new URL('https://2024.münchen.de').hostname, false],
+    ['hyphenated numeric label on .com', new URL('https://123-456.café.com').hostname, false],
   ])('%s', (_name, hostname, expected) => {
     expect(hasLookalikeHostname(hostname)).toBe(expected);
   });

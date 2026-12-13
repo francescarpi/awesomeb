@@ -15,13 +15,17 @@ export const SAFE_BROWSING_LISTS = [
 
 const ENGINE_CACHE_FILE = 'safe-browsing-engine.bin';
 const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
+const RETRY_INITIAL_DELAY_MS = 60 * 1000;
+const RETRY_MAX_DELAY_MS = 30 * 60 * 1000;
 
 export class SafeBrowsing {
   private _engine: ElectronBlocker | null = null;
   private _enabled = false;
   private _loading: Promise<void> | null = null;
   private _refreshTimer: NodeJS.Timeout | null = null;
-  private readonly _allowedHosts = new Set<string>();
+  private _retryTimer: NodeJS.Timeout | null = null;
+  private _retryDelay = RETRY_INITIAL_DELAY_MS;
+  private readonly _allowedUrls = new Set<string>();
 
   get isEnabled(): boolean {
     return this._enabled;
@@ -54,14 +58,38 @@ export class SafeBrowsing {
         loadCosmeticFilters: false,
       });
       this._engine = engine;
+      this._retryDelay = RETRY_INITIAL_DELAY_MS;
       await fs.writeFile(this.cachePath, engine.serialize()).catch((error) => {
         scopeLog.warn('Could not cache the safe browsing engine:', error);
       });
       return true;
     } catch (error) {
       scopeLog.error('Could not download the safe browsing lists:', error);
+      this.scheduleRetry();
       return false;
     }
+  }
+
+  private scheduleRetry(): void {
+    if (!this._enabled || this._engine || this._retryTimer) {
+      return;
+    }
+
+    const delay = this._retryDelay;
+    this._retryDelay = Math.min(delay * 2, RETRY_MAX_DELAY_MS);
+    this._retryTimer = setTimeout(() => {
+      this._retryTimer = null;
+      void this.download();
+    }, delay);
+    this._retryTimer.unref?.();
+  }
+
+  private clearRetry(): void {
+    if (this._retryTimer) {
+      clearTimeout(this._retryTimer);
+      this._retryTimer = null;
+    }
+    this._retryDelay = RETRY_INITIAL_DELAY_MS;
   }
 
   private async load(): Promise<void> {
@@ -96,6 +124,7 @@ export class SafeBrowsing {
 
   disable(): void {
     this._enabled = false;
+    this.clearRetry();
     if (this._refreshTimer) {
       clearInterval(this._refreshTimer);
       this._refreshTimer = null;
@@ -111,11 +140,7 @@ export class SafeBrowsing {
   }
 
   allow(url: string): void {
-    try {
-      this._allowedHosts.add(new URL(url).hostname);
-    } catch {
-      scopeLog.warn(`Could not allow invalid URL ${url}`);
-    }
+    this._allowedUrls.add(url);
   }
 
   check(url: string): TSafeBrowsingThreat | null {
@@ -134,7 +159,7 @@ export class SafeBrowsing {
       return null;
     }
 
-    if (this._allowedHosts.has(parsed.hostname)) {
+    if (this._allowedUrls.has(url)) {
       return null;
     }
 

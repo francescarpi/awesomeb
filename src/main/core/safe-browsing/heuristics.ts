@@ -3,6 +3,7 @@ import type { TSafeBrowsingThreat } from '~/types';
 
 const CONFUSABLE_SCRIPTS = [/\p{Script=Cyrillic}/u, /\p{Script=Greek}/u, /\p{Script=Armenian}/u];
 const LATIN = /\p{Script=Latin}/u;
+const CYRILLIC = /\p{Script=Cyrillic}/u;
 const LATIN_LOOKALIKE_CYRILLIC = /^[аеорсхуіјѕԁһӏԛԝʼ0-9-]+$/u;
 const CYRILLIC_COUNTRY_TLDS = new Set([
   'ru',
@@ -25,7 +26,12 @@ function isLookalikeLabel(label: string, tld: string): boolean {
   }
 
   const asciiTld = /^[a-z]+$/.test(tld);
-  return asciiTld && !CYRILLIC_COUNTRY_TLDS.has(tld) && LATIN_LOOKALIKE_CYRILLIC.test(label);
+  return (
+    asciiTld &&
+    !CYRILLIC_COUNTRY_TLDS.has(tld) &&
+    CYRILLIC.test(label) &&
+    LATIN_LOOKALIKE_CYRILLIC.test(label)
+  );
 }
 
 export function hasLookalikeHostname(hostname: string): boolean {

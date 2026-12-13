@@ -93,7 +93,7 @@ export function setupConfigIPC(browser: Browser) {
       }
 
       if (safeBrowsingChanged) {
-        await safeBrowsing.apply(newConfig.safeBrowsingEnabled);
+        void safeBrowsing.apply(newConfig.safeBrowsingEnabled);
       }
 
       for (const window of browser.windows) {
