@@ -36,6 +36,8 @@ jobs:
 
       - name: Fetch latest release metadata
         working-directory: docs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-latest-release.mjs
 
       - uses: withastro/action@v6

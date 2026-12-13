@@ -89,6 +89,7 @@ async function main() {
       headers: {
         'User-Agent': USER_AGENT,
         Accept: 'application/vnd.github+json',
+        ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
       },
     });
     if (!res.ok) {
