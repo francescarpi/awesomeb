@@ -432,6 +432,7 @@ export class Window extends UIWindow {
 
     tabData.tab.resume();
 
+    this.hideTooltip();
     this.addView(tabData.tab);
 
     this.selectTab(tabData.tab.id);
@@ -468,6 +469,7 @@ export class Window extends UIWindow {
     if (tab.suspended) {
       tab.resume();
 
+      this.hideTooltip();
       this.addView(tab);
       this.renderViews();
       this.browser.eventsChannel.emit('window:selected-tab-did-change', this, result);
