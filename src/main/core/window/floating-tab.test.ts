@@ -96,17 +96,63 @@ describe('Floating tab', () => {
     });
   });
 
-  test('minimize hides it until the next desktop change', async () => {
+  test('collapsing keeps only the header and survives desktop changes', async () => {
     const { tab, desktop } = await openActiveTab('http://example.com');
     window.setFloatingTab(tab.id);
     window.selectDesktop(desktop.id + 1);
+    const full = window.floatingBounds;
 
-    window.minimizeFloatingTab();
-    expect(window.floatingTabShown).toBeNull();
-    expect(window.isFloatingTab(tab.id)).toBe(true);
+    window.toggleFloatingTabCollapsed();
+
+    expect(window.floatingCollapsed).toBe(true);
+    expect(window.floatingTabShown?.tab).toBe(tab);
+    expect(window.floatingTabContentShown).toBeNull();
+    expect(window.floatingFrameBounds).toEqual({ ...full, height: FLOATING_TAB_HEADER_HEIGHT });
+    expect(browser.renderer.floatingTabData(window)?.collapsed).toBe(true);
 
     window.selectDesktop(desktop.id + 2);
-    expect(window.floatingTabShown?.tab).toBe(tab);
+    expect(window.floatingCollapsed).toBe(true);
+
+    window.toggleFloatingTabCollapsed();
+    expect(window.floatingTabContentShown?.tab).toBe(tab);
+    expect(window.floatingFrameBounds).toEqual(full);
+  });
+
+  test('moving a collapsed frame keeps the expanded size', async () => {
+    const { tab, desktop } = await openActiveTab('http://example.com');
+    window.setFloatingTab(tab.id);
+    window.selectDesktop(desktop.id + 1);
+    window.setFloatingBounds({ x: 10, y: 10, width: 300, height: 250 });
+    window.toggleFloatingTabCollapsed();
+
+    const { height: winHeight } = window.bounds;
+    const applied = window.setFloatingBounds({
+      x: 20,
+      y: 5000,
+      width: 300,
+      height: FLOATING_TAB_HEADER_HEIGHT,
+    });
+
+    expect(applied).toEqual({
+      x: 20,
+      y: winHeight - FLOATING_TAB_HEADER_HEIGHT,
+      width: 300,
+      height: FLOATING_TAB_HEADER_HEIGHT,
+    });
+
+    window.toggleFloatingTabCollapsed();
+    expect(window.floatingBounds).toEqual({ x: 20, y: winHeight - 250, width: 300, height: 250 });
+  });
+
+  test('marking a tab starts expanded', async () => {
+    const first = await openActiveTab('http://one.example');
+    const second = await openActiveTab('http://two.example');
+    window.setFloatingTab(first.tab.id);
+    window.toggleFloatingTabCollapsed();
+
+    window.setFloatingTab(second.tab.id);
+
+    expect(window.floatingCollapsed).toBe(false);
   });
 
   test('is hidden while its desktop is locked', async () => {

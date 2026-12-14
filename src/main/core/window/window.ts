@@ -45,7 +45,7 @@ export class Window extends UIWindow {
   private _whoInitiateRequireAttention: TTabId | null = null;
   private _floatingTabId: TTabId | null = null;
   private _floatingBounds: Rectangle | null = null;
-  private _floatingMinimized = false;
+  private _floatingCollapsed = false;
   private _floatingRaised = false;
   public readonly prompts = new PromptsManager(this);
 
@@ -123,7 +123,6 @@ export class Window extends UIWindow {
     this._unlockedDesktop = null;
     this._selectedDesktopId = id;
     this._desktopVisit++;
-    this._floatingMinimized = false;
 
     if (relocked) {
       this.browser.eventsChannel.emit('window:desktop-did-relock', this, relocked);
@@ -718,7 +717,7 @@ export class Window extends UIWindow {
 
   get floatingTabShown(): IDesConTab | null {
     const data = this.floatingTab;
-    if (!data || this._floatingMinimized || this.fullScreen) {
+    if (!data || this.fullScreen) {
       return null;
     }
 
@@ -750,7 +749,7 @@ export class Window extends UIWindow {
 
     this._lowerFloatingTab();
     this._floatingTabId = id;
-    this._floatingMinimized = false;
+    this._floatingCollapsed = false;
 
     if (id === null) {
       if (this.hasView(FLOATING_TAB_VIEW_ID)) {
@@ -777,29 +776,43 @@ export class Window extends UIWindow {
     return this.setFloatingTab(null);
   }
 
-  minimizeFloatingTab() {
-    if (this._floatingMinimized || this._floatingTabId === null) {
-      return;
-    }
-    this._floatingMinimized = true;
-    this.renderViews();
+  get floatingTabContentShown(): IDesConTab | null {
+    return this._floatingCollapsed ? null : this.floatingTabShown;
   }
 
-  get floatingBounds(): Rectangle {
-    const { width: winWidth, height: winHeight } = this.bounds;
+  get floatingCollapsed(): boolean {
+    return this._floatingCollapsed;
+  }
+
+  toggleFloatingTabCollapsed() {
+    if (this._floatingTabId === null) {
+      return;
+    }
+    this._floatingCollapsed = !this._floatingCollapsed;
+    this.renderViews();
+    this.browser.toRenderer.refreshFloatingTab(this);
+  }
+
+  private get _requestedFloatingBounds(): Rectangle {
     const area = this.tabsArea;
-    const requested = this._floatingBounds ?? {
-      x: area.x + area.width - FLOATING_TAB_DEFAULT_WIDTH - LAYOUT_MARGIN * 2,
-      y: area.y + area.height - FLOATING_TAB_DEFAULT_HEIGHT - LAYOUT_MARGIN * 2,
-      width: FLOATING_TAB_DEFAULT_WIDTH,
-      height: FLOATING_TAB_DEFAULT_HEIGHT,
-    };
+    return (
+      this._floatingBounds ?? {
+        x: area.x + area.width - FLOATING_TAB_DEFAULT_WIDTH - LAYOUT_MARGIN * 2,
+        y: area.y + area.height - FLOATING_TAB_DEFAULT_HEIGHT - LAYOUT_MARGIN * 2,
+        width: FLOATING_TAB_DEFAULT_WIDTH,
+        height: FLOATING_TAB_DEFAULT_HEIGHT,
+      }
+    );
+  }
+
+  private _clampFloatingBounds(requested: Rectangle, minHeight: number): Rectangle {
+    const { width: winWidth, height: winHeight } = this.bounds;
 
     const clamp = (value: number, min: number, max: number) =>
       Math.round(Math.min(Math.max(value, min), Math.max(min, max)));
 
     const width = clamp(requested.width, FLOATING_TAB_MIN_WIDTH, winWidth);
-    const height = clamp(requested.height, FLOATING_TAB_MIN_HEIGHT, winHeight);
+    const height = clamp(requested.height, minHeight, winHeight);
 
     return {
       x: clamp(requested.x, 0, winWidth - width),
@@ -807,6 +820,21 @@ export class Window extends UIWindow {
       width,
       height,
     };
+  }
+
+  get floatingBounds(): Rectangle {
+    return this._clampFloatingBounds(this._requestedFloatingBounds, FLOATING_TAB_MIN_HEIGHT);
+  }
+
+  get floatingFrameBounds(): Rectangle {
+    if (!this._floatingCollapsed) {
+      return this.floatingBounds;
+    }
+
+    return this._clampFloatingBounds(
+      { ...this._requestedFloatingBounds, height: FLOATING_TAB_HEADER_HEIGHT },
+      FLOATING_TAB_HEADER_HEIGHT,
+    );
   }
 
   get floatingContentBounds(): Rectangle {
@@ -821,17 +849,23 @@ export class Window extends UIWindow {
 
   setFloatingBounds(bounds: Rectangle): Rectangle {
     if ([bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)) {
-      this._floatingBounds = { ...bounds };
-      this._floatingBounds = this.floatingBounds;
+      if (this._floatingCollapsed) {
+        const height = this.floatingBounds.height;
+        this._floatingBounds = { ...bounds, height: FLOATING_TAB_HEADER_HEIGHT };
+        this._floatingBounds = { ...this.floatingFrameBounds, height };
+      } else {
+        this._floatingBounds = { ...bounds };
+        this._floatingBounds = this.floatingBounds;
+      }
     }
 
     const shown = this.floatingTabShown;
     if (shown) {
       this.getView<FloatingTabFrame>(FLOATING_TAB_VIEW_ID)?.refreshBounds(this);
-      shown.tab.refreshBounds(this);
+      this.floatingTabContentShown?.tab.refreshBounds(this);
     }
 
-    return this.floatingBounds;
+    return this.floatingFrameBounds;
   }
 
   private _syncFloatingTabOrder() {

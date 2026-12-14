@@ -17,6 +17,6 @@ export class FloatingTabFrame extends UIPageView {
   }
 
   refreshBounds(window: Window, options?: IViewBoundsOptions) {
-    this.setBounds(window.floatingBounds, options);
+    this.setBounds(window.floatingFrameBounds, options);
   }
 }

@@ -349,7 +349,8 @@ export class BrowserRenderer {
       loading: tab.loading,
       desktopId: desktop.id,
       desktopLabel: desktop.longName || desktop.shortName || '',
-      bounds: window.floatingBounds,
+      collapsed: window.floatingCollapsed,
+      bounds: window.floatingFrameBounds,
     };
   }
 

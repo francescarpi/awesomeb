@@ -304,8 +304,9 @@
     "helpSelect": "Seleccionar la pestaña marcada con esa letra (ej., a, b, c, ...)"
   },
   "floatingTab": {
-    "goToTab": "Ir al tab",
-    "minimize": "Ocultar hasta el próximo cambio de escritorio",
+    "goToTab": "Ir a la pestaña",
+    "collapse": "Plegar a la cabecera",
+    "expand": "Desplegar",
     "unmark": "Dejar de mostrar en todos los escritorios",
     "loading": "Cargando..."
   },

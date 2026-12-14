@@ -65,8 +65,8 @@ export function setupWindowIPC(browser: Browser) {
           await win.selectTab(data.tab.id);
           data.tab.focus();
           break;
-        case 'minimize':
-          win.minimizeFloatingTab();
+        case 'toggle-collapse':
+          win.toggleFloatingTabCollapsed();
           break;
         case 'unmark':
           win.setFloatingTab(null);

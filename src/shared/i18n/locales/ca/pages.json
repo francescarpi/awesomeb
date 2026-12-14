@@ -305,7 +305,8 @@
   },
   "floatingTab": {
     "goToTab": "Ves a la pestanya",
-    "minimize": "Amaga fins al proper canvi d'escriptori",
+    "collapse": "Plega a la capçalera",
+    "expand": "Desplega",
     "unmark": "Deixa de mostrar a tots els escriptoris",
     "loading": "Carregant..."
   },

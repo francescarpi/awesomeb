@@ -33,7 +33,7 @@ export interface ILayoutData {
   animated: boolean;
 }
 
-export type TFloatingTabAction = 'select' | 'minimize' | 'unmark';
+export type TFloatingTabAction = 'select' | 'toggle-collapse' | 'unmark';
 
 export interface IFloatingTabData {
   tabId: number;
@@ -43,5 +43,6 @@ export interface IFloatingTabData {
   loading: boolean;
   desktopId: number;
   desktopLabel: string;
+  collapsed: boolean;
   bounds: Rectangle;
 }

@@ -305,7 +305,8 @@
   },
   "floatingTab": {
     "goToTab": "Go to tab",
-    "minimize": "Hide until the next desktop change",
+    "collapse": "Collapse to the header",
+    "expand": "Expand",
     "unmark": "Stop showing on all desktops",
     "loading": "Loading..."
   },
