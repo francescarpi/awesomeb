@@ -383,6 +383,33 @@ describe('Window Selecdt Tab', () => {
     window.createDefaultDesktops();
   });
 
+  test('should hide the tooltip when resuming a suspended tab', async () => {
+    const result = await browser.openURL('http://example.com');
+    const { tab } = result!;
+    await window.selectTab(tab.id);
+    await window.suspendTab(tab.id);
+    expect(tab.suspended).toBe(true);
+
+    window.showTooltip('tooltip', 10, 10);
+    expect(window.getView('tooltip')).not.toBeNull();
+
+    await window.selectTab(tab.id);
+
+    expect(tab.suspended).toBe(false);
+    expect(window.getView('tooltip')).toBeNull();
+  });
+
+  test('should keep the tooltip when selecting an active tab', async () => {
+    const result = await browser.openURL('http://example.com');
+    const { tab } = result!;
+    await window.selectTab(tab.id);
+
+    window.showTooltip('tooltip', 10, 10);
+    await window.selectTab(tab.id);
+
+    expect(window.getView('tooltip')).not.toBeNull();
+  });
+
   test('should select a tab by id', async () => {
     const result = await browser.openURL('http://example.com');
     expect(result).not.toBeNull();
@@ -1275,6 +1302,18 @@ describe('Window Open Closed Tab', () => {
     window.openClosedTab(tab.id);
 
     expect(tab.isClosed).toBe(false);
+  });
+
+  test('should hide the tooltip when reopening a closed tab', async () => {
+    const result = await browser.openURL('http://example.com');
+    const { tab } = result!;
+    await window.selectTab(tab.id);
+
+    await browser.closeTab(tab.id);
+    window.showTooltip('tooltip', 10, 10);
+    window.openClosedTab(tab.id);
+
+    expect(window.getView('tooltip')).toBeNull();
   });
 
   test('should resume a closed tab (suspended = false)', async () => {
