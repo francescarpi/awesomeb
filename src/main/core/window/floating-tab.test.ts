@@ -350,4 +350,47 @@ describe('Floating tab', () => {
     window.toggleFloatingTabCollapsed();
     expect(window.isTabOverlayVisible(floating.tab)).toBe(false);
   });
+
+  test('an overlay added later on the selected tab does not cover it', async () => {
+    trackChildViews();
+    const floating = await openActiveTab('http://floating.example');
+    window.addView(floating.tab);
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    const other = await openActiveTab('http://other.example');
+    window.addView(other.tab);
+    window.renderViews();
+
+    other.tab.setFailLoad(-105, 'NAME_NOT_RESOLVED', 'http://other.example');
+
+    expect(window.viewIndex(FLOATING_TAB_VIEW_ID)).toBeGreaterThan(
+      window.viewIndex(`${other.tab.viewId}fail-load`),
+    );
+  });
+
+  test('overlays of the selected tab are hidden while the floating tab is fullscreen', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    const other = await openActiveTab('http://other.example');
+
+    window.setFullScreenTab(floating.tab.id);
+    window.setFullScreen(true);
+
+    expect(window.isTabOverlayVisible(other.tab)).toBe(false);
+    expect(window.isTabOverlayVisible(floating.tab)).toBe(true);
+  });
+
+  test('on an empty desktop it stays below the other views', async () => {
+    trackChildViews();
+    window.moveViewToTop('tab-switcher');
+    const floating = await openActiveTab('http://floating.example');
+    window.addView(floating.tab);
+    window.setFloatingTab(floating.tab.id);
+
+    window.selectDesktop(floating.desktop.id + 1);
+    window.renderViews();
+
+    expect(window.viewIndex('tab-switcher')).toBeGreaterThan(window.viewIndex(floating.tab.viewId));
+  });
 });

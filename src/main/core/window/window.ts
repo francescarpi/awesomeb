@@ -1,4 +1,4 @@
-import { UIWindow, UITooltip, type IViewBoundsOptions, type IModalProps } from '@/ui';
+import { UIWindow, UITooltip, type IViewBoundsOptions, type IModalProps, type UIView } from '@/ui';
 import type { IProps, ISelectTabProps } from './types';
 import { Desktop, IDesktopProps, Browser, PromptsManager, Tab, TabContainer } from '@/core';
 import { isRemoteDebuggingEnabled } from '@/core/automation';
@@ -816,6 +816,9 @@ export class Window extends UIWindow {
   }
 
   isTabOverlayVisible(tab: Tab): boolean {
+    if (this.floatingFullScreen) {
+      return this.floatingTabContentShown?.tab === tab;
+    }
     return this.visibleSelectedTab?.tab === tab || this.floatingTabContentShown?.tab === tab;
   }
 
@@ -921,11 +924,17 @@ export class Window extends UIWindow {
     }
   }
 
+  private _isTabLayerView(view: UIView, floating: Tab): boolean {
+    return (
+      /^tab-\d+#/.test(view.viewId) && !view.viewId.startsWith(floating.viewId) && view.visible
+    );
+  }
+
   private _placeFloatingTab(floating: Tab) {
-    let anchor: Tab | null = null;
+    let anchor: UIView | null = null;
     let anchorIndex = -1;
     for (const view of this.views) {
-      if (!(view instanceof Tab) || view === floating || !view.visible) {
+      if (!this._isTabLayerView(view, floating)) {
         continue;
       }
       const index = this.viewIndex(view.viewId);
@@ -938,7 +947,7 @@ export class Window extends UIWindow {
     if (anchor) {
       this.moveViewAbove(FLOATING_TAB_VIEW_ID, anchor.viewId);
     } else {
-      this.moveViewToTop(FLOATING_TAB_VIEW_ID);
+      this.moveViewToBottom(FLOATING_TAB_VIEW_ID);
     }
     this.moveViewAbove(floating.viewId, FLOATING_TAB_VIEW_ID);
 
@@ -958,11 +967,7 @@ export class Window extends UIWindow {
     }
 
     return this.views.some(
-      (view) =>
-        view instanceof Tab &&
-        view !== floating &&
-        view.visible &&
-        this.viewIndex(view.viewId) > frameIndex,
+      (view) => this._isTabLayerView(view, floating) && this.viewIndex(view.viewId) > frameIndex,
     );
   }
 

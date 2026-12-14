@@ -44,6 +44,7 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on(
     'window:selected-desktop-did-change',
     async (window: Window, desktop: Desktop) => {
+      browser.toRenderer.refreshFloatingTab(window);
       const selectedTab = window.selectedTab?.desktop.id === desktop.id ? window.selectedTab : null;
 
       browser.toRenderer.refreshDesktops(window);
@@ -70,6 +71,7 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on(
     'window:desktop-lock-did-change',
     async (window: Window, desktop: Desktop) => {
+      browser.toRenderer.refreshFloatingTab(window);
       const selectedTab = window.selectedTab?.desktop.id === desktop.id ? window.selectedTab : null;
 
       browser.toRenderer.refreshTabContainers(window);
@@ -91,6 +93,7 @@ export function registerBrowserEvents(browser: Browser) {
   browser.eventsChannel.on(
     'desktop:protection-did-change',
     async (window: Window, _desktop: Desktop) => {
+      browser.toRenderer.refreshFloatingTab(window);
       browser.toRenderer.refreshDesktops(window);
       browser.toRenderer.refreshTabContainers(window);
       browser.toRenderer.refreshMediaSession(window);
