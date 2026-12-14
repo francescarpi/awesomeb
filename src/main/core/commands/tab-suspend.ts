@@ -38,6 +38,9 @@ export const Command: ICommand<ICommandParams> = {
     }
 
     const desktop = tabData.desktop;
+    if (desktop !== window.selectedDesktop) {
+      return;
+    }
 
     const lastAccessed = window.getLastAccessedTab({ desktop });
     if (!lastAccessed) {

@@ -153,6 +153,17 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
     ...menu1,
     { type: 'separator' },
     {
+      label: t('menu:contextTab.visibleOnAllDesktops'),
+      icon: getIcon(window.isFloatingTab(tab.id) ? EIcon.Unpin : EIcon.Pin),
+      type: 'checkbox',
+      checked: window.isFloatingTab(tab.id),
+      enabled: !tab.suspended,
+      click: async () => {
+        await browser.performCommand(window, 'toggle-floating-tab', { tabId: tab.id });
+      },
+    },
+    { type: 'separator' },
+    {
       label: tab.isMuted ? t('menu:contextTab.unmute') : t('menu:contextTab.mute'),
       icon: getIcon(tab.isMuted ? EIcon.Unmute : EIcon.Mute),
       click: async () => {

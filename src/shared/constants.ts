@@ -74,6 +74,13 @@ export const SIDEBAR_MAX_WIDTH_RATIO = 0.4;
 
 export const BORDER_WIDTH = 2;
 
+export const FLOATING_TAB_HEADER_HEIGHT = 36;
+export const FLOATING_TAB_BORDER = 6;
+export const FLOATING_TAB_MIN_WIDTH = 280;
+export const FLOATING_TAB_MIN_HEIGHT = 200;
+export const FLOATING_TAB_DEFAULT_WIDTH = 480;
+export const FLOATING_TAB_DEFAULT_HEIGHT = 320;
+
 // Duration (ms) of the animated layout transitions (sidebar toggle, area
 // maximize). Shared between the main process (bounds interpolation) and the
 // renderer (CSS transition) so both stay in sync.

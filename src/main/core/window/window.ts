@@ -1,4 +1,4 @@
-import { UIWindow, UITooltip, type IViewBoundsOptions, type IModalProps } from '@/ui';
+import { UIWindow, UITooltip, type IViewBoundsOptions, type IModalProps, type UIView } from '@/ui';
 import type { IProps, ISelectTabProps } from './types';
 import { Desktop, IDesktopProps, Browser, PromptsManager, Tab, TabContainer } from '@/core';
 import { isRemoteDebuggingEnabled } from '@/core/automation';
@@ -10,7 +10,18 @@ import {
   SYSTEM_MODALS,
   TAB_REQUEST_MODALS,
 } from './constants';
-import { MAX_SPLIT_TABS } from '~/constants';
+import {
+  MAX_SPLIT_TABS,
+  FLOATING_TAB_BORDER,
+  FLOATING_TAB_DEFAULT_HEIGHT,
+  FLOATING_TAB_DEFAULT_WIDTH,
+  FLOATING_TAB_HEADER_HEIGHT,
+  FLOATING_TAB_MIN_HEIGHT,
+  FLOATING_TAB_MIN_WIDTH,
+  LAYOUT_MARGIN,
+} from '~/constants';
+import type { Rectangle } from 'electron';
+import { FloatingTabFrame, FLOATING_TAB_VIEW_ID } from './floating-tab';
 import {
   IContextualModalParams,
   IDesCon,
@@ -32,6 +43,11 @@ export class Window extends UIWindow {
   private _unlockedDesktop: Desktop | null = null;
   private _desktopVisit = 0;
   private _whoInitiateRequireAttention: TTabId | null = null;
+  private _floatingTabId: TTabId | null = null;
+  private _floatingBounds: Rectangle | null = null;
+  private _floatingCollapsed = false;
+  private _fullScreenTabId: TTabId | null = null;
+  private _floatingRaised = false;
   public readonly prompts = new PromptsManager(this);
 
   constructor(
@@ -516,6 +532,8 @@ export class Window extends UIWindow {
       this.browser.closeTabPreview(tab.id);
     }
 
+    this.clearFloatingTab(tab.id);
+
     tab.saveHistory();
     tab.suspend();
 
@@ -589,6 +607,8 @@ export class Window extends UIWindow {
       view.checkVisibility(this);
     }
 
+    this._syncFloatingTabOrder();
+
     // Tabs are refreshed first: the views attached to a tab (find-in-page bar,
     // fail-load and certificate-error overlays, tab preview) are positioned
     // relative to the tab, and they read its TARGET bounds. If a tab were
@@ -640,6 +660,9 @@ export class Window extends UIWindow {
 
   setFullScreen(fullScreen: boolean) {
     super.setFullScreen(fullScreen);
+    if (!fullScreen) {
+      this._fullScreenTabId = null;
+    }
     this.renderViews();
   }
 
@@ -683,6 +706,311 @@ export class Window extends UIWindow {
     this.modal.closeContextual();
     this.renderViews();
     this.browser.eventsChannel.emit('window:contextual-menu-closed', this);
+  }
+
+  get floatingTab(): IDesConTab | null {
+    if (this._floatingTabId === null) {
+      return null;
+    }
+    return this.getTab(this._floatingTabId);
+  }
+
+  isFloatingTab(id: TTabId): boolean {
+    return this._floatingTabId === id;
+  }
+
+  get floatingTabShown(): IDesConTab | null {
+    const data = this.floatingTab;
+    if (!data || (this.fullScreen && this._fullScreenTabId !== data.tab.id)) {
+      return null;
+    }
+
+    const { desktop, tab } = data;
+    if (
+      tab.suspended ||
+      tab.isClosed ||
+      desktop === this.selectedDesktop ||
+      this.isDesktopLocked(desktop) ||
+      this.isSelectedDesktopLocked
+    ) {
+      return null;
+    }
+
+    return data;
+  }
+
+  setFloatingTab(id: TTabId | null): boolean {
+    if (id !== null) {
+      const data = this.getTab(id);
+      if (!data || data.tab.isClosed || data.tab.suspended) {
+        return false;
+      }
+    }
+
+    if (this._floatingTabId === id) {
+      return true;
+    }
+
+    this._lowerFloatingTab();
+    this._floatingTabId = id;
+    this._floatingCollapsed = false;
+
+    if (id === null) {
+      if (this.hasView(FLOATING_TAB_VIEW_ID)) {
+        this.removeView(FLOATING_TAB_VIEW_ID);
+      }
+    } else if (!this.hasView(FLOATING_TAB_VIEW_ID)) {
+      this.addView(new FloatingTabFrame(this.id));
+    }
+
+    this.browser.eventsChannel.emit('window:floating-tab-did-change', this);
+    return true;
+  }
+
+  clearFloatingTab(id: TTabId) {
+    if (this._floatingTabId === id) {
+      this.setFloatingTab(null);
+    }
+  }
+
+  pruneFloatingTab(): boolean {
+    if (this._floatingTabId === null || this.floatingTab) {
+      return false;
+    }
+    return this.setFloatingTab(null);
+  }
+
+  get floatingTabContentShown(): IDesConTab | null {
+    if (this._floatingCollapsed && !this.floatingFullScreen) {
+      return null;
+    }
+    return this.floatingTabShown;
+  }
+
+  get floatingFrameShown(): boolean {
+    return this.floatingTabShown !== null && !this.fullScreen;
+  }
+
+  get floatingFullScreen(): boolean {
+    return this.fullScreen && this.floatingTabShown !== null;
+  }
+
+  get focusedFloatingTab(): IDesConTab | null {
+    const data = this.floatingTabContentShown;
+    if (!data) {
+      return null;
+    }
+
+    const focused = this.views.some(
+      (view) =>
+        view.viewId.startsWith(data.tab.viewId) &&
+        !view.isDestroyed &&
+        view.webContents.isFocused(),
+    );
+    return focused ? data : null;
+  }
+
+  setFullScreenTab(id: TTabId | null) {
+    if (this._fullScreenTabId === id) {
+      return;
+    }
+    this._fullScreenTabId = id;
+    if (this.fullScreen) {
+      this.renderViews();
+    }
+  }
+
+  isTabOverlayVisible(tab: Tab): boolean {
+    if (this.floatingFullScreen) {
+      return this.floatingTabContentShown?.tab === tab;
+    }
+    return this.visibleSelectedTab?.tab === tab || this.floatingTabContentShown?.tab === tab;
+  }
+
+  get floatingCollapsed(): boolean {
+    return this._floatingCollapsed;
+  }
+
+  toggleFloatingTabCollapsed() {
+    if (this._floatingTabId === null) {
+      return;
+    }
+    this._floatingCollapsed = !this._floatingCollapsed;
+    this.renderViews();
+    this.browser.toRenderer.refreshFloatingTab(this);
+  }
+
+  private get _requestedFloatingBounds(): Rectangle {
+    const area = this.tabsArea;
+    return (
+      this._floatingBounds ?? {
+        x: area.x + area.width - FLOATING_TAB_DEFAULT_WIDTH - LAYOUT_MARGIN * 2,
+        y: area.y + area.height - FLOATING_TAB_DEFAULT_HEIGHT - LAYOUT_MARGIN * 2,
+        width: FLOATING_TAB_DEFAULT_WIDTH,
+        height: FLOATING_TAB_DEFAULT_HEIGHT,
+      }
+    );
+  }
+
+  private _clampFloatingBounds(requested: Rectangle, minHeight: number): Rectangle {
+    const { width: winWidth, height: winHeight } = this.bounds;
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.round(Math.min(Math.max(value, min), Math.max(min, max)));
+
+    const width = clamp(requested.width, FLOATING_TAB_MIN_WIDTH, winWidth);
+    const height = clamp(requested.height, minHeight, winHeight);
+
+    return {
+      x: clamp(requested.x, 0, winWidth - width),
+      y: clamp(requested.y, 0, winHeight - height),
+      width,
+      height,
+    };
+  }
+
+  get floatingBounds(): Rectangle {
+    return this._clampFloatingBounds(this._requestedFloatingBounds, FLOATING_TAB_MIN_HEIGHT);
+  }
+
+  get floatingFrameBounds(): Rectangle {
+    if (!this._floatingCollapsed) {
+      return this.floatingBounds;
+    }
+
+    return this._clampFloatingBounds(
+      { ...this._requestedFloatingBounds, height: FLOATING_TAB_HEADER_HEIGHT },
+      FLOATING_TAB_HEADER_HEIGHT,
+    );
+  }
+
+  get floatingContentBounds(): Rectangle {
+    const { x, y, width, height } = this.floatingBounds;
+    return {
+      x: x + FLOATING_TAB_BORDER,
+      y: y + FLOATING_TAB_HEADER_HEIGHT,
+      width: width - FLOATING_TAB_BORDER * 2,
+      height: height - FLOATING_TAB_HEADER_HEIGHT - FLOATING_TAB_BORDER,
+    };
+  }
+
+  setFloatingBounds(bounds: Rectangle): Rectangle {
+    if ([bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)) {
+      if (this._floatingCollapsed) {
+        const height = this.floatingBounds.height;
+        this._floatingBounds = { ...bounds, height: FLOATING_TAB_HEADER_HEIGHT };
+        this._floatingBounds = { ...this.floatingFrameBounds, height };
+      } else {
+        this._floatingBounds = { ...bounds };
+        this._floatingBounds = this.floatingBounds;
+      }
+    }
+
+    const shown = this.floatingTabShown;
+    if (shown) {
+      this.getView<FloatingTabFrame>(FLOATING_TAB_VIEW_ID)?.refreshBounds(this);
+      const content = this.floatingTabContentShown?.tab;
+      if (content) {
+        content.refreshBounds(this);
+        for (const view of this.views) {
+          if (view !== content && view.visible && view.viewId.startsWith(content.viewId)) {
+            view.refreshBounds(this);
+          }
+        }
+      }
+    }
+
+    return this.floatingFrameBounds;
+  }
+
+  private _syncFloatingTabOrder() {
+    const shown = this.floatingTabShown;
+
+    if (shown && (!this._floatingRaised || this._isFloatingTabCovered(shown.tab))) {
+      this._placeFloatingTab(shown.tab);
+      this._floatingRaised = true;
+      return;
+    }
+
+    if (!shown && !(this.fullScreen && this._fullScreenTabId === null)) {
+      this._lowerFloatingTab();
+    }
+  }
+
+  private _focusedFloatingView(floating: Tab): UIView | null {
+    return (
+      this.views.find(
+        (view) =>
+          view.viewId.startsWith(floating.viewId) &&
+          !view.isDestroyed &&
+          view.webContents.isFocused(),
+      ) ?? null
+    );
+  }
+
+  private _isTabLayerView(view: UIView, floating: Tab): boolean {
+    return (
+      /^tab-\d+#/.test(view.viewId) && !view.viewId.startsWith(floating.viewId) && view.visible
+    );
+  }
+
+  private _placeFloatingTab(floating: Tab) {
+    const focused = this._focusedFloatingView(floating);
+    let anchor: UIView | null = null;
+    let anchorIndex = -1;
+    for (const view of this.views) {
+      if (!this._isTabLayerView(view, floating)) {
+        continue;
+      }
+      const index = this.viewIndex(view.viewId);
+      if (index > anchorIndex) {
+        anchor = view;
+        anchorIndex = index;
+      }
+    }
+
+    if (anchor) {
+      this.moveViewAbove(FLOATING_TAB_VIEW_ID, anchor.viewId);
+    } else {
+      this.moveViewToBottom(FLOATING_TAB_VIEW_ID);
+    }
+    this.moveViewAbove(floating.viewId, FLOATING_TAB_VIEW_ID);
+
+    let previous = floating.viewId;
+    for (const view of this.views) {
+      if (view !== floating && view.viewId.startsWith(floating.viewId)) {
+        this.moveViewAbove(view.viewId, previous);
+        previous = view.viewId;
+      }
+    }
+
+    focused?.webContents.focus();
+  }
+
+  private _isFloatingTabCovered(floating: Tab): boolean {
+    const frameIndex = this.viewIndex(FLOATING_TAB_VIEW_ID);
+    if (frameIndex === -1) {
+      return false;
+    }
+
+    return this.views.some(
+      (view) => this._isTabLayerView(view, floating) && this.viewIndex(view.viewId) > frameIndex,
+    );
+  }
+
+  private _lowerFloatingTab() {
+    if (!this._floatingRaised) {
+      return;
+    }
+
+    this._floatingRaised = false;
+
+    const data = this.floatingTab;
+    if (data) {
+      const focused = this._focusedFloatingView(data.tab);
+      this.moveViewToBottom(data.tab.viewId);
+      focused?.webContents.focus();
+    }
   }
 
   get whoInitiateRequireAttention(): TTabId | null {

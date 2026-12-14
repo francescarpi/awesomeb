@@ -244,6 +244,17 @@ export function setupTabIPC(browser: Browser) {
     browser,
     [tabChecker],
     async ({ tab, url }) => {
+      if (tab.window.floatingTabContentShown?.tab === tab.tab) {
+        await browser.openURL(url, {
+          targetId: `desktop-${tab.desktop.id}`,
+          partitionId: tab.tab.partition.id,
+          activeTabContainerId: tab.tabContainer.id,
+          window: tab.window,
+          selectTab: true,
+        });
+        return;
+      }
+
       browser.openTabPreview(tab.window, tab.tab, url);
     },
   );

@@ -31,6 +31,10 @@ export function registerWindowEvents(window: Window) {
 
   //--------------------------------------------------------------------------------------
   window.bw.on('enter-html-full-screen', () => {
+    const floating = window.focusedFloatingTab;
+    if (floating) {
+      window.setFullScreenTab(floating.tab.id);
+    }
     window.setFullScreen(true);
   });
 

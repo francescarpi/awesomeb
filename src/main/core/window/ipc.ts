@@ -1,8 +1,80 @@
 import { Browser, Window } from '@/core';
-import type { TSplitDividerId } from '~/types';
+import type { TFloatingTabAction, TSplitDividerId } from '~/types';
+import type { IpcMainInvokeEvent, Rectangle } from 'electron';
+import { FLOATING_TAB_VIEW_ID } from './floating-tab';
+import type { UIView } from '@/ui';
 import { createHandler, windowChecker } from '@/utils';
 
+function isFloatingTabSender(win: Window, event: IpcMainInvokeEvent): boolean {
+  const view = win.getView<UIView>(FLOATING_TAB_VIEW_ID);
+  return !!view && !view.isDestroyed && view.webContentsId === event.sender.id;
+}
+
 export function setupWindowIPC(browser: Browser) {
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; event: IpcMainInvokeEvent }>(
+    'floating-tab:get',
+    'handle',
+    browser,
+    [windowChecker],
+    async ({ win, event }) => {
+      if (!isFloatingTabSender(win, event)) {
+        return null;
+      }
+      return browser.renderer.floatingTabData(win);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; event: IpcMainInvokeEvent; bounds: Rectangle }>(
+    'floating-tab:set-bounds',
+    'handle',
+    browser,
+    [windowChecker],
+    async ({ win, event, bounds }) => {
+      if (!isFloatingTabSender(win, event) || !bounds) {
+        return null;
+      }
+      return win.setFloatingBounds({
+        x: Number(bounds.x),
+        y: Number(bounds.y),
+        width: Number(bounds.width),
+        height: Number(bounds.height),
+      });
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; event: IpcMainInvokeEvent; action: TFloatingTabAction }>(
+    'floating-tab:action',
+    'on',
+    browser,
+    [windowChecker],
+    async ({ win, event, action }) => {
+      if (!isFloatingTabSender(win, event)) {
+        return;
+      }
+
+      const data = win.floatingTab;
+      if (!data) {
+        return;
+      }
+
+      switch (action) {
+        case 'select':
+          await win.selectTab(data.tab.id);
+          data.tab.focus();
+          break;
+        case 'toggle-collapse':
+          win.toggleFloatingTabCollapsed();
+          break;
+        case 'unmark':
+          win.setFloatingTab(null);
+          break;
+      }
+    },
+  );
+
   //--------------------------------------------------------------------------------------
   createHandler<{ win: Window }>(
     'window:ready-to-show',

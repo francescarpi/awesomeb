@@ -90,10 +90,27 @@ export class Tab extends UIView {
       }
     }
 
-    this.setVisible(visibleTabs.includes(this.id));
+    const floating = window.floatingTabContentShown?.tab === this;
+    if (window.floatingFullScreen) {
+      this.setVisible(floating);
+      return;
+    }
+
+    this.setVisible(visibleTabs.includes(this.id) || floating);
   }
 
   refreshBounds(window: Window, options?: IViewBoundsOptions) {
+    const floating = window.floatingTabContentShown?.tab === this;
+    if (floating && !window.fullScreen) {
+      const content = window.floatingContentBounds;
+      if (this.findInPage) {
+        content.height -= FIND_IN_PAGE_VIEW_HEIGHT + LAYOUT_MARGIN;
+      }
+      this.webContentsView.setBorderRadius(8);
+      this.setBounds(content);
+      return;
+    }
+
     const selectedTab = window.selectedTab;
 
     // Calculate bounds...

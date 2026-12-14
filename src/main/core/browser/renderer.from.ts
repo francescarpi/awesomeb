@@ -27,6 +27,7 @@ import type {
   IDesktopLockData,
   ISplitDivider,
   ILayoutData,
+  IFloatingTabData,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -322,6 +323,7 @@ export class BrowserRenderer {
       favicon: tab.favicon,
       isClosed: tab.isClosed,
       openTabsAsChild: tab.openTabsAsChild,
+      floating: window.isFloatingTab(tab.id),
       isInternal: tab.isInternal,
       emoji: tab.emoji,
       tags: this.browser.tabTags
@@ -329,6 +331,26 @@ export class BrowserRenderer {
         .map((tagId) => config.getProperty('tags').find((t) => t.id === tagId))
         .filter((t): t is IConfigTag => !!t)
         .map((t) => ({ name: t.name, color: t.color, textColor: t.textColor })),
+    };
+  }
+
+  floatingTabData(window: Window): IFloatingTabData | null {
+    const data = window.floatingTab;
+    if (!data || window.isDesktopLocked(data.desktop)) {
+      return null;
+    }
+
+    const { desktop, tab } = data;
+    return {
+      tabId: tab.id,
+      url: tab.url ?? '',
+      title: tab.title,
+      favicon: tab.favicon,
+      loading: tab.loading,
+      desktopId: desktop.id,
+      desktopLabel: desktop.longName || desktop.shortName || '',
+      collapsed: window.floatingCollapsed,
+      bounds: window.floatingFrameBounds,
     };
   }
 

@@ -256,9 +256,10 @@ export class Browser {
       return;
     }
 
-    const desktop = window.selectedDesktop;
-    const tabContainer = desktop?.selectedTabContainer || null;
-    const tab = tabContainer?.selectedTab || null;
+    const floating = window.focusedFloatingTab;
+    const desktop = floating?.desktop ?? window.selectedDesktop;
+    const tabContainer = floating?.tabContainer ?? desktop?.selectedTabContainer ?? null;
+    const tab = floating?.tab ?? tabContainer?.selectedTab ?? null;
 
     const result = await command.handler({
       browser: this,
@@ -343,12 +344,18 @@ export class Browser {
       this.closeTabPreview(oldTab.id);
     }
 
+    const wasFloating = window.isFloatingTab(oldTab.id);
+    window.clearFloatingTab(oldTab.id);
+
     this._disposeTabResources(oldTab, window, true);
     history.delete(oldTab.id);
 
     this.indexTab(window, desktop, tabContainer, replacement);
     if (!keepSuspended) {
       window.addView(replacement);
+    }
+    if (wasFloating) {
+      window.setFloatingTab(replacement.id);
     }
     window.renderViews();
 
@@ -397,6 +404,7 @@ export class Browser {
       partitionId: props?.partitionId,
       parentTabContainer: props?.parentTabContainer,
       activeTabContainerId: props?.activeTabContainerId,
+      window: props?.window,
     });
 
     if (!result) {
@@ -770,6 +778,8 @@ export class Browser {
     if (tab.tabPreview) {
       this.closeTabPreview(tab.id);
     }
+
+    window.clearFloatingTab(tab.id);
 
     if (tab.partition.private || tab.isExtension) {
       this.permanentlyCloseTab(desktop, tabContainer, tab.id);

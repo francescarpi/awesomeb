@@ -43,6 +43,11 @@ export class FindInPage extends UIPageView {
   }
 
   checkVisibility(window: Window) {
+    if (window.floatingFullScreen) {
+      this.setVisible(window.floatingTabContentShown?.tab === this.tab);
+      return;
+    }
+
     const selectedTab = window.visibleSelectedTab;
     const visibleTabs: number[] = [];
 
@@ -56,7 +61,9 @@ export class FindInPage extends UIPageView {
       }
     }
 
-    this.setVisible(visibleTabs.includes(this.tab.id));
+    this.setVisible(
+      visibleTabs.includes(this.tab.id) || window.floatingTabContentShown?.tab === this.tab,
+    );
   }
 
   refreshBounds(_window: Window, options?: IViewBoundsOptions) {

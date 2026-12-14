@@ -108,6 +108,37 @@ export class UIWindow {
     this.bw.contentView.addChildView(view.webContentsView);
   }
 
+  viewIndex(id: TViewId): number {
+    const view = this._views.get(id);
+    if (!view || this.bw.isDestroyed()) {
+      return -1;
+    }
+
+    return this.bw.contentView.children.indexOf(view.webContentsView);
+  }
+
+  moveViewAbove(id: TViewId, anchorId: TViewId) {
+    const view = this._views.get(id);
+    const anchor = this._views.get(anchorId);
+    if (!view || !anchor || view === anchor) {
+      return;
+    }
+
+    this.bw.contentView.removeChildView(view.webContentsView);
+    const index = this.bw.contentView.children.indexOf(anchor.webContentsView);
+    this.bw.contentView.addChildView(view.webContentsView, index + 1);
+  }
+
+  moveViewToBottom(id: TViewId) {
+    const view = this._views.get(id);
+    if (!view) {
+      return;
+    }
+
+    this.bw.contentView.removeChildView(view.webContentsView);
+    this.bw.contentView.addChildView(view.webContentsView, 0);
+  }
+
   removeView(id: TViewId, close = true) {
     const view = this._views.get(id);
     if (!view) {

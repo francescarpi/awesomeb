@@ -1,0 +1,41 @@
+---
+title: Visible en todos los escritorios
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="hacer una pestaña visible en todos los escritorios" command="toggleFloatingTab" contextMenu="contextTab.visibleOnAllDesktops" />
+
+Podrás tener una pestaña a mano mientras trabajas en otros escritorios. Mientras estés en el escritorio de la pestaña, no cambiará nada. Cuando cambies a otro escritorio, verás la pestaña en una ventana flotante (picture-in-picture).
+
+![Pestaña visible en todos los escritorios mostrada en una ventana flotante](../../../../assets/tab-all-desktops-1.png)
+
+Solo una pestaña por ventana puede ser visible en todos los escritorios. Si marcas otra pestaña, la anterior se desmarcará.
+
+En la barra lateral, la pestaña marcada se indicará con un icono.
+
+![Indicador en la barra lateral de la pestaña visible en todos los escritorios](../../../../assets/tab-all-desktops-3.png)
+
+## La ventana flotante
+
+La cabecera de la ventana flotante muestra:
+
+* El favicon de la pestaña, o un indicador de carga mientras la página se está cargando.
+* La URL de la pestaña. No podrás editarla desde aquí.
+* El escritorio al que pertenece la pestaña.
+
+![Cabecera de la ventana flotante](../../../../assets/tab-all-desktops-2.png)
+
+Podrás arrastrar la cabecera para mover la ventana, y arrastrar sus bordes o esquinas para cambiar su tamaño.
+
+Los botones de la cabecera te permitirán:
+
+* **Ir a la pestaña**: cambiar al escritorio de la pestaña y seleccionarla. Hacer doble clic en la cabecera hace lo mismo.
+* **Plegar**: reducir la ventana flotante a su cabecera, para que ocupe menos. Seguirá plegada aunque cambies de escritorio, hasta que la despliegues con el mismo botón. Mientras esté plegada podrás moverla, pero no cambiar su tamaño.
+* **Dejar de mostrar en todos los escritorios**: desmarcar la pestaña y cerrar la ventana flotante.
+
+![Ventana flotante plegada a su cabecera](../../../../assets/tab-all-desktops-4.png)
+
+:::note
+La marca no se guarda en la sesión: se pierde al cerrar **AwesomeB**. También se quita al cerrar o suspender la pestaña. Mientras el escritorio de la pestaña esté bloqueado con contraseña, la ventana flotante no se mostrará.
+:::

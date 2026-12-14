@@ -96,6 +96,7 @@
     "addDivider": "Añadir separador",
     "removeDivider": "Quitar separador",
     "removeAllDividers": "Quitar todos los separadores",
+    "visibleOnAllDesktops": "Visible en todos los escritorios",
     "openTargetBlankAsChild": "Abrir enlaces target blank como hija…",
     "collapseChildren": "Plegar hijas",
     "tags": "Etiquetas",

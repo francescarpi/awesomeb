@@ -8,7 +8,7 @@ import {
   type IMediaSessionState,
   FindInPage,
 } from '@/core';
-import { TabSwitcher, TabMarks, DesktopLock } from '@/ui';
+import { TabSwitcher, TabMarks, DesktopLock, type UIView } from '@/ui';
 import { UIContextualModal } from '@/ui/modal/models';
 import log from 'electron-log';
 import { INTERNAL_PROTOCOL } from '~/constants';
@@ -61,6 +61,20 @@ export class BrowserToRenderer {
   refreshURLBar(window: Window, tabData: IDesConTab | null) {
     const visibleTabData = tabData && window.isDesktopLocked(tabData.desktop) ? null : tabData;
     window.sendMessage('urlbar:refresh', this._browser.renderer.urlBarData(visibleTabData));
+  }
+
+  refreshFloatingTab(window: Window) {
+    const view = window.getView<UIView>('floating-tab');
+    if (!view || view.isDestroyed) return;
+    view.send('floating-tab:refresh', this._browser.renderer.floatingTabData(window));
+  }
+
+  refreshFloatingTabOf(tab: Tab) {
+    for (const window of this._browser.windows) {
+      if (window.isFloatingTab(tab.id)) {
+        this.refreshFloatingTab(window);
+      }
+    }
   }
 
   refreshTabFindInPageResult(tab: Tab, requestId: TFindInPageId) {

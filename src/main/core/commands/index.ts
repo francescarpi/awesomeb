@@ -73,6 +73,7 @@ import * as windowNew from './window-new';
 import * as tabClearClosed from './tab-clear-closed';
 import * as tabPreviousVisited from './tab-previous-visited';
 import * as tabToggleOpenTabsAschild from './tab-toggle-open-tabs-as-child';
+import * as tabToggleFloating from './tab-toggle-floating';
 import * as tabCloseChildren from './tab-close-children';
 import * as tabContainerToggleCollapseChildren from './tabcontainer-toggle-collapse-children';
 import * as appCopyVersion from './app-copy-version';
@@ -153,6 +154,7 @@ const COMMANDS = {
   [tabClearClosed.TRIGGER]: tabClearClosed.Command,
   [tabPreviousVisited.TRIGGER]: tabPreviousVisited.Command,
   [tabToggleOpenTabsAschild.TRIGGER]: tabToggleOpenTabsAschild.Command,
+  [tabToggleFloating.TRIGGER]: tabToggleFloating.Command,
   [tabContainerToggleCollapseChildren.TRIGGER]: tabContainerToggleCollapseChildren.Command,
   [appCopyVersion.TRIGGER]: appCopyVersion.Command,
   [appCheckForUpdates.TRIGGER]: appCheckForUpdates.Command,
