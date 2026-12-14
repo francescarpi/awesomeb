@@ -9,12 +9,17 @@ import type { IWinDesConTab } from '~/types';
 
 const scopeLog = log.scope('TabEvents');
 
-function checkIfRequireAttention(browser: Browser, tab: Tab) {
+export function checkIfRequireAttention(browser: Browser, tab: Tab) {
   const selectedDesktopResult = browser.selectedDesktop;
   const tabResult = browser.getTab(tab.id);
-  if (tabResult) {
-    tab.setRequireAttention(selectedDesktopResult?.desktop.id !== tabResult.desktop.id);
+  if (!tabResult) {
+    return;
   }
+  if (tabResult.window.floatingTabContentShown?.tab === tab) {
+    tab.setRequireAttention(false);
+    return;
+  }
+  tab.setRequireAttention(selectedDesktopResult?.desktop.id !== tabResult.desktop.id);
 }
 
 export function findOpenTabsAsChildContainer(
