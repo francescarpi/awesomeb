@@ -31,6 +31,7 @@ test('clicking set emoji sends the tab id to the renderer', () => {
     id: 1,
     sendMessage,
     modal: { open: vi.fn() },
+    isFloatingTab: vi.fn(() => false),
   };
   const tab = {
     id: 42,

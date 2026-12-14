@@ -90,10 +90,16 @@ export class Tab extends UIView {
       }
     }
 
-    this.setVisible(visibleTabs.includes(this.id));
+    this.setVisible(visibleTabs.includes(this.id) || window.floatingTabShown?.tab === this);
   }
 
   refreshBounds(window: Window, options?: IViewBoundsOptions) {
+    if (window.floatingTabShown?.tab === this) {
+      this.webContentsView.setBorderRadius(8);
+      this.setBounds(window.floatingContentBounds);
+      return;
+    }
+
     const selectedTab = window.selectedTab;
 
     // Calculate bounds...

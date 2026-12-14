@@ -1,0 +1,39 @@
+---
+title: Visible a tots els escriptoris
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="fer una pestanya visible a tots els escriptoris" command="toggleFloatingTab" contextMenu="contextTab.visibleOnAllDesktops" />
+
+Podràs tenir una pestanya a mà mentre treballes en altres escriptoris. Mentre siguis a l'escriptori de la pestanya, no canviarà res. Quan canviïs a un altre escriptori, veuràs la pestanya en una finestra flotant (picture-in-picture).
+
+![Pestanya visible a tots els escriptoris mostrada en una finestra flotant](../../../../assets/tab-all-desktops-1.png)
+
+Només una pestanya per finestra pot ser visible a tots els escriptoris. Si marques una altra pestanya, l'anterior es desmarcarà.
+
+A la barra lateral, la pestanya marcada s'indicarà amb una icona.
+
+![Indicador a la barra lateral de la pestanya visible a tots els escriptoris](../../../../assets/tab-all-desktops-3.png)
+
+## La finestra flotant
+
+La capçalera de la finestra flotant mostra:
+
+* El favicon de la pestanya, o un indicador de càrrega mentre la pàgina s'està carregant.
+* La URL de la pestanya. No la podràs editar des d'aquí.
+* L'escriptori al qual pertany la pestanya.
+
+![Capçalera de la finestra flotant](../../../../assets/tab-all-desktops-2.png)
+
+Podràs arrossegar la capçalera per a moure la finestra, i arrossegar-ne les vores o les cantonades per a canviar-ne la mida.
+
+Els botons de la capçalera et permetran:
+
+* **Anar a la pestanya**: canviar a l'escriptori de la pestanya i seleccionar-la. Fer doble clic a la capçalera fa el mateix.
+* **Amagar**: amagar la finestra flotant fins que tornis a canviar d'escriptori.
+* **Deixar de mostrar a tots els escriptoris**: desmarcar la pestanya i tancar la finestra flotant.
+
+:::note
+La marca no es desa a la sessió: es perd quan tanques **AwesomeB**. També es treu quan tanques o suspens la pestanya. Mentre l'escriptori de la pestanya estigui bloquejat amb contrasenya, la finestra flotant no es mostrarà.
+:::

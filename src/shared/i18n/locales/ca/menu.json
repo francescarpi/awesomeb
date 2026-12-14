@@ -96,6 +96,7 @@
     "addDivider": "Afegeix un separador",
     "removeDivider": "Treu el separador",
     "removeAllDividers": "Treu tots els separadors",
+    "visibleOnAllDesktops": "Visible a tots els escriptoris",
     "openTargetBlankAsChild": "Obre els enllaços target blank com a fills…",
     "collapseChildren": "Replega les filles",
     "tags": "Etiquetes",

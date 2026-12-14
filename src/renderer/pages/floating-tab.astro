@@ -1,0 +1,242 @@
+---
+import Layout from '#/layouts/Base.astro';
+---
+
+<Layout>
+  <div
+    id="frame"
+    class="fixed inset-0 bg-base-300 rounded-xl border border-base-content/20 shadow-xl"
+  >
+    <div id="container" class="h-[36px]"></div>
+  </div>
+</Layout>
+
+<script>
+  import { Renderer, h, getSearchParams, type VNode, btnIcon } from '#/scripts';
+  import type { IFloatingTabData } from '~/types';
+  import {
+    FLOATING_TAB_BORDER,
+    FLOATING_TAB_HEADER_HEIGHT,
+    FLOATING_TAB_MIN_HEIGHT,
+    FLOATING_TAB_MIN_WIDTH,
+  } from '~/constants';
+  import Close from '#/icons/close.svg?raw';
+  import Minus from '#/icons/minus.svg?raw';
+  import Return from '#/icons/return.svg?raw';
+  import Favicon from '#/icons/favicon.svg';
+
+  type TRect = { x: number; y: number; width: number; height: number };
+  type TEdges = { left: boolean; right: boolean; top: boolean; bottom: boolean };
+
+  const { winId } = getSearchParams();
+
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:floatingTab.goToTab' },
+    { key: 'pages:floatingTab.minimize' },
+    { key: 'pages:floatingTab.unmark' },
+    { key: 'pages:floatingTab.loading' },
+  ]);
+
+  let data: IFloatingTabData | null = await abFloatingTab.get(winId);
+  let bounds: TRect | null = data?.bounds ?? null;
+
+  const renderer = new Renderer(render()).render('container');
+
+  abFloatingTab.onRefresh((_event, next) => {
+    data = next;
+    if (next && !drag) {
+      bounds = next.bounds;
+    }
+    renderer.update(render());
+  });
+
+  function render(): VNode {
+    if (!data) {
+      return h('div', { class: 'h-full' }, '');
+    }
+
+    return h(
+      'div',
+      {
+        class: 'flex items-center gap-2 h-full pl-3 pr-1 text-base-content select-none cursor-move',
+        ondblclick: (e: Event) => {
+          if (!(e.target as HTMLElement).closest('[data-no-drag]')) {
+            abFloatingTab.action(winId, 'select');
+          }
+        },
+      },
+      data.loading
+        ? h('span', { class: 'loading loading-spinner loading-xs shrink-0' }, '')
+        : h(
+            'img',
+            {
+              src: data.favicon || Favicon.src,
+              onerror: `this.onerror=null;this.src="${Favicon.src}";`,
+              class: 'w-4 h-4 shrink-0',
+              draggable: 'false',
+            },
+            '',
+          ),
+      h(
+        'span',
+        {
+          class: 'text-xs opacity-80 overflow-hidden text-ellipsis text-nowrap min-w-0 flex-1',
+          title: data.loading ? t['pages:floatingTab.loading'] : data.title,
+        },
+        data.url,
+      ),
+      h(
+        'span',
+        {
+          class: 'badge badge-sm badge-neutral shrink-0 max-w-[40%] overflow-hidden text-nowrap',
+          title: data.desktopLabel,
+        },
+        data.desktopLabel ? `${data.desktopId} · ${data.desktopLabel}` : `${data.desktopId}`,
+      ),
+      h(
+        'div',
+        { class: 'flex items-center shrink-0 cursor-default', 'data-no-drag': 'true' },
+        h(
+          'span',
+          { title: t['pages:floatingTab.goToTab'] },
+          btnIcon(Return, {
+            size: 5,
+            onClick: () => abFloatingTab.action(winId, 'select'),
+          }),
+        ),
+        h(
+          'span',
+          { title: t['pages:floatingTab.minimize'] },
+          btnIcon(Minus, {
+            size: 5,
+            onClick: () => abFloatingTab.action(winId, 'minimize'),
+          }),
+        ),
+        h(
+          'span',
+          { title: t['pages:floatingTab.unmark'] },
+          btnIcon(Close, {
+            size: 5,
+            onClick: () => abFloatingTab.action(winId, 'unmark'),
+          }),
+        ),
+      ),
+    );
+  }
+
+  const GRIP = FLOATING_TAB_BORDER + 2;
+
+  let drag: {
+    edges: TEdges | null;
+    startX: number;
+    startY: number;
+    start: TRect;
+    pointerId: number;
+  } | null = null;
+  let pending: TRect | null = null;
+  let frameRequested = false;
+
+  function edgesAt(x: number, y: number): TEdges | null {
+    const edges = {
+      left: x <= GRIP,
+      right: x >= window.innerWidth - GRIP,
+      top: y <= 4,
+      bottom: y >= window.innerHeight - GRIP,
+    };
+    return edges.left || edges.right || edges.top || edges.bottom ? edges : null;
+  }
+
+  function cursorFor(edges: TEdges | null): string {
+    if (!edges) return '';
+    if ((edges.left && edges.top) || (edges.right && edges.bottom)) return 'nwse-resize';
+    if ((edges.right && edges.top) || (edges.left && edges.bottom)) return 'nesw-resize';
+    if (edges.left || edges.right) return 'ew-resize';
+    return 'ns-resize';
+  }
+
+  function nextBounds(dx: number, dy: number): TRect {
+    const { start, edges } = drag!;
+    if (!edges) {
+      return { ...start, x: start.x + dx, y: start.y + dy };
+    }
+
+    let { x, y, width, height } = start;
+    if (edges.right) {
+      width = Math.max(FLOATING_TAB_MIN_WIDTH, start.width + dx);
+    }
+    if (edges.left) {
+      width = Math.max(FLOATING_TAB_MIN_WIDTH, start.width - dx);
+      x = start.x + start.width - width;
+    }
+    if (edges.bottom) {
+      height = Math.max(FLOATING_TAB_MIN_HEIGHT, start.height + dy);
+    }
+    if (edges.top) {
+      height = Math.max(FLOATING_TAB_MIN_HEIGHT, start.height - dy);
+      y = start.y + start.height - height;
+    }
+    return { x, y, width, height };
+  }
+
+  function flush() {
+    frameRequested = false;
+    if (!pending) return;
+    const target = pending;
+    pending = null;
+    abFloatingTab.setBounds(winId, target).then((applied) => {
+      if (applied && !drag) {
+        bounds = applied;
+      }
+    });
+  }
+
+  function schedule(rect: TRect) {
+    pending = rect;
+    if (!frameRequested) {
+      frameRequested = true;
+      requestAnimationFrame(flush);
+    }
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !bounds) return;
+
+    const edges = edgesAt(e.clientX, e.clientY);
+    const onHeader = e.clientY < FLOATING_TAB_HEADER_HEIGHT;
+    if (!edges && (!onHeader || (e.target as HTMLElement).closest('[data-no-drag]'))) return;
+
+    drag = {
+      edges,
+      startX: e.screenX,
+      startY: e.screenY,
+      start: { ...bounds },
+      pointerId: e.pointerId,
+    };
+    document.documentElement.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) {
+      document.body.style.cursor = cursorFor(edgesAt(e.clientX, e.clientY));
+      return;
+    }
+    schedule(nextBounds(e.screenX - drag.startX, e.screenY - drag.startY));
+  });
+
+  function endDrag(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const final = nextBounds(e.screenX - drag.startX, e.screenY - drag.startY);
+    drag = null;
+    pending = null;
+    bounds = final;
+    abFloatingTab.setBounds(winId, final).then((applied) => {
+      if (applied && !drag) {
+        bounds = applied;
+      }
+    });
+  }
+
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+</script>

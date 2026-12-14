@@ -96,6 +96,7 @@
     "addDivider": "Add divider",
     "removeDivider": "Remove divider",
     "removeAllDividers": "Remove all dividers",
+    "visibleOnAllDesktops": "Visible on all desktops",
     "openTargetBlankAsChild": "Open target blank links as a child...",
     "collapseChildren": "Collapse children",
     "tags": "Tags",

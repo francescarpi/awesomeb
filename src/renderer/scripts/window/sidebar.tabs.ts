@@ -6,6 +6,7 @@ import Favicon from '#/icons/favicon.svg';
 import Minus from '#/icons/minus.svg?raw';
 import Close from '#/icons/close.svg?raw';
 import Warning from '#/icons/warning.svg?raw';
+import FloatingTab from '#/icons/floating-tab.svg?raw';
 import { tabDragStart, tabDragOver, tabDragLeave, tabDrop, tabDragEnd } from './sidebar.drag';
 
 const tabMemo = new WeakMap<ITab, VNode>();
@@ -327,6 +328,7 @@ function buildTabVNode(winId: TWindowId, t: ITab): VNode {
         { class: 'flex gap-1 mt-0' },
         highlightIcon(TabPreview, t.hasTabPreview, 'text-white'),
         highlightIcon(Muted, t.isMuted, 'text-white'),
+        highlightIcon(FloatingTab, t.floating, 'text-white'),
         highlightIcon(Warning, t.requireAttention, 'text-red-500'),
       ),
       ...(t.tags.length > 0

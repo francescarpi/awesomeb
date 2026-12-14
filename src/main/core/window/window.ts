@@ -10,7 +10,18 @@ import {
   SYSTEM_MODALS,
   TAB_REQUEST_MODALS,
 } from './constants';
-import { MAX_SPLIT_TABS } from '~/constants';
+import {
+  MAX_SPLIT_TABS,
+  FLOATING_TAB_BORDER,
+  FLOATING_TAB_DEFAULT_HEIGHT,
+  FLOATING_TAB_DEFAULT_WIDTH,
+  FLOATING_TAB_HEADER_HEIGHT,
+  FLOATING_TAB_MIN_HEIGHT,
+  FLOATING_TAB_MIN_WIDTH,
+  LAYOUT_MARGIN,
+} from '~/constants';
+import type { Rectangle } from 'electron';
+import { FloatingTabFrame, FLOATING_TAB_VIEW_ID } from './floating-tab';
 import {
   IContextualModalParams,
   IDesCon,
@@ -32,6 +43,10 @@ export class Window extends UIWindow {
   private _unlockedDesktop: Desktop | null = null;
   private _desktopVisit = 0;
   private _whoInitiateRequireAttention: TTabId | null = null;
+  private _floatingTabId: TTabId | null = null;
+  private _floatingBounds: Rectangle | null = null;
+  private _floatingMinimized = false;
+  private _floatingRaised = false;
   public readonly prompts = new PromptsManager(this);
 
   constructor(
@@ -108,6 +123,7 @@ export class Window extends UIWindow {
     this._unlockedDesktop = null;
     this._selectedDesktopId = id;
     this._desktopVisit++;
+    this._floatingMinimized = false;
 
     if (relocked) {
       this.browser.eventsChannel.emit('window:desktop-did-relock', this, relocked);
@@ -516,6 +532,8 @@ export class Window extends UIWindow {
       this.browser.closeTabPreview(tab.id);
     }
 
+    this.clearFloatingTab(tab.id);
+
     tab.saveHistory();
     tab.suspend();
 
@@ -588,6 +606,8 @@ export class Window extends UIWindow {
     for (const view of this.views) {
       view.checkVisibility(this);
     }
+
+    this._syncFloatingTabOrder();
 
     // Tabs are refreshed first: the views attached to a tab (find-in-page bar,
     // fail-load and certificate-error overlays, tab preview) are positioned
@@ -683,6 +703,178 @@ export class Window extends UIWindow {
     this.modal.closeContextual();
     this.renderViews();
     this.browser.eventsChannel.emit('window:contextual-menu-closed', this);
+  }
+
+  get floatingTab(): IDesConTab | null {
+    if (this._floatingTabId === null) {
+      return null;
+    }
+    return this.getTab(this._floatingTabId);
+  }
+
+  isFloatingTab(id: TTabId): boolean {
+    return this._floatingTabId === id;
+  }
+
+  get floatingTabShown(): IDesConTab | null {
+    const data = this.floatingTab;
+    if (!data || this._floatingMinimized || this.fullScreen) {
+      return null;
+    }
+
+    const { desktop, tab } = data;
+    if (
+      tab.suspended ||
+      tab.isClosed ||
+      desktop === this.selectedDesktop ||
+      this.isDesktopLocked(desktop) ||
+      this.isSelectedDesktopLocked
+    ) {
+      return null;
+    }
+
+    return data;
+  }
+
+  setFloatingTab(id: TTabId | null): boolean {
+    if (id !== null) {
+      const data = this.getTab(id);
+      if (!data || data.tab.isClosed || data.tab.suspended) {
+        return false;
+      }
+    }
+
+    if (this._floatingTabId === id) {
+      return true;
+    }
+
+    this._lowerFloatingTab();
+    this._floatingTabId = id;
+    this._floatingMinimized = false;
+
+    if (id === null) {
+      if (this.hasView(FLOATING_TAB_VIEW_ID)) {
+        this.removeView(FLOATING_TAB_VIEW_ID);
+      }
+    } else if (!this.hasView(FLOATING_TAB_VIEW_ID)) {
+      this.addView(new FloatingTabFrame(this.id));
+    }
+
+    this.browser.eventsChannel.emit('window:floating-tab-did-change', this);
+    return true;
+  }
+
+  clearFloatingTab(id: TTabId) {
+    if (this._floatingTabId === id) {
+      this.setFloatingTab(null);
+    }
+  }
+
+  pruneFloatingTab(): boolean {
+    if (this._floatingTabId === null || this.floatingTab) {
+      return false;
+    }
+    return this.setFloatingTab(null);
+  }
+
+  minimizeFloatingTab() {
+    if (this._floatingMinimized || this._floatingTabId === null) {
+      return;
+    }
+    this._floatingMinimized = true;
+    this.renderViews();
+  }
+
+  get floatingBounds(): Rectangle {
+    const { width: winWidth, height: winHeight } = this.bounds;
+    const area = this.tabsArea;
+    const requested = this._floatingBounds ?? {
+      x: area.x + area.width - FLOATING_TAB_DEFAULT_WIDTH - LAYOUT_MARGIN * 2,
+      y: area.y + area.height - FLOATING_TAB_DEFAULT_HEIGHT - LAYOUT_MARGIN * 2,
+      width: FLOATING_TAB_DEFAULT_WIDTH,
+      height: FLOATING_TAB_DEFAULT_HEIGHT,
+    };
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.round(Math.min(Math.max(value, min), Math.max(min, max)));
+
+    const width = clamp(requested.width, FLOATING_TAB_MIN_WIDTH, winWidth);
+    const height = clamp(requested.height, FLOATING_TAB_MIN_HEIGHT, winHeight);
+
+    return {
+      x: clamp(requested.x, 0, winWidth - width),
+      y: clamp(requested.y, 0, winHeight - height),
+      width,
+      height,
+    };
+  }
+
+  get floatingContentBounds(): Rectangle {
+    const { x, y, width, height } = this.floatingBounds;
+    return {
+      x: x + FLOATING_TAB_BORDER,
+      y: y + FLOATING_TAB_HEADER_HEIGHT,
+      width: width - FLOATING_TAB_BORDER * 2,
+      height: height - FLOATING_TAB_HEADER_HEIGHT - FLOATING_TAB_BORDER,
+    };
+  }
+
+  setFloatingBounds(bounds: Rectangle): Rectangle {
+    if ([bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)) {
+      this._floatingBounds = { ...bounds };
+      this._floatingBounds = this.floatingBounds;
+    }
+
+    const shown = this.floatingTabShown;
+    if (shown) {
+      this.getView<FloatingTabFrame>(FLOATING_TAB_VIEW_ID)?.refreshBounds(this);
+      shown.tab.refreshBounds(this);
+    }
+
+    return this.floatingBounds;
+  }
+
+  private _syncFloatingTabOrder() {
+    const shown = this.floatingTabShown;
+
+    if (shown && (!this._floatingRaised || this._isFloatingTabCovered(shown.tab))) {
+      this.moveViewToTop(FLOATING_TAB_VIEW_ID);
+      this.moveViewToTop(shown.tab.viewId);
+      this._floatingRaised = true;
+      return;
+    }
+
+    if (!shown) {
+      this._lowerFloatingTab();
+    }
+  }
+
+  private _isFloatingTabCovered(floating: Tab): boolean {
+    const frameIndex = this.viewIndex(FLOATING_TAB_VIEW_ID);
+    if (frameIndex === -1) {
+      return false;
+    }
+
+    return this.views.some(
+      (view) =>
+        view instanceof Tab &&
+        view !== floating &&
+        view.visible &&
+        this.viewIndex(view.viewId) > frameIndex,
+    );
+  }
+
+  private _lowerFloatingTab() {
+    if (!this._floatingRaised) {
+      return;
+    }
+
+    this._floatingRaised = false;
+
+    const data = this.floatingTab;
+    if (data) {
+      this.moveViewToBottom(data.tab.viewId);
+    }
   }
 
   get whoInitiateRequireAttention(): TTabId | null {

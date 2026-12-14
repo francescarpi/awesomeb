@@ -36,6 +36,7 @@ export interface ITab {
   favicon: string | null;
   isClosed: boolean;
   openTabsAsChild: boolean;
+  floating: boolean;
   tags: ITabTag[];
   isInternal: boolean;
   emoji: string | null;

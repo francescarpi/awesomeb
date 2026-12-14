@@ -271,6 +271,10 @@
     "name": "Toggle Tag",
     "description": "Adds the tag to the tab, or removes it if the tab already has it."
   },
+  "toggleFloatingTab": {
+    "name": "Toggle Visible On All Desktops",
+    "description": "Shows the tab in a floating picture-in-picture window when you switch to another desktop. Only one tab per window can have it."
+  },
   "toggleOpenTabsAsChild": {
     "name": "Toggle Open Tabs As Child",
     "description": "Toggles whether new tabs opened from this tab become its children."

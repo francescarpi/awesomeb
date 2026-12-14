@@ -303,6 +303,12 @@
     "helpDeleteAll": "Elimina totes les marques",
     "helpSelect": "Selecciona la pestanya marcada amb aquesta lletra (ex., a, b, c, ...)"
   },
+  "floatingTab": {
+    "goToTab": "Ves a la pestanya",
+    "minimize": "Amaga fins al proper canvi d'escriptori",
+    "unmark": "Deixa de mostrar a tots els escriptoris",
+    "loading": "Carregant..."
+  },
   "tabPreview": {
     "loading": "Carregant lloc..."
   },

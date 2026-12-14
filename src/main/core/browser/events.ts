@@ -102,6 +102,7 @@ export function registerBrowserEvents(browser: Browser) {
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('window:desktops-order-did-change', async (window: Window) => {
+    browser.toRenderer.refreshFloatingTab(window);
     browser.toRenderer.refreshDesktops(window);
     browser.toRenderer.refreshSelectedDesktop(window);
     browser.toRenderer.refreshTabContainers(window);
@@ -129,6 +130,7 @@ export function registerBrowserEvents(browser: Browser) {
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('window:desktop-did-remove', async (window: Window) => {
+    browser.toRenderer.refreshFloatingTab(window);
     browser.toRenderer.refreshDesktops(window);
     browser.toRenderer.refreshSelectedDesktop(window);
     browser.toRenderer.refreshTabContainers(window);
@@ -160,6 +162,7 @@ export function registerBrowserEvents(browser: Browser) {
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('desktop:name-did-change', async (window: Window, _desktop: Desktop) => {
     browser.toRenderer.refreshDesktops(window);
+    browser.toRenderer.refreshFloatingTab(window);
   });
 
   //--------------------------------------------------------------------------------------
@@ -219,16 +222,19 @@ export function registerBrowserEvents(browser: Browser) {
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tab:loading-did-change', async (tab: Tab) => {
     refreshUrlBarOrTab(browser, tab);
+    browser.toRenderer.refreshFloatingTabOf(tab);
   });
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tab:url-did-change', async (tab: Tab) => {
     refreshUrlBarOrTab(browser, tab);
+    browser.toRenderer.refreshFloatingTabOf(tab);
   });
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tab:title-did-change', async (tab: Tab) => {
     refreshUrlBarOrTab(browser, tab);
+    browser.toRenderer.refreshFloatingTabOf(tab);
   });
 
   //--------------------------------------------------------------------------------------
@@ -342,11 +348,16 @@ export function registerBrowserEvents(browser: Browser) {
     async (
       tabContainer: TabContainer,
       tab: Tab,
-      _sourceWindow: Window,
+      sourceWindow: Window,
       _sourceDesktop: Desktop,
       _targetWindow: Window,
       targetDesktop: Desktop,
     ) => {
+      if (!sourceWindow.pruneFloatingTab()) {
+        sourceWindow.renderViews();
+        browser.toRenderer.refreshFloatingTab(sourceWindow);
+      }
+
       for (const win of browser.windows) {
         browser.toRenderer.refreshDesktops(win);
         browser.toRenderer.refreshTabContainers(win);
@@ -360,6 +371,7 @@ export function registerBrowserEvents(browser: Browser) {
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tab:favicon-did-change', async (tab: Tab) => {
     refreshUrlBarOrTab(browser, tab);
+    browser.toRenderer.refreshFloatingTabOf(tab);
   });
 
   //--------------------------------------------------------------------------------------
@@ -446,6 +458,14 @@ export function registerBrowserEvents(browser: Browser) {
       result.window.renderViews();
     },
   );
+
+  //--------------------------------------------------------------------------------------
+  browser.eventsChannel.on('window:floating-tab-did-change', async (window: Window) => {
+    window.renderViews();
+    browser.toRenderer.refreshFloatingTab(window);
+    browser.toRenderer.refreshTabContainers(window);
+    browser.refreshMainMenu();
+  });
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('tabpreview:closed', async (window: Window) => {
@@ -571,6 +591,7 @@ export function registerBrowserEvents(browser: Browser) {
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('window:window-did-resize', async (win: Window) => {
     win.renderViews();
+    browser.toRenderer.refreshFloatingTab(win);
     browser.toRenderer.refreshLayoutData(win);
   });
 

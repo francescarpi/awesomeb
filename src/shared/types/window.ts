@@ -32,3 +32,16 @@ export interface ILayoutData {
   // it only receives the final bounds.
   animated: boolean;
 }
+
+export type TFloatingTabAction = 'select' | 'minimize' | 'unmark';
+
+export interface IFloatingTabData {
+  tabId: number;
+  url: string;
+  title: string;
+  favicon: string | null;
+  loading: boolean;
+  desktopId: number;
+  desktopLabel: string;
+  bounds: Rectangle;
+}

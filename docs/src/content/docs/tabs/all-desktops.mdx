@@ -1,0 +1,39 @@
+---
+title: Visible on all desktops
+---
+
+import FeatureAccess from '../../../components/FeatureAccess.astro'
+
+<FeatureAccess entity="make a tab visible on all desktops" command="toggleFloatingTab" contextMenu="contextTab.visibleOnAllDesktops" />
+
+You'll be able to keep a tab at hand while you work on other desktops. While you are on the tab's own desktop, nothing changes. When you switch to another desktop, you'll see the tab in a floating picture-in-picture window.
+
+![Tab visible on all desktops shown in a floating window](../../../assets/tab-all-desktops-1.png)
+
+Only one tab per window can be visible on all desktops. If you mark another tab, the previous one is unmarked.
+
+In the sidebar, the marked tab will be shown with an icon.
+
+![Sidebar indicator of the tab visible on all desktops](../../../assets/tab-all-desktops-3.png)
+
+## The floating window
+
+The header of the floating window shows:
+
+* The favicon of the tab, or a spinner while the page is loading.
+* The URL of the tab. You can't edit it from here.
+* The desktop the tab belongs to.
+
+![Header of the floating window](../../../assets/tab-all-desktops-2.png)
+
+You can drag the header to move the window, and drag its edges or corners to resize it.
+
+The buttons of the header let you:
+
+* **Go to the tab**: switch to the tab's desktop and select it. Double-clicking the header does the same.
+* **Hide**: hide the floating window until you switch desktop again.
+* **Stop showing on all desktops**: unmark the tab and close the floating window.
+
+:::note
+The mark is not saved in the session: it is lost when you close **AwesomeB**. It is also removed when you close or suspend the tab. While the tab's desktop is locked with a password, the floating window is not shown.
+:::

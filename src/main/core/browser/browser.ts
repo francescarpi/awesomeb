@@ -343,12 +343,18 @@ export class Browser {
       this.closeTabPreview(oldTab.id);
     }
 
+    const wasFloating = window.isFloatingTab(oldTab.id);
+    window.clearFloatingTab(oldTab.id);
+
     this._disposeTabResources(oldTab, window, true);
     history.delete(oldTab.id);
 
     this.indexTab(window, desktop, tabContainer, replacement);
     if (!keepSuspended) {
       window.addView(replacement);
+    }
+    if (wasFloating) {
+      window.setFloatingTab(replacement.id);
     }
     window.renderViews();
 
@@ -770,6 +776,8 @@ export class Browser {
     if (tab.tabPreview) {
       this.closeTabPreview(tab.id);
     }
+
+    window.clearFloatingTab(tab.id);
 
     if (tab.partition.private || tab.isExtension) {
       this.permanentlyCloseTab(desktop, tabContainer, tab.id);

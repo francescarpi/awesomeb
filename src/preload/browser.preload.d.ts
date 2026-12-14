@@ -38,6 +38,8 @@ import type {
   IConfigInfo,
   IBookmarkEntry,
   IWebStoreInstallPrompt,
+  IFloatingTabData,
+  TFloatingTabAction,
 } from '~/types';
 import { IpcRendererEvent } from 'electron';
 
@@ -173,6 +175,17 @@ declare global {
   //--------------------------------------------------------------------------------------
   const abFavicons: {
     get: (winId: TWindowId, tabId: TTabId) => Promise<string | null>;
+  };
+
+  //--------------------------------------------------------------------------------------
+  const abFloatingTab: {
+    get: (winId: TWindowId) => Promise<IFloatingTabData | null>;
+    setBounds: (
+      winId: TWindowId,
+      bounds: { x: number; y: number; width: number; height: number },
+    ) => Promise<{ x: number; y: number; width: number; height: number } | null>;
+    action: (winId: TWindowId, action: TFloatingTabAction) => void;
+    onRefresh: (callback: (event: IpcRendererEvent, data: IFloatingTabData | null) => void) => void;
   };
 
   //--------------------------------------------------------------------------------------

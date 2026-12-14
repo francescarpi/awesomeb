@@ -80,6 +80,7 @@ export default defineConfig({
             { label: 'Change profile', translations: { 'ca': 'Canviar perfil', 'es': 'Cambiar perfil' }, slug: 'tabs/change-profile' },
             { label: 'Preview', translations: { 'ca': 'Previsualitzar', 'es': 'Previsualizar' }, slug: 'tabs/preview' },
             { label: 'Split', translations: { 'ca': 'Dividir', 'es': 'Dividir' }, slug: 'tabs/split' },
+            { label: 'Visible on all desktops', translations: { 'ca': 'Visible a tots els escriptoris', 'es': 'Visible en todos los escritorios' }, slug: 'tabs/all-desktops' },
             { label: 'Mute', translations: { 'ca': 'Mutejar', 'es': 'Mutear' }, slug: 'tabs/mute' },
             { label: 'Dividers', translations: { 'ca': 'Separadors', 'es': 'Separadores' }, slug: 'tabs/dividers' },
             { label: 'Media widget', translations: { 'ca': 'Widget de media', 'es': 'Widget de media' }, slug: 'tabs/media-widget' },

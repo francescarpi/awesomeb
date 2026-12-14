@@ -271,6 +271,10 @@
     "name": "Alterna l'etiqueta",
     "description": "Afegeix l'etiqueta a la pestanya, o la treu si ja la té."
   },
+  "toggleFloatingTab": {
+    "name": "Alternar visible a tots els escriptoris",
+    "description": "Mostra la pestanya en una finestra flotant (picture-in-picture) quan canvies a un altre escriptori. Només una pestanya per finestra ho pot tenir."
+  },
   "toggleOpenTabsAsChild": {
     "name": "Mostra/amaga l'obertura de pestanyes com a filles",
     "description": "Alterna si les noves pestanyes obertes des d'aquesta pestanya es converteixen en les seves filles."

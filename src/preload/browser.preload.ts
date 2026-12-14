@@ -35,6 +35,8 @@ import type {
   IAppUpdaterInfo,
   IBookmarkEntry,
   IWebStoreInstallPrompt,
+  IFloatingTabData,
+  TFloatingTabAction,
 } from '~/types';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
@@ -211,6 +213,25 @@ const abTabs = {
   },
   close: async (winId: TWindowId, tabIds: TTabId[]) => {
     return await ipcRenderer.invoke('tabs:close', { winId, tabIds });
+  },
+};
+
+//--------------------------------------------------------------------------------------
+const abFloatingTab = {
+  get: (winId: TWindowId): Promise<IFloatingTabData | null> => {
+    return ipcRenderer.invoke('floating-tab:get', { winId });
+  },
+  setBounds: (
+    winId: TWindowId,
+    bounds: { x: number; y: number; width: number; height: number },
+  ): Promise<{ x: number; y: number; width: number; height: number } | null> => {
+    return ipcRenderer.invoke('floating-tab:set-bounds', { winId, bounds });
+  },
+  action: (winId: TWindowId, action: TFloatingTabAction) => {
+    ipcRenderer.send('floating-tab:action', { winId, action });
+  },
+  onRefresh: (callback: (event: IpcRendererEvent, data: IFloatingTabData | null) => void) => {
+    ipcRenderer.on('floating-tab:refresh', callback);
   },
 };
 
@@ -748,6 +769,7 @@ contextBridge.exposeInMainWorld('abBookmarks', abBookmarks);
 contextBridge.exposeInMainWorld('abVisitHistory', abVisitHistory);
 contextBridge.exposeInMainWorld('abDownloads', abDownloads);
 contextBridge.exposeInMainWorld('abFavicons', abFavicons);
+contextBridge.exposeInMainWorld('abFloatingTab', abFloatingTab);
 contextBridge.exposeInMainWorld('abTabSwitcher', abTabSwitcher);
 contextBridge.exposeInMainWorld('abTabMarks', abTabMarks);
 contextBridge.exposeInMainWorld('abTabTags', abTabTags);

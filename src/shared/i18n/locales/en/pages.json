@@ -303,6 +303,12 @@
     "helpDeleteAll": "Delete all marks",
     "helpSelect": "Select the tab marked with that letter (e.g., a, b, c, ...)"
   },
+  "floatingTab": {
+    "goToTab": "Go to tab",
+    "minimize": "Hide until the next desktop change",
+    "unmark": "Stop showing on all desktops",
+    "loading": "Loading..."
+  },
   "tabPreview": {
     "loading": "Loading site..."
   },

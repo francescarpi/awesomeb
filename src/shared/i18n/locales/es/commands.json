@@ -271,6 +271,10 @@
     "name": "Alternar etiqueta",
     "description": "Añade la etiqueta a la pestaña, o la quita si ya la tiene."
   },
+  "toggleFloatingTab": {
+    "name": "Alternar visible en todos los escritorios",
+    "description": "Muestra el tab en una ventana flotante (picture-in-picture) cuando cambias a otro escritorio. Solo un tab por ventana puede tenerlo."
+  },
   "toggleOpenTabsAsChild": {
     "name": "Alternar abrir pestañas como hijas",
     "description": "Alterna si las nuevas pestañas abiertas desde esta pestaña se convierten en sus hijas."
