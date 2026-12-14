@@ -86,6 +86,8 @@ await window.abCommands.perform(winId, 'select-tab', { tabId: 5 });
 
 Quan suspens una pestanya, **AwesomeB** normalment la descarta per alliberar memòria. Amb el debugging remot actiu la manté viva, de manera que l'agent encara pot llegir la pàgina, fer un snapshot o una captura de pantalla d'una pestanya que no estàs mirant.
 
+Tot i així, la pestanya suspesa deixa de carregar i es queda en silenci: si s'estava carregant, la càrrega es cancel·la i es torna a carregar quan la despertes; si estava reproduint àudio, se silencia fins que la despertes. Si l'havies silenciada tu, continua silenciada.
+
 Fes servir `wakeTab` quan vulguis que la pestanya torni a ser interactiva.
 
 ## Limitacions conegudes
