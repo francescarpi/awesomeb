@@ -99,8 +99,8 @@ importers:
         specifier: 1.4.0
         version: 1.4.0
       emoji-picker-element:
-        specifier: 1.30.0
-        version: 1.30.0
+        specifier: 1.30.2
+        version: 1.30.2
       emoji-picker-element-data:
         specifier: 1.9.0
         version: 1.9.0
@@ -128,7 +128,7 @@ importers:
     devDependencies:
       '@astrojs/check':
         specifier: 0.9.12
-        version: 0.9.12(prettier-plugin-astro@1.1.2(prettier@3.10.2))(prettier@3.10.2)(typescript@6.0.3)
+        version: 0.9.12(prettier-plugin-astro@1.1.2(prettier@3.10.3))(prettier@3.10.3)(typescript@6.0.3)
       '@commitlint/cli':
         specifier: 21.3.0
         version: 21.3.0(conventional-commits-parser@7.1.0)(typescript@6.0.3)
@@ -196,11 +196,11 @@ importers:
         specifier: 17.7.0
         version: 17.7.0
       prettier:
-        specifier: 3.10.2
-        version: 3.10.2
+        specifier: 3.10.3
+        version: 3.10.3
       prettier-plugin-astro:
         specifier: 1.1.2
-        version: 1.1.2(prettier@3.10.2)
+        version: 1.1.2(prettier@3.10.3)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -2540,8 +2540,8 @@ packages:
   emoji-picker-element-data@1.9.0:
     resolution: {integrity: sha512-Ak1z+4cCnaQWzsO/LyYcT5Xvylu/gpS2qoIZM1sTrdpFHKlLABJyEEkBXUNnWgB/YO8XZigQUJYWCjb61Kdxgg==}
 
-  emoji-picker-element@1.30.0:
-    resolution: {integrity: sha512-np3TpZdaUds3k+mb+uPssnqifDjOSo9ZMzFl/xqLif4qPEZXCgtzuz2AmgP1KBmptOAmxUURJnzK/l14qHuF4A==}
+  emoji-picker-element@1.30.2:
+    resolution: {integrity: sha512-NbFJJOV/wQW57PO1FlaucPL6jtNXbJ97qP5j8nLMFFUoMyZgNmDW778oLg0xo3ufc30GhzmCtGYkkPZdy03xWA==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -3661,8 +3661,8 @@ packages:
     peerDependencies:
       prettier: ^3.5.3
 
-  prettier@3.10.2:
-    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -4683,9 +4683,9 @@ snapshots:
       '@emnapi/runtime': 1.11.3
       '@napi-rs/wasm-runtime': 1.2.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
 
-  '@astrojs/check@0.9.12(prettier-plugin-astro@1.1.2(prettier@3.10.2))(prettier@3.10.2)(typescript@6.0.3)':
+  '@astrojs/check@0.9.12(prettier-plugin-astro@1.1.2(prettier@3.10.3))(prettier@3.10.3)(typescript@6.0.3)':
     dependencies:
-      '@astrojs/language-server': 2.17.3(prettier-plugin-astro@1.1.2(prettier@3.10.2))(prettier@3.10.2)(typescript@6.0.3)
+      '@astrojs/language-server': 2.17.3(prettier-plugin-astro@1.1.2(prettier@3.10.3))(prettier@3.10.3)(typescript@6.0.3)
       chokidar: 5.0.0
       kleur: 4.1.5
       typescript: 6.0.3
@@ -4864,7 +4864,7 @@ snapshots:
       unified: 11.0.5
       yaml: 2.9.1
 
-  '@astrojs/language-server@2.17.3(prettier-plugin-astro@1.1.2(prettier@3.10.2))(prettier@3.10.2)(typescript@6.0.3)':
+  '@astrojs/language-server@2.17.3(prettier-plugin-astro@1.1.2(prettier@3.10.3))(prettier@3.10.3)(typescript@6.0.3)':
     dependencies:
       '@astrojs/astro2tsx': 0.1.4
       '@astrojs/yaml2ts': 0.2.4
@@ -4877,15 +4877,15 @@ snapshots:
       volar-service-css: 0.0.71(@volar/language-service@2.4.28)
       volar-service-emmet: 0.0.71(@volar/language-service@2.4.28)
       volar-service-html: 0.0.71(@volar/language-service@2.4.28)
-      volar-service-prettier: 0.0.71(@volar/language-service@2.4.28)(prettier@3.10.2)
+      volar-service-prettier: 0.0.71(@volar/language-service@2.4.28)(prettier@3.10.3)
       volar-service-typescript: 0.0.71(@volar/language-service@2.4.28)
       volar-service-typescript-twoslash-queries: 0.0.71(@volar/language-service@2.4.28)
       volar-service-yaml: 0.0.71(@volar/language-service@2.4.28)
       vscode-html-languageservice: 5.6.2
       vscode-uri: 3.2.0
     optionalDependencies:
-      prettier: 3.10.2
-      prettier-plugin-astro: 1.1.2(prettier@3.10.2)
+      prettier: 3.10.3
+      prettier-plugin-astro: 1.1.2(prettier@3.10.3)
     transitivePeerDependencies:
       - typescript
 
@@ -7233,7 +7233,7 @@ snapshots:
 
   emoji-picker-element-data@1.9.0: {}
 
-  emoji-picker-element@1.30.0: {}
+  emoji-picker-element@1.30.2: {}
 
   emoji-regex@10.6.0: {}
 
@@ -8346,14 +8346,14 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier-plugin-astro@1.1.2(prettier@3.10.2):
+  prettier-plugin-astro@1.1.2(prettier@3.10.3):
     dependencies:
       '@astrojs/compiler-rs': 0.5.2
       '@prettier/parse-srcset': 3.1.0
-      prettier: 3.10.2
+      prettier: 3.10.3
       sass-formatter: 0.8.0
 
-  prettier@3.10.2: {}
+  prettier@3.10.3: {}
 
   prismjs@1.30.0: {}
 
@@ -9093,12 +9093,12 @@ snapshots:
     optionalDependencies:
       '@volar/language-service': 2.4.28
 
-  volar-service-prettier@0.0.71(@volar/language-service@2.4.28)(prettier@3.10.2):
+  volar-service-prettier@0.0.71(@volar/language-service@2.4.28)(prettier@3.10.3):
     dependencies:
       vscode-uri: 3.2.0
     optionalDependencies:
       '@volar/language-service': 2.4.28
-      prettier: 3.10.2
+      prettier: 3.10.3
 
   volar-service-typescript-twoslash-queries@0.0.71(@volar/language-service@2.4.28):
     dependencies:
@@ -9250,7 +9250,7 @@ snapshots:
       ajv: 8.20.0
       ajv-draft-04: 1.0.0(ajv@8.20.0)
       ajv-i18n: 4.2.0(ajv@8.20.0)
-      prettier: 3.10.2
+      prettier: 3.10.3
       request-light: 0.5.8
       vscode-json-languageservice: 4.1.8
       vscode-languageserver: 9.0.1
