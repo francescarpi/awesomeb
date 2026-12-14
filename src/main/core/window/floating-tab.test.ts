@@ -8,6 +8,7 @@ import {
 } from '~/constants';
 import { FLOATING_TAB_VIEW_ID } from './floating-tab';
 import { getCommand } from '@/core/commands';
+import { checkIfRequireAttention } from '@/core/tab/events';
 
 describe('Floating tab', () => {
   let browser: Browser;
@@ -98,6 +99,46 @@ describe('Floating tab', () => {
 
     window.selectDesktop(desktop.id);
     expect(window.floatingTabShown).toBeNull();
+  });
+
+  test('does not require attention while its content is shown floating', async () => {
+    const { tab, desktop } = await openActiveTab('http://example.com');
+    window.setFloatingTab(tab.id);
+    window.selectDesktop(desktop.id + 1);
+    window.renderViews();
+
+    checkIfRequireAttention(browser, tab);
+
+    expect(tab.requireAttention).toBe(false);
+    expect(desktop.requireAttention).toBe(false);
+  });
+
+  test('requires attention while the floating tab is collapsed', async () => {
+    const { tab, desktop } = await openActiveTab('http://example.com');
+    window.setFloatingTab(tab.id);
+    window.selectDesktop(desktop.id + 1);
+    window.toggleFloatingTabCollapsed();
+    vi.spyOn(browser, 'selectedDesktop', 'get').mockReturnValue({
+      window,
+      desktop: window.selectedDesktop,
+    });
+
+    checkIfRequireAttention(browser, tab);
+
+    expect(tab.requireAttention).toBe(true);
+  });
+
+  test('clears the attention when the floating tab content is shown', async () => {
+    const { tab, desktop } = await openActiveTab('http://example.com');
+    window.setFloatingTab(tab.id);
+    window.selectDesktop(desktop.id + 1);
+    window.toggleFloatingTabCollapsed();
+    tab.setRequireAttention(true);
+    expect(tab.requireAttention).toBe(true);
+
+    window.toggleFloatingTabCollapsed();
+
+    expect(tab.requireAttention).toBe(false);
   });
 
   test('renders the tab inside the frame on other desktops', async () => {

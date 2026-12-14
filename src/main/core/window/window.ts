@@ -610,6 +610,7 @@ export class Window extends UIWindow {
     }
 
     this._syncFloatingTabOrder();
+    this.floatingTabContentShown?.tab.setRequireAttention(false);
 
     // Tabs are refreshed first: the views attached to a tab (find-in-page bar,
     // fail-load and certificate-error overlays, tab preview) are positioned
