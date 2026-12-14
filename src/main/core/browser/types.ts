@@ -1,5 +1,5 @@
 import type { TPartitionId, TSearchEngineCode, TTabContainerId } from '~/types';
-import { TabContainer } from '@/core';
+import { TabContainer, Window } from '@/core';
 
 export interface IOpenUrlProps {
   partitionId?: TPartitionId;
@@ -8,6 +8,7 @@ export interface IOpenUrlProps {
   selectTab?: boolean;
   parentTabContainer?: TabContainer;
   activeTabContainerId?: TTabContainerId;
+  window?: Window;
 }
 
 export interface IMoveTabProps {

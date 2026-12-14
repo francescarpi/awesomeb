@@ -256,9 +256,10 @@ export class Browser {
       return;
     }
 
-    const desktop = window.selectedDesktop;
-    const tabContainer = desktop?.selectedTabContainer || null;
-    const tab = window.focusedFloatingTab?.tab ?? tabContainer?.selectedTab ?? null;
+    const floating = window.focusedFloatingTab;
+    const desktop = floating?.desktop ?? window.selectedDesktop;
+    const tabContainer = floating?.tabContainer ?? desktop?.selectedTabContainer ?? null;
+    const tab = floating?.tab ?? tabContainer?.selectedTab ?? null;
 
     const result = await command.handler({
       browser: this,
@@ -403,6 +404,7 @@ export class Browser {
       partitionId: props?.partitionId,
       parentTabContainer: props?.parentTabContainer,
       activeTabContainerId: props?.activeTabContainerId,
+      window: props?.window,
     });
 
     if (!result) {

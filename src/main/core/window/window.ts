@@ -811,8 +811,13 @@ export class Window extends UIWindow {
   }
 
   setFullScreenTab(id: TTabId | null) {
+    if (this._fullScreenTabId === id) {
+      return;
+    }
     this._fullScreenTabId = id;
-    this.renderViews();
+    if (this.fullScreen) {
+      this.renderViews();
+    }
   }
 
   isTabOverlayVisible(tab: Tab): boolean {
@@ -904,7 +909,15 @@ export class Window extends UIWindow {
     const shown = this.floatingTabShown;
     if (shown) {
       this.getView<FloatingTabFrame>(FLOATING_TAB_VIEW_ID)?.refreshBounds(this);
-      this.floatingTabContentShown?.tab.refreshBounds(this);
+      const content = this.floatingTabContentShown?.tab;
+      if (content) {
+        content.refreshBounds(this);
+        for (const view of this.views) {
+          if (view !== content && view.visible && view.viewId.startsWith(content.viewId)) {
+            view.refreshBounds(this);
+          }
+        }
+      }
     }
 
     return this.floatingFrameBounds;
@@ -919,9 +932,20 @@ export class Window extends UIWindow {
       return;
     }
 
-    if (!shown) {
+    if (!shown && !(this.fullScreen && this._fullScreenTabId === null)) {
       this._lowerFloatingTab();
     }
+  }
+
+  private _focusedFloatingView(floating: Tab): UIView | null {
+    return (
+      this.views.find(
+        (view) =>
+          view.viewId.startsWith(floating.viewId) &&
+          !view.isDestroyed &&
+          view.webContents.isFocused(),
+      ) ?? null
+    );
   }
 
   private _isTabLayerView(view: UIView, floating: Tab): boolean {
@@ -931,6 +955,7 @@ export class Window extends UIWindow {
   }
 
   private _placeFloatingTab(floating: Tab) {
+    const focused = this._focusedFloatingView(floating);
     let anchor: UIView | null = null;
     let anchorIndex = -1;
     for (const view of this.views) {
@@ -958,6 +983,8 @@ export class Window extends UIWindow {
         previous = view.viewId;
       }
     }
+
+    focused?.webContents.focus();
   }
 
   private _isFloatingTabCovered(floating: Tab): boolean {
@@ -980,7 +1007,9 @@ export class Window extends UIWindow {
 
     const data = this.floatingTab;
     if (data) {
+      const focused = this._focusedFloatingView(data.tab);
       this.moveViewToBottom(data.tab.viewId);
+      focused?.webContents.focus();
     }
   }
 

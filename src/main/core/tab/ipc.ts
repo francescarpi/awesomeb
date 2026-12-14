@@ -249,6 +249,8 @@ export function setupTabIPC(browser: Browser) {
           targetId: `desktop-${tab.desktop.id}`,
           partitionId: tab.tab.partition.id,
           activeTabContainerId: tab.tabContainer.id,
+          window: tab.window,
+          selectTab: true,
         });
         return;
       }

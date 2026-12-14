@@ -99,12 +99,13 @@ export function parseTarget(
     tabContainer?: TabContainer;
     parentTabContainer?: TabContainer;
     activeTabContainerId?: TTabContainerId;
+    window?: Window;
   },
 ): ITarget | null {
   const targetId = props?.targetId || 'current-desktop-window';
   const partitionId = props?.partitionId;
 
-  let window = browser.activeWindow;
+  let window = props?.window ?? browser.activeWindow;
   if (!window) {
     scopeLog.error('No active window found for targetId "current-desktop-window"');
     return null;

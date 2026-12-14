@@ -1,5 +1,5 @@
 import { expect, test, describe, vi, beforeEach } from 'vitest';
-import { Browser, partitions, Window } from '@/core';
+import { Browser, partitions, Tab, Window } from '@/core';
 import {
   FLOATING_TAB_BORDER,
   FLOATING_TAB_HEADER_HEIGHT,
@@ -7,6 +7,7 @@ import {
   FLOATING_TAB_MIN_WIDTH,
 } from '~/constants';
 import { FLOATING_TAB_VIEW_ID } from './floating-tab';
+import { getCommand } from '@/core/commands';
 
 describe('Floating tab', () => {
   let browser: Browser;
@@ -392,5 +393,74 @@ describe('Floating tab', () => {
     window.renderViews();
 
     expect(window.viewIndex('tab-switcher')).toBeGreaterThan(window.viewIndex(floating.tab.viewId));
+  });
+
+  test('moving it also moves the overlays of the floating tab', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    await openActiveTab('http://other.example');
+    floating.tab.setFailLoad(-105, 'NAME_NOT_RESOLVED', 'http://floating.example');
+    window.renderViews();
+
+    window.setFloatingBounds({ x: 100, y: 120, width: 500, height: 340 });
+
+    const overlay = window.getView<Tab>(`${floating.tab.viewId}fail-load`)!;
+    expect(overlay.bounds).toEqual(floating.tab.targetBounds);
+  });
+
+  test('commands with the floating tab focused get its desktop and container', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    await openActiveTab('http://other.example');
+    window.renderViews();
+    vi.spyOn(floating.tab.webContents, 'isFocused').mockReturnValue(true);
+
+    const handler = vi.spyOn(getCommand('close-tab-children')!, 'handler').mockResolvedValue(null);
+    await browser.performCommand(window, 'close-tab-children');
+
+    expect(handler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tab: floating.tab,
+        desktop: floating.desktop,
+        tabContainer: floating.tabContainer,
+      }),
+    );
+  });
+
+  test('it is not lowered while the fullscreen tab is still unknown', async () => {
+    trackChildViews();
+    const floating = await openActiveTab('http://floating.example');
+    window.addView(floating.tab);
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    const other = await openActiveTab('http://other.example');
+    window.addView(other.tab);
+    window.renderViews();
+    const index = window.viewIndex(floating.tab.viewId);
+
+    window.setFullScreen(true);
+    expect(window.viewIndex(floating.tab.viewId)).toBe(index);
+
+    window.setFullScreenTab(floating.tab.id);
+    expect(window.floatingFullScreen).toBe(true);
+  });
+
+  test('a url opened on the floating tab desktop selects it in its window', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    await openActiveTab('http://other.example');
+
+    const opened = await browser.openURL('http://linked.example', {
+      targetId: `desktop-${floating.desktop.id}`,
+      window,
+      selectTab: true,
+    });
+
+    expect(opened?.desktop).toBe(floating.desktop);
+    expect(window.selectedDesktop).toBe(floating.desktop);
+    expect(window.selectedTab?.tab).toBe(opened?.tab);
   });
 });
