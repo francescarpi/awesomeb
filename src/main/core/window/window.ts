@@ -512,6 +512,10 @@ export class Window extends UIWindow {
 
     const { tabContainer, desktop, tab } = result;
 
+    if (tab.tabPreview) {
+      this.browser.closeTabPreview(tab.id);
+    }
+
     tab.saveHistory();
     tab.suspend();
 

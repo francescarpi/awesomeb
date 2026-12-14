@@ -492,7 +492,11 @@ export class Browser {
     if (removeFromIndex) {
       this.unindexTab(tab.id);
     }
-    tab.clearFailLoad();
+    if (!tab.isDestroyed) {
+      this.removeWebContentsIndex(tab.webContentsId);
+    }
+    tab.setLoading(false);
+    tab.disposeTransientState();
     tab.eventsRegistered = false;
 
     const hasTabView = window.hasView(tab.viewId);
@@ -762,6 +766,10 @@ export class Browser {
     }
 
     const { tab, window, tabContainer, desktop } = result;
+
+    if (tab.tabPreview) {
+      this.closeTabPreview(tab.id);
+    }
 
     if (tab.partition.private || tab.isExtension) {
       this.permanentlyCloseTab(desktop, tabContainer, tab.id);

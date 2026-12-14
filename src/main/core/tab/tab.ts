@@ -46,6 +46,8 @@ export class Tab extends UIView {
   private _isTabPreview: boolean = false;
   private _openTabsAsChild: boolean = false;
   private _emoji: string | null = null;
+  private _mutedOnSuspend: boolean = false;
+  private _loadInterruptedOnSuspend: boolean = false;
 
   constructor(
     public readonly browser: Browser,
@@ -318,6 +320,13 @@ export class Tab extends UIView {
       this.refreshWebContentsView();
     }
 
+    if (this._mutedOnSuspend) {
+      if (!this.isDestroyed) {
+        this.webContents.setAudioMuted(false);
+      }
+      this._mutedOnSuspend = false;
+    }
+
     this.browser.reindexWebContents(this);
 
     registerTabEvents(this.browser, this);
@@ -327,6 +336,14 @@ export class Tab extends UIView {
   }
 
   async loadHistoryOrURL() {
+    if (!this.isDestroyed && this.webContents.navigationHistory.getAllEntries().length > 0) {
+      if (this._loadInterruptedOnSuspend) {
+        this._loadInterruptedOnSuspend = false;
+        this.webContents.reload();
+      }
+      return;
+    }
+
     scopeLog.info(
       `Attempting to restore navigation history for Tab ${this.id} with WebContents ID ${this.webContentsId}`,
     );
@@ -364,20 +381,37 @@ export class Tab extends UIView {
 
     if (!this.isDestroyed) {
       this.browser.removeWebContentsIndex(this.webContentsId);
+      this.webContents.stop();
     }
 
+    this._loadInterruptedOnSuspend = this._loading;
     this._loading = false;
-    this.clearFailLoad();
+    this.disposeTransientState();
 
     // With remote debugging enabled, keep the WebContents alive so the tab stays
     // visible to an AI agent over CDP (with its real URL) and can be inspected
     // without being woken first.
     if (!isRemoteDebuggingEnabled()) {
       this.closeWebContents();
+      this._eventsRegistered = false;
+    } else if (!this.isDestroyed && !this.webContents.isAudioMuted()) {
+      this.webContents.setAudioMuted(true);
+      this._mutedOnSuspend = true;
     }
 
     this._suspended = true;
-    this._eventsRegistered = false;
+  }
+
+  disposeTransientState() {
+    this.stopFindInPage();
+    this.clearFailLoad();
+    this.clearSafeBrowsingWarning();
+
+    const certificateError = this._certificateError;
+    this.cleanCertificateError();
+    certificateError?.callback(false);
+
+    this.cancelPendingRequests();
   }
 
   markAsClosed() {

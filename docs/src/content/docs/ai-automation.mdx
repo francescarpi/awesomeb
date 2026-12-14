@@ -86,6 +86,8 @@ await window.abCommands.perform(winId, 'select-tab', { tabId: 5 });
 
 When you suspend a tab, **AwesomeB** normally discards it to free memory. With remote debugging enabled it keeps the tab alive instead, so the agent can still read the page, take a snapshot or grab a screenshot of a tab you are not looking at.
 
+A suspended tab still stops loading and goes silent: if it was loading, the load is cancelled and it reloads when you wake it; if it was playing audio, it is muted until you wake it. A tab you had muted yourself stays muted.
+
 Use `wakeTab` when you want the tab to become interactive again.
 
 ## Known limitations
