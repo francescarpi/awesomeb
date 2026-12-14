@@ -8,11 +8,12 @@ import FeatureAccess from '../../../../components/FeatureAccess.astro'
 
 Pots reordenar les pestanyes del *sidebar* arrossegent-les.
 
-Mantén premuda una pestanya i mou el ratolí. Apareixerà una línia al vora de la pestanya sobre la qual estàs, indicant on caurà la pestanya arrossegada. La meitat superior de la fila vol dir *abans* d'aquesta pestanya, la meitat inferior vol dir *després*.
+Mantén premuda una pestanya i mou el ratolí. Apareixerà una línia al vora de la pestanya sobre la qual estàs, indicant on caurà la pestanya arrossegada. El quart superior de la fila vol dir *abans* d'aquesta pestanya, el quart inferior vol dir *després*.
 
 El destí depèn de sobre què passis el ratolí:
 
 * **Una altra pestanya** — la pestanya arrossegada s'insereix al seu costat.
+* **El centre d'una altra pestanya** — la fila es marca amb una vora discontínua i les dues pestanyes es mostren juntes en [format dividit](/ca/tabs/split/). Si aquesta pestanya ja és en un split amb tres pestanyes, el centre de la fila es comporta com les seves meitats superior i inferior. Si la pestanya arrossegada tenia pestanyes filles, aquestes passen al nivell superior.
 * **Una pestanya amb l'opció *Obre pestanyes com a filla* activada** — la pestanya arrossegada passa a ser la seva filla (consulta [pestanyes filles](/ca/tabs/children/)).
 * **El cos d'un contenidor de pestanyes** — la pestanya arrossegada surt d'aquest contenidor i puja al seu pare, o a l'arrel de l'escriptori quan el contenidor és de nivell superior.
 

@@ -8,11 +8,12 @@ import FeatureAccess from '../../../components/FeatureAccess.astro'
 
 You can reorder the tabs in the *sidebar* by dragging them.
 
-Press and hold a tab, then move the mouse. A line appears on the edge of the tab you're hovering, showing where the dragged tab will land. The top half of the row means *before* that tab, the bottom half means *after* it.
+Press and hold a tab, then move the mouse. A line appears on the edge of the tab you're hovering, showing where the dragged tab will land. The top quarter of the row means *before* that tab, the bottom quarter means *after* it.
 
 The drop target depends on what you hover over:
 
 * **Another tab** — the dragged tab is inserted next to it.
+* **The middle of another tab** — the row gets a dashed outline and both tabs are shown together in [split](/tabs/split/). If that tab is already in a split with three tabs, the middle of the row behaves like the top and bottom halves. If the dragged tab had child tabs, they move up to the top level.
 * **A tab with the *Open tabs as child* option enabled** — the dragged tab becomes a child of it (see [child tabs](/tabs/children/)).
 * **The body of a tab container** — the dragged tab leaves that container and goes up to its parent, or to the desktop root when the container is a top-level one.
 

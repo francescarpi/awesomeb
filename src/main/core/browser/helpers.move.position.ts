@@ -1,6 +1,7 @@
 import log from 'electron-log';
 import { Browser, Desktop, TabContainer } from '@/core';
 import type { IWinDesConTab, TTabContainerId, TTabId } from '~/types';
+import { MAX_SPLIT_TABS } from '~/constants';
 
 const scopeLog = log.scope('Browser.MovePositionHelpers');
 
@@ -8,6 +9,7 @@ export type TabMovePosition =
   | { kind: 'before-tab'; targetTabId: TTabId }
   | { kind: 'after-tab'; targetTabId: TTabId }
   | { kind: 'as-child'; targetTabId: TTabId }
+  | { kind: 'split'; targetTabId: TTabId }
   | { kind: 'out-of-container'; targetTabContainerId: TTabContainerId }
   | { kind: 'desktop' };
 
@@ -63,7 +65,53 @@ function findContainerById(desktop: Desktop, id: TTabContainerId): TabContainer 
   return null;
 }
 
+function promoteChildrenToTopLevel(container: TabContainer, desktop: Desktop): void {
+  let anchor = container;
+  while (anchor.parent) {
+    anchor = anchor.parent;
+  }
+
+  let previousId = anchor.id;
+  for (const child of container.children) {
+    container.removeChild(child.id);
+    child.setParent(null);
+    desktop.addTabContainer(child, previousId);
+    previousId = child.id;
+  }
+}
+
+function resumeSuspendedTabs(
+  browser: Browser,
+  sourceData: IWinDesConTab,
+  container: TabContainer,
+): boolean {
+  const { window, desktop } = sourceData;
+  let resumed = false;
+
+  for (const splitTab of container.tabs) {
+    if (!splitTab.suspended || splitTab.isClosed) {
+      continue;
+    }
+
+    splitTab.resume();
+    window.addView(splitTab);
+    browser.eventsChannel.emit('window:tab-did-resume', window, {
+      window,
+      desktop,
+      tabContainer: container,
+      tab: splitTab,
+    });
+    resumed = true;
+  }
+
+  return resumed;
+}
+
 function pruneEmptyContainer(browser: Browser, container: TabContainer, desktop: Desktop): boolean {
+  if (container.activeTabsLength === 0) {
+    promoteChildrenToTopLevel(container, desktop);
+  }
+
   if (container.tabs.length > 0) {
     return false;
   }
@@ -95,9 +143,7 @@ function moveTabIntoContainer(
 
   sourceContainer.takeTab(tab.id);
 
-  if (sourceContainer.tabs.length === 0) {
-    pruneEmptyContainer(browser, sourceContainer, desktop);
-  }
+  pruneEmptyContainer(browser, sourceContainer, desktop);
 
   targetContainer.insertTab(tab, index);
 
@@ -217,9 +263,7 @@ export function moveTabToPosition(
 
       sourceContainer.takeTab(tab.id);
 
-      if (sourceContainer.tabs.length === 0) {
-        pruneEmptyContainer(browser, sourceContainer, desktop);
-      }
+      pruneEmptyContainer(browser, sourceContainer, desktop);
 
       newChild.addTab(tab);
       browser.unindexTab(tab.id);
@@ -234,6 +278,32 @@ export function moveTabToPosition(
         window,
         desktop,
       );
+      return;
+    }
+
+    case 'split': {
+      const target = findContainerOfTab(desktop, position.targetTabId);
+      if (!target) {
+        scopeLog.error(`Target tab ${position.targetTabId} not found in desktop ${desktop.id}`);
+        return;
+      }
+
+      if (target.container === source.container) {
+        return;
+      }
+
+      if (target.container.activeTabsLength >= MAX_SPLIT_TABS) {
+        scopeLog.warn(
+          `Cannot split tab ${tab.id} with tab ${position.targetTabId}: container ` +
+            `${target.container.id} already has ${target.container.activeTabsLength} active tabs ` +
+            `(max ${MAX_SPLIT_TABS}).`,
+        );
+        return;
+      }
+
+      moveTabIntoContainer(browser, sourceData, target.container, target.index + 1);
+      const resumed = resumeSuspendedTabs(browser, sourceData, target.container);
+      void window.selectTab(resumed ? position.targetTabId : tab.id);
       return;
     }
 
@@ -282,9 +352,7 @@ export function moveTabToPosition(
 
       sourceContainer.takeTab(tab.id);
 
-      if (sourceContainer.tabs.length === 0) {
-        pruneEmptyContainer(browser, sourceContainer, desktop);
-      }
+      pruneEmptyContainer(browser, sourceContainer, desktop);
 
       newContainer.addTab(tab);
       browser.unindexTab(tab.id);

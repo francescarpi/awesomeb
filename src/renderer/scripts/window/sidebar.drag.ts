@@ -1,15 +1,20 @@
 import { getSearchParams } from '../url';
+import { MAX_SPLIT_TABS } from '~/constants';
 
 export type DropTarget =
   | { kind: 'before-tab'; tabId: number }
   | { kind: 'after-tab'; tabId: number }
   | { kind: 'as-child'; tabId: number }
+  | { kind: 'split'; tabId: number }
   | { kind: 'out-of-container'; tabContainerId: number }
   | { kind: 'desktop' };
 
 const LINE_BEFORE_CLASS = 'drag-drop-line-before';
 const LINE_AFTER_CLASS = 'drag-drop-line-after';
 const HIGHLIGHT_CLASS = 'drag-drop-highlight';
+const SPLIT_CLASS = 'drag-drop-split';
+const SPLIT_ZONE_START = 0.25;
+const SPLIT_ZONE_END = 0.75;
 
 let draggedTabId: number | null = null;
 let currentTarget: DropTarget | null = null;
@@ -30,6 +35,20 @@ function tabIdFromEvent(e: Event): number | null {
   return raw === undefined ? null : Number(raw);
 }
 
+function canSplitWith(tabRow: HTMLElement): boolean {
+  const container = tabRow.parentElement;
+  if (!container) return false;
+
+  const rows = Array.from(container.children).filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && el.dataset.tabId !== undefined,
+  );
+
+  if (rows.some((row) => Number(row.dataset.tabId) === draggedTabId)) return false;
+
+  const activeRows = rows.filter((row) => !row.classList.contains('hidden'));
+  return activeRows.length < MAX_SPLIT_TABS;
+}
+
 function computeDropTarget(e: Event): DropTarget {
   const target = e.target as HTMLElement | null;
 
@@ -42,7 +61,13 @@ function computeDropTarget(e: Event): DropTarget {
     }
 
     const rect = tabRow.getBoundingClientRect();
-    const isTopHalf = (e as DragEvent).clientY < rect.top + rect.height / 2;
+    const offset = ((e as DragEvent).clientY - rect.top) / rect.height;
+
+    if (offset >= SPLIT_ZONE_START && offset <= SPLIT_ZONE_END && canSplitWith(tabRow)) {
+      return { kind: 'split', tabId };
+    }
+
+    const isTopHalf = offset < 0.5;
     return isTopHalf ? { kind: 'before-tab', tabId } : { kind: 'after-tab', tabId };
   }
 
@@ -88,6 +113,15 @@ function paintIndicator(target: DropTarget) {
       indicatorClasses = [HIGHLIGHT_CLASS];
       break;
     }
+    case 'split': {
+      const row = document.querySelector<HTMLElement>(
+        `#sidebar-tabs [data-tab-id="${target.tabId}"]`,
+      );
+      if (!row) return;
+      indicatorEl = row;
+      indicatorClasses = [SPLIT_CLASS];
+      break;
+    }
     case 'out-of-container': {
       const row = document.querySelector<HTMLElement>(
         `#sidebar-tabs [data-tab-container-id="${target.tabContainerId}"]`,
@@ -110,6 +144,7 @@ function isSameTarget(a: DropTarget | null, b: DropTarget | null): boolean {
   if (a.kind === 'before-tab' && b.kind === 'before-tab') return a.tabId === b.tabId;
   if (a.kind === 'after-tab' && b.kind === 'after-tab') return a.tabId === b.tabId;
   if (a.kind === 'as-child' && b.kind === 'as-child') return a.tabId === b.tabId;
+  if (a.kind === 'split' && b.kind === 'split') return a.tabId === b.tabId;
   if (a.kind === 'out-of-container' && b.kind === 'out-of-container') {
     return a.tabContainerId === b.tabContainerId;
   }
@@ -187,6 +222,8 @@ function toCommandPosition(target: DropTarget) {
       return { kind: 'after-tab' as const, targetTabId: target.tabId };
     case 'as-child':
       return { kind: 'as-child' as const, targetTabId: target.tabId };
+    case 'split':
+      return { kind: 'split' as const, targetTabId: target.tabId };
     case 'out-of-container':
       return {
         kind: 'out-of-container' as const,

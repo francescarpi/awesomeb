@@ -8,6 +8,7 @@ export interface ICommandParams {
     | { kind: 'before-tab'; targetTabId: TTabId }
     | { kind: 'after-tab'; targetTabId: TTabId }
     | { kind: 'as-child'; targetTabId: TTabId }
+    | { kind: 'split'; targetTabId: TTabId }
     | { kind: 'out-of-container'; targetTabContainerId: TTabContainerId }
     | { kind: 'desktop' };
 }
