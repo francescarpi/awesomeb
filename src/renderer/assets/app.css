@@ -122,3 +122,9 @@ html.layout-instant #tab-container-selected {
   outline: 1px solid rgb(255 255 255 / 0.6);
   outline-offset: -1px;
 }
+
+.drag-drop-split {
+  outline: 1px dashed white;
+  outline-offset: -1px;
+  background: rgb(255 255 255 / 0.1);
+}

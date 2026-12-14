@@ -1,5 +1,6 @@
 import { expect, test, describe, beforeEach } from 'vitest';
 import { Browser, partitions, Window, Desktop, TabContainer } from '@/core';
+import { MAX_SPLIT_TABS } from '~/constants';
 
 describe('Browser.moveTabToPosition', () => {
   let browser: Browser;
@@ -489,6 +490,136 @@ describe('Browser.moveTabToPosition', () => {
 
       expect(desktop.tabContainers.map((tc) => tc.id)).toEqual([source.tabContainer.id]);
       expect(tabIds(source.tabContainer)).toEqual([source.tab.id]);
+    });
+  });
+
+  describe('split', () => {
+    test('moves a single-tab container into the target tab container as a split', async () => {
+      const target = await openTab('http://target.com');
+      const source = await openTab('http://source.com');
+      const sourceContainerId = source.tabContainer.id;
+
+      browser.moveTabToPosition(source.tab.id, { kind: 'split', targetTabId: target.tab.id });
+
+      expect(tabIds(target.tabContainer)).toEqual([target.tab.id, source.tab.id]);
+      expect(browser.getTab(source.tab.id)?.tabContainer).toBe(target.tabContainer);
+      expect(desktop.tabContainers.map((tc) => tc.id)).toEqual([target.tabContainer.id]);
+      expect(browser.getTabContainerIds()).not.toContain(sourceContainerId);
+      expect(target.tabContainer.selectedTab?.id).toBe(source.tab.id);
+      expect(duplicatedTabIds()).toEqual([]);
+      expect(orphanedContainerIds()).toEqual([]);
+    });
+
+    test('takes a tab out of another split and joins the target', async () => {
+      const target = await openTab('http://target.com');
+      const source = await openTab('http://source.com');
+      const sibling = await browser.openURL('http://sibling.com', { targetId: 'split-tab' });
+
+      browser.moveTabToPosition(source.tab.id, { kind: 'split', targetTabId: target.tab.id });
+
+      expect(tabIds(target.tabContainer)).toEqual([target.tab.id, source.tab.id]);
+      expect(tabIds(sibling!.tabContainer)).toEqual([sibling!.tab.id]);
+      expect(duplicatedTabIds()).toEqual([]);
+    });
+
+    test('inserts the tab right after the target tab', async () => {
+      const a = await openTab('http://a.com');
+      const b = await browser.openURL('http://b.com', { targetId: 'split-tab' });
+      const source = await openTab('http://source.com');
+
+      browser.moveTabToPosition(source.tab.id, { kind: 'split', targetTabId: a.tab.id });
+
+      expect(tabIds(a.tabContainer)).toEqual([a.tab.id, source.tab.id, b!.tab.id]);
+    });
+
+    test('joins a child container', async () => {
+      const parent = await openTab('http://parent.com');
+      const child = await openTab('http://child.com', parent.tabContainer);
+      const source = await openTab('http://source.com');
+
+      browser.moveTabToPosition(source.tab.id, { kind: 'split', targetTabId: child.tab.id });
+
+      expect(tabIds(child.tabContainer)).toEqual([child.tab.id, source.tab.id]);
+      expect(child.tabContainer.parent).toBe(parent.tabContainer);
+      expect(duplicatedContainerIds()).toEqual([]);
+      expect(containersBothRootAndChild()).toEqual([]);
+    });
+
+    test('promotes the children of the emptied container to the top level', async () => {
+      const first = await openTab('http://first.com');
+      const parent = await openTab('http://parent.com');
+      const childA = await openTab('http://child-a.com', parent.tabContainer);
+      const childB = await openTab('http://child-b.com', parent.tabContainer);
+      const last = await openTab('http://last.com');
+      const target = await openTab('http://target.com');
+
+      browser.moveTabToPosition(parent.tab.id, { kind: 'split', targetTabId: target.tab.id });
+
+      expect(desktop.tabContainers.map((tc) => tc.id)).toEqual([
+        first.tabContainer.id,
+        childA.tabContainer.id,
+        childB.tabContainer.id,
+        last.tabContainer.id,
+        target.tabContainer.id,
+      ]);
+      expect(childA.tabContainer.parent).toBeNull();
+      expect(childB.tabContainer.parent).toBeNull();
+      expect(tabIds(target.tabContainer)).toEqual([target.tab.id, parent.tab.id]);
+      expect(allTabIdsInTree()).toHaveLength(6);
+      expect(duplicatedTabIds()).toEqual([]);
+      expect(duplicatedSidebarTabIds()).toEqual([]);
+      expect(containersBothRootAndChild()).toEqual([]);
+      expect(orphanedContainerIds()).toEqual([]);
+    });
+
+    test('promotes the children when the target is one of them', async () => {
+      const parent = await openTab('http://parent.com');
+      const childA = await openTab('http://child-a.com', parent.tabContainer);
+      const childB = await openTab('http://child-b.com', parent.tabContainer);
+
+      browser.moveTabToPosition(parent.tab.id, { kind: 'split', targetTabId: childA.tab.id });
+
+      expect(desktop.tabContainers.map((tc) => tc.id)).toEqual([
+        childA.tabContainer.id,
+        childB.tabContainer.id,
+      ]);
+      expect(tabIds(childA.tabContainer)).toEqual([childA.tab.id, parent.tab.id]);
+      expect(childA.tabContainer.parent).toBeNull();
+      expect(allTabIdsInTree()).toHaveLength(3);
+      expect(containersBothRootAndChild()).toEqual([]);
+      expect(orphanedContainerIds()).toEqual([]);
+    });
+
+    test('is ignored when the target split is full', async () => {
+      const a = await openTab('http://a.com');
+      const b = await browser.openURL('http://b.com', { targetId: 'split-tab' });
+      const c = await browser.openURL('http://c.com', { targetId: 'split-tab' });
+      const source = await openTab('http://source.com');
+
+      expect(a.tabContainer.activeTabsLength).toBe(MAX_SPLIT_TABS);
+
+      browser.moveTabToPosition(source.tab.id, { kind: 'split', targetTabId: b!.tab.id });
+
+      expect(tabIds(a.tabContainer)).toEqual([a.tab.id, b!.tab.id, c!.tab.id]);
+      expect(tabIds(source.tabContainer)).toEqual([source.tab.id]);
+      expect(browser.getTab(source.tab.id)?.tabContainer).toBe(source.tabContainer);
+    });
+
+    test('is ignored when both tabs already share the container', async () => {
+      const a = await openTab('http://a.com');
+      const b = await browser.openURL('http://b.com', { targetId: 'split-tab' });
+
+      browser.moveTabToPosition(b!.tab.id, { kind: 'split', targetTabId: a.tab.id });
+
+      expect(tabIds(a.tabContainer)).toEqual([a.tab.id, b!.tab.id]);
+    });
+
+    test('an unknown target tab is ignored', async () => {
+      const a = await openTab('http://a.com');
+
+      browser.moveTabToPosition(a.tab.id, { kind: 'split', targetTabId: 9999 });
+
+      expect(tabIds(a.tabContainer)).toEqual([a.tab.id]);
     });
   });
 

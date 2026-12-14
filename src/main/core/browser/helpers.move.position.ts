@@ -1,6 +1,7 @@
 import log from 'electron-log';
 import { Browser, Desktop, TabContainer } from '@/core';
 import type { IWinDesConTab, TTabContainerId, TTabId } from '~/types';
+import { MAX_SPLIT_TABS } from '~/constants';
 
 const scopeLog = log.scope('Browser.MovePositionHelpers');
 
@@ -8,6 +9,7 @@ export type TabMovePosition =
   | { kind: 'before-tab'; targetTabId: TTabId }
   | { kind: 'after-tab'; targetTabId: TTabId }
   | { kind: 'as-child'; targetTabId: TTabId }
+  | { kind: 'split'; targetTabId: TTabId }
   | { kind: 'out-of-container'; targetTabContainerId: TTabContainerId }
   | { kind: 'desktop' };
 
@@ -63,10 +65,27 @@ function findContainerById(desktop: Desktop, id: TTabContainerId): TabContainer 
   return null;
 }
 
+function promoteChildrenToTopLevel(container: TabContainer, desktop: Desktop): void {
+  let anchor = container;
+  while (anchor.parent) {
+    anchor = anchor.parent;
+  }
+
+  let previousId = anchor.id;
+  for (const child of container.children) {
+    container.removeChild(child.id);
+    child.setParent(null);
+    desktop.addTabContainer(child, previousId);
+    previousId = child.id;
+  }
+}
+
 function pruneEmptyContainer(browser: Browser, container: TabContainer, desktop: Desktop): boolean {
   if (container.tabs.length > 0) {
     return false;
   }
+
+  promoteChildrenToTopLevel(container, desktop);
 
   if (container.parent) {
     container.parent.removeChild(container.id);
@@ -234,6 +253,31 @@ export function moveTabToPosition(
         window,
         desktop,
       );
+      return;
+    }
+
+    case 'split': {
+      const target = findContainerOfTab(desktop, position.targetTabId);
+      if (!target) {
+        scopeLog.error(`Target tab ${position.targetTabId} not found in desktop ${desktop.id}`);
+        return;
+      }
+
+      if (target.container === source.container) {
+        return;
+      }
+
+      if (target.container.activeTabsLength >= MAX_SPLIT_TABS) {
+        scopeLog.warn(
+          `Cannot split tab ${tab.id} with tab ${position.targetTabId}: container ` +
+            `${target.container.id} already has ${target.container.activeTabsLength} active tabs ` +
+            `(max ${MAX_SPLIT_TABS}).`,
+        );
+        return;
+      }
+
+      moveTabIntoContainer(browser, sourceData, target.container, target.index + 1);
+      void window.selectTab(tab.id);
       return;
     }
 

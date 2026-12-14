@@ -8,11 +8,12 @@ import FeatureAccess from '../../../../components/FeatureAccess.astro'
 
 Puedes reordenar las pestañas del *sidebar* arrastrándolas.
 
-Mantén pulsada una pestaña y mueve el ratón. Aparecerá una línea en el borde de la pestaña sobre la que estás, indicando dónde caerá la pestaña arrastrada. La mitad superior de la fila significa *antes* de esa pestaña, la mitad inferior significa *después*.
+Mantén pulsada una pestaña y mueve el ratón. Aparecerá una línea en el borde de la pestaña sobre la que estás, indicando dónde caerá la pestaña arrastrada. El cuarto superior de la fila significa *antes* de esa pestaña, el cuarto inferior significa *después*.
 
 El destino depende de sobre qué pases el ratón:
 
 * **Otra pestaña** — la pestaña arrastrada se inserta junto a ella.
+* **El centro de otra pestaña** — la fila se marca con un borde discontinuo y las dos pestañas se muestran juntas en [formato dividido](/es/tabs/split/). Si esa pestaña ya está en un split con tres pestañas, el centro de la fila se comporta como sus mitades superior e inferior. Si la pestaña arrastrada tenía pestañas hijas, estas pasan al nivel superior.
 * **Una pestaña con la opción *Abrir pestañas como hija* activada** — la pestaña arrastrada pasa a ser su hija (ver [pestañas hijas](/es/tabs/children/)).
 * **El cuerpo de un contenedor de pestañas** — la pestaña arrastrada sale de ese contenedor y sube a su padre, o a la raíz del escritorio cuando el contenedor es de nivel superior.
 
