@@ -114,15 +114,6 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
     },
     { type: 'separator' },
     {
-      label: t('menu:contextTab.visibleOnAllDesktops'),
-      type: 'checkbox',
-      checked: window.isFloatingTab(tab.id),
-      enabled: !tab.suspended,
-      click: async () => {
-        await browser.performCommand(window, 'toggle-floating-tab', { tabId: tab.id });
-      },
-    },
-    {
       label: t('menu:contextTab.suspend'),
       icon: getIcon(EIcon.Suspend),
       enabled: !tab.suspended,
@@ -160,6 +151,17 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
 
   const menu2: MenuItemConstructorOptions[] = [
     ...menu1,
+    { type: 'separator' },
+    {
+      label: t('menu:contextTab.visibleOnAllDesktops'),
+      icon: getIcon(window.isFloatingTab(tab.id) ? EIcon.Unpin : EIcon.Pin),
+      type: 'checkbox',
+      checked: window.isFloatingTab(tab.id),
+      enabled: !tab.suspended,
+      click: async () => {
+        await browser.performCommand(window, 'toggle-floating-tab', { tabId: tab.id });
+      },
+    },
     { type: 'separator' },
     {
       label: tab.isMuted ? t('menu:contextTab.unmute') : t('menu:contextTab.mute'),
