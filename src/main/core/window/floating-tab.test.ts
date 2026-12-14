@@ -25,6 +25,24 @@ describe('Floating tab', () => {
     return result!;
   }
 
+  function trackChildViews() {
+    const children: unknown[] = [];
+    Object.assign(window.bw, {
+      contentView: {
+        children,
+        addChildView: (view: unknown, index?: number) => {
+          const at = children.indexOf(view);
+          if (at !== -1) children.splice(at, 1);
+          children.splice(index ?? children.length, 0, view);
+        },
+        removeChildView: (view: unknown) => {
+          const at = children.indexOf(view);
+          if (at !== -1) children.splice(at, 1);
+        },
+      },
+    });
+  }
+
   test('marks a tab and creates the frame view', async () => {
     const { tab } = await openActiveTab('http://example.com');
     const spy = vi.fn();
@@ -226,21 +244,7 @@ describe('Floating tab', () => {
   });
 
   test('a tab opened on another desktop does not cover it', async () => {
-    const children: unknown[] = [];
-    Object.assign(window.bw, {
-      contentView: {
-        children,
-        addChildView: (view: unknown, index?: number) => {
-          const at = children.indexOf(view);
-          if (at !== -1) children.splice(at, 1);
-          children.splice(index ?? children.length, 0, view);
-        },
-        removeChildView: (view: unknown) => {
-          const at = children.indexOf(view);
-          if (at !== -1) children.splice(at, 1);
-        },
-      },
-    });
+    trackChildViews();
 
     const { tab, desktop } = await openActiveTab('http://example.com');
     window.addView(tab);
@@ -265,5 +269,85 @@ describe('Floating tab', () => {
 
     window.setFloatingTab(null);
     expect(browser.renderer.tab(window, desktop, tabContainer, tab).floating).toBe(false);
+  });
+
+  test('commands act on the floating tab while it has focus', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    const other = await openActiveTab('http://other.example');
+    window.renderViews();
+    vi.spyOn(floating.tab.webContents, 'isFocused').mockReturnValue(true);
+
+    await browser.performCommand(window, 'close-tab');
+
+    expect(floating.tab.isClosed).toBe(true);
+    expect(other.tab.isClosed).toBe(false);
+    expect(window.selectedDesktop).toBe(other.desktop);
+  });
+
+  test('fullscreen requested by the floating tab shows it fullscreen', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    await openActiveTab('http://other.example');
+
+    window.setFullScreenTab(floating.tab.id);
+    window.setFullScreen(true);
+
+    expect(window.floatingFullScreen).toBe(true);
+    expect(window.floatingFrameShown).toBe(false);
+    const { width, height } = window.bounds;
+    expect(floating.tab.bounds).toEqual({ x: 0, y: 0, width, height });
+
+    window.setFullScreen(false);
+    expect(window.floatingFullScreen).toBe(false);
+    expect(window.floatingFrameShown).toBe(true);
+    expect(floating.tab.bounds).toEqual(window.floatingContentBounds);
+  });
+
+  test('fullscreen requested by another tab hides the floating window', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    const other = await openActiveTab('http://other.example');
+
+    window.setFullScreenTab(other.tab.id);
+    window.setFullScreen(true);
+
+    expect(window.floatingTabShown).toBeNull();
+    expect(window.floatingFrameShown).toBe(false);
+  });
+
+  test('raising it does not cover views opened above the tabs', async () => {
+    trackChildViews();
+    const floating = await openActiveTab('http://floating.example');
+    window.addView(floating.tab);
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    window.renderViews();
+
+    window.moveViewToTop('tab-switcher');
+    const other = await openActiveTab('http://other.example');
+    window.addView(other.tab);
+    window.moveViewToTop('tab-switcher');
+    window.renderViews();
+
+    expect(window.viewIndex(FLOATING_TAB_VIEW_ID)).toBeGreaterThan(
+      window.viewIndex(other.tab.viewId),
+    );
+    expect(window.viewIndex('tab-switcher')).toBeGreaterThan(window.viewIndex(floating.tab.viewId));
+  });
+
+  test('overlays of the floating tab are visible inside it', async () => {
+    const floating = await openActiveTab('http://floating.example');
+    window.setFloatingTab(floating.tab.id);
+    window.selectDesktop(floating.desktop.id + 1);
+    await openActiveTab('http://other.example');
+
+    expect(window.isTabOverlayVisible(floating.tab)).toBe(true);
+
+    window.toggleFloatingTabCollapsed();
+    expect(window.isTabOverlayVisible(floating.tab)).toBe(false);
   });
 });

@@ -13,7 +13,7 @@ export class FloatingTabFrame extends UIPageView {
   }
 
   checkVisibility(window: Window) {
-    this.setVisible(window.floatingTabShown !== null);
+    this.setVisible(window.floatingFrameShown);
   }
 
   refreshBounds(window: Window, options?: IViewBoundsOptions) {

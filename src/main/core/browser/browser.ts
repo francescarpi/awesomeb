@@ -258,7 +258,7 @@ export class Browser {
 
     const desktop = window.selectedDesktop;
     const tabContainer = desktop?.selectedTabContainer || null;
-    const tab = tabContainer?.selectedTab || null;
+    const tab = window.focusedFloatingTab?.tab ?? tabContainer?.selectedTab ?? null;
 
     const result = await command.handler({
       browser: this,

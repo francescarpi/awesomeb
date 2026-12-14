@@ -20,8 +20,7 @@ export class CertificateError extends UIPageView {
   }
 
   checkVisibility(window: Window) {
-    const selectedTab = window.visibleSelectedTab;
-    this.setVisible(selectedTab !== null && selectedTab.tab.id === this.tab.id);
+    this.setVisible(window.isTabOverlayVisible(this.tab));
   }
 
   refreshBounds(_window: Window, options?: IViewBoundsOptions) {

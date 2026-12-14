@@ -46,6 +46,7 @@ export class Window extends UIWindow {
   private _floatingTabId: TTabId | null = null;
   private _floatingBounds: Rectangle | null = null;
   private _floatingCollapsed = false;
+  private _fullScreenTabId: TTabId | null = null;
   private _floatingRaised = false;
   public readonly prompts = new PromptsManager(this);
 
@@ -659,6 +660,9 @@ export class Window extends UIWindow {
 
   setFullScreen(fullScreen: boolean) {
     super.setFullScreen(fullScreen);
+    if (!fullScreen) {
+      this._fullScreenTabId = null;
+    }
     this.renderViews();
   }
 
@@ -717,7 +721,7 @@ export class Window extends UIWindow {
 
   get floatingTabShown(): IDesConTab | null {
     const data = this.floatingTab;
-    if (!data || this.fullScreen) {
+    if (!data || (this.fullScreen && this._fullScreenTabId !== data.tab.id)) {
       return null;
     }
 
@@ -777,7 +781,42 @@ export class Window extends UIWindow {
   }
 
   get floatingTabContentShown(): IDesConTab | null {
-    return this._floatingCollapsed ? null : this.floatingTabShown;
+    if (this._floatingCollapsed && !this.floatingFullScreen) {
+      return null;
+    }
+    return this.floatingTabShown;
+  }
+
+  get floatingFrameShown(): boolean {
+    return this.floatingTabShown !== null && !this.fullScreen;
+  }
+
+  get floatingFullScreen(): boolean {
+    return this.fullScreen && this.floatingTabShown !== null;
+  }
+
+  get focusedFloatingTab(): IDesConTab | null {
+    const data = this.floatingTabContentShown;
+    if (!data) {
+      return null;
+    }
+
+    const focused = this.views.some(
+      (view) =>
+        view.viewId.startsWith(data.tab.viewId) &&
+        !view.isDestroyed &&
+        view.webContents.isFocused(),
+    );
+    return focused ? data : null;
+  }
+
+  setFullScreenTab(id: TTabId | null) {
+    this._fullScreenTabId = id;
+    this.renderViews();
+  }
+
+  isTabOverlayVisible(tab: Tab): boolean {
+    return this.visibleSelectedTab?.tab === tab || this.floatingTabContentShown?.tab === tab;
   }
 
   get floatingCollapsed(): boolean {
@@ -872,14 +911,43 @@ export class Window extends UIWindow {
     const shown = this.floatingTabShown;
 
     if (shown && (!this._floatingRaised || this._isFloatingTabCovered(shown.tab))) {
-      this.moveViewToTop(FLOATING_TAB_VIEW_ID);
-      this.moveViewToTop(shown.tab.viewId);
+      this._placeFloatingTab(shown.tab);
       this._floatingRaised = true;
       return;
     }
 
     if (!shown) {
       this._lowerFloatingTab();
+    }
+  }
+
+  private _placeFloatingTab(floating: Tab) {
+    let anchor: Tab | null = null;
+    let anchorIndex = -1;
+    for (const view of this.views) {
+      if (!(view instanceof Tab) || view === floating || !view.visible) {
+        continue;
+      }
+      const index = this.viewIndex(view.viewId);
+      if (index > anchorIndex) {
+        anchor = view;
+        anchorIndex = index;
+      }
+    }
+
+    if (anchor) {
+      this.moveViewAbove(FLOATING_TAB_VIEW_ID, anchor.viewId);
+    } else {
+      this.moveViewToTop(FLOATING_TAB_VIEW_ID);
+    }
+    this.moveViewAbove(floating.viewId, FLOATING_TAB_VIEW_ID);
+
+    let previous = floating.viewId;
+    for (const view of this.views) {
+      if (view !== floating && view.viewId.startsWith(floating.viewId)) {
+        this.moveViewAbove(view.viewId, previous);
+        previous = view.viewId;
+      }
     }
   }
 

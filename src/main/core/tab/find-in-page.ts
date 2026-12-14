@@ -56,7 +56,9 @@ export class FindInPage extends UIPageView {
       }
     }
 
-    this.setVisible(visibleTabs.includes(this.tab.id));
+    this.setVisible(
+      visibleTabs.includes(this.tab.id) || window.floatingTabContentShown?.tab === this.tab,
+    );
   }
 
   refreshBounds(_window: Window, options?: IViewBoundsOptions) {

@@ -41,6 +41,11 @@ export const Command: ICommand<ICommandParams> = {
       return;
     }
 
+    if (desktop !== window.selectedDesktop) {
+      browser.eventsChannel.emit('window:tab-did-close', window);
+      return;
+    }
+
     if (fallback && (fallback.tab.isClosed || !browser.getTab(fallback.tab.id))) {
       fallback = window.getLastAccessedTab({ desktop });
     }

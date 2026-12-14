@@ -139,6 +139,7 @@ import Layout from '#/layouts/Base.astro';
     pointerId: number;
   } | null = null;
   let pending: TRect | null = null;
+  let lastSent: TRect | null = null;
   let frameRequested = false;
 
   function edgesAt(x: number, y: number): TEdges | null {
@@ -191,6 +192,7 @@ import Layout from '#/layouts/Base.astro';
     if (!pending) return;
     const target = pending;
     pending = null;
+    lastSent = target;
     abFloatingTab.setBounds(winId, target).then((applied) => {
       if (applied && !drag) {
         bounds = applied;
@@ -220,6 +222,7 @@ import Layout from '#/layouts/Base.astro';
       start: { ...bounds },
       pointerId: e.pointerId,
     };
+    lastSent = null;
     document.documentElement.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
@@ -234,8 +237,12 @@ import Layout from '#/layouts/Base.astro';
 
   function endDrag(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.pointerId) return;
-    const final = nextBounds(e.screenX - drag.startX, e.screenY - drag.startY);
+    const final =
+      e.type === 'pointercancel'
+        ? (pending ?? lastSent ?? drag.start)
+        : nextBounds(e.screenX - drag.startX, e.screenY - drag.startY);
     drag = null;
+    lastSent = null;
     pending = null;
     bounds = final;
     abFloatingTab.setBounds(winId, final).then((applied) => {

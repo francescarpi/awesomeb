@@ -182,11 +182,21 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
   });
 
   // ----------------------------------------------------------------------------------------------- //
+  tab.webContents.on('enter-html-full-screen', () => {
+    browser.getTab(tab.id)?.window.setFullScreenTab(tab.id);
+  });
+
+  // ----------------------------------------------------------------------------------------------- //
   tab.webContents.on('focus', async () => {
     tab.setRequireAttention(false);
 
     const selected = browser.selectedTab;
-    if (selected && selected.tab.id !== tab.id && tab.webContentsView.getVisible()) {
+    if (
+      selected &&
+      selected.tab.id !== tab.id &&
+      tab.webContentsView.getVisible() &&
+      selected.window.floatingTabContentShown?.tab !== tab
+    ) {
       selected.window.selectTab(tab.id);
     }
   });
