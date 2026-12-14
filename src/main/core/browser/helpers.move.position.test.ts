@@ -590,6 +590,46 @@ describe('Browser.moveTabToPosition', () => {
       expect(orphanedContainerIds()).toEqual([]);
     });
 
+    test('resumes the suspended tabs of the target split', async () => {
+      const target = await openTab('http://target.com');
+      const source = await openTab('http://source.com');
+      target.tab.suspend();
+      window.removeView(target.tab.viewId, false);
+
+      browser.moveTabToPosition(source.tab.id, { kind: 'split', targetTabId: target.tab.id });
+
+      expect(target.tab.suspended).toBe(false);
+      expect(target.tabContainer.selectedTab?.id).toBe(target.tab.id);
+      expect(window.hasView(target.tab.viewId)).toBe(true);
+      expect(target.tabContainer.visibleTabs.map((t) => t.id)).toEqual([
+        target.tab.id,
+        source.tab.id,
+      ]);
+    });
+
+    test('promotes the children when the source container keeps only closed tabs', async () => {
+      const parent = await openTab('http://parent.com');
+      const closed = await browser.openURL('http://closed.com', { targetId: 'split-tab' });
+      await browser.closeTab(closed!.tab.id);
+      const child = await openTab('http://child.com', parent.tabContainer);
+      const target = await openTab('http://target.com');
+
+      expect(closed!.tab.isClosed).toBe(true);
+      expect(tabIds(parent.tabContainer)).toContain(closed!.tab.id);
+
+      browser.moveTabToPosition(parent.tab.id, { kind: 'split', targetTabId: target.tab.id });
+
+      expect(child.tabContainer.parent).toBeNull();
+      expect(parent.tabContainer.children).toEqual([]);
+      expect(desktop.tabContainers.map((tc) => tc.id)).toEqual([
+        parent.tabContainer.id,
+        child.tabContainer.id,
+        target.tabContainer.id,
+      ]);
+      expect(sidebarTabIds()).toContain(child.tab.id);
+      expect(containersBothRootAndChild()).toEqual([]);
+    });
+
     test('is ignored when the target split is full', async () => {
       const a = await openTab('http://a.com');
       const b = await browser.openURL('http://b.com', { targetId: 'split-tab' });
