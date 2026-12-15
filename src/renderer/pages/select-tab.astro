@@ -6,7 +6,7 @@ import PickerModal from '#/components/common/PickerModal.astro';
 
 <script>
   import { getSearchParams } from '#/scripts';
-  import { listPicker, tabIcon } from '#/scripts/picker/entities';
+  import { listPicker, tabIcons } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
@@ -15,7 +15,7 @@ import PickerModal from '#/components/common/PickerModal.astro';
     entity: 'tabs',
     titleKey: 'pages:selectTab.title',
     placeholderKey: 'pages:selectTab.placeholder',
-    icon: tabIcon,
+    icons: (entities) => tabIcons(winId, entities),
     onAccept: (item) => {
       abCommands.perform(winId, 'select-tab', { tabId: parseInt(item.id, 10) });
     },

@@ -13,7 +13,7 @@ import PickerModal from '#/components/common/PickerModal.astro';
     defaultProfileId,
     entityItems,
     profileToken,
-    tabIcon,
+    tabIcons,
     targetToken,
   } from '#/scripts/picker/entities';
 
@@ -34,7 +34,7 @@ import PickerModal from '#/components/common/PickerModal.astro';
     ),
   ]);
 
-  const all = entityItems('tabs', tabs, tabIcon);
+  const all = entityItems('tabs', tabs, await tabIcons(winId, tabs));
 
   await pickerManager({
     winId,

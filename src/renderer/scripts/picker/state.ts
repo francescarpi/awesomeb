@@ -7,6 +7,7 @@ export type TPickerTriggers = Record<string, string>;
 export type TPickerIcon =
   | { type: 'svg'; svg: string }
   | { type: 'swatch'; color: string }
+  | { type: 'image'; src: string }
   | { type: 'background'; background: string }
   | { type: 'text'; text: string };
 

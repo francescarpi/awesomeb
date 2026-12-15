@@ -8,7 +8,7 @@ import PickerModal from '#/components/common/PickerModal.astro';
   import type { IEntity } from '~/types';
   import { getSearchParams } from '#/scripts';
   import { filterItems, pickerManager } from '#/scripts/picker';
-  import { PICKER_TOKEN_KEYS, entityItems, tabIcon, targetToken } from '#/scripts/picker/entities';
+  import { PICKER_TOKEN_KEYS, entityItems, tabIcons, targetToken } from '#/scripts/picker/entities';
 
   const { winId } = getSearchParams();
 
@@ -26,7 +26,7 @@ import PickerModal from '#/components/common/PickerModal.astro';
     ),
   ]);
 
-  const all = entityItems('tabs', tabs, tabIcon);
+  const all = entityItems('tabs', tabs, await tabIcons(winId, tabs));
 
   await pickerManager({
     winId,
