@@ -7,6 +7,7 @@ import type {
   TWindowId,
 } from '~/types';
 import TabIcon from '#/icons/tab.svg?raw';
+import Favicon from '#/icons/favicon.svg';
 import { pickerManager, type IPickerSection, type IPickerToken } from './index';
 import { filterItems, type IPickerItem, type TPickerIcon } from './state';
 
@@ -37,10 +38,28 @@ export function entityItems(
   }));
 }
 
-export function tabIcon(entity: IEntity): TPickerIcon {
+export function tabIcon(entity: IEntity, favicon?: string | null): TPickerIcon {
   const tab = entity as ITabEntity;
   if (tab.emoji) return { type: 'text', text: tab.emoji };
-  return { type: 'swatch', color: tab.partitionColor };
+  return { type: 'image', src: favicon || Favicon.src };
+}
+
+export async function tabIcons(
+  winId: TWindowId,
+  entities: IEntity[],
+): Promise<(entity: IEntity) => TPickerIcon> {
+  const favicons = new Map(
+    await Promise.all(
+      entities.map(async (entity) => {
+        const tab = entity as ITabEntity;
+        const favicon = tab.emoji
+          ? null
+          : await abFavicons.get(winId, parseInt(tab.id, 10)).catch(() => null);
+        return [tab.id, favicon] as const;
+      }),
+    ),
+  );
+  return (entity) => tabIcon(entity, favicons.get(entity.id));
 }
 
 export function partitionIcon(entity: IEntity): TPickerIcon {
@@ -96,6 +115,7 @@ export async function listPicker(props: {
   placeholderKey: string;
   acceptKey?: string;
   icon?: (entity: IEntity) => TPickerIcon | undefined;
+  icons?: (entities: IEntity[]) => Promise<(entity: IEntity) => TPickerIcon | undefined>;
   sectionIcon?: TPickerIcon;
   onAccept: (item: IPickerItem) => void;
 }): Promise<void> {
@@ -109,7 +129,8 @@ export async function listPicker(props: {
     ]),
   ]);
 
-  const all = entityItems('list', entities, props.icon);
+  const icon = props.icons ? await props.icons(entities) : props.icon;
+  const all = entityItems('list', entities, icon);
   const section: IPickerSection = { label: t[props.titleKey], icon: props.sectionIcon };
 
   await pickerManager({

@@ -483,6 +483,8 @@ function renderIcon(icon: TPickerIcon | undefined): VNodeChild {
         },
         '',
       );
+    case 'image':
+      return h('img', { class: 'w-4 h-4 shrink-0 object-contain', src: icon.src, alt: '' });
     case 'background':
       return h(
         'span',

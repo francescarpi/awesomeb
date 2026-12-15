@@ -1,6 +1,6 @@
 import { Browser, Window } from '@/core';
 import { TTabId } from '~/types';
-import { createHandler, windowChecker, viewChecker } from '@/utils';
+import { createHandler, modalChecker, windowChecker, viewChecker } from '@/utils';
 import log from 'electron-log';
 
 const scopeLog = log.scope('FaviconsIPC');
@@ -11,7 +11,7 @@ export function setupFaviconsIpc(browser: Browser) {
     'favicons:get',
     'handle',
     browser,
-    [windowChecker, viewChecker.bind(null, ['tab-switcher'])],
+    [windowChecker, [modalChecker, viewChecker.bind(null, ['tab-switcher'])]],
     async ({ win, tabId }) => {
       const tabData = win.getTab(tabId);
       if (!tabData) {
