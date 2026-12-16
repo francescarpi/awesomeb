@@ -12,7 +12,7 @@ import Layout from '#/layouts/Base.astro';
 </Layout>
 
 <script>
-  import { Renderer, h, getSearchParams, type VNode, btnIcon } from '#/scripts';
+  import { Renderer, h, getSearchParams, type VNode, btnIcon, favicon } from '#/scripts';
   import type { IFloatingTabData } from '~/types';
   import {
     FLOATING_TAB_BORDER,
@@ -24,7 +24,6 @@ import Layout from '#/layouts/Base.astro';
   import Minus from '#/icons/minus.svg?raw';
   import Maximize from '#/icons/maximize.svg?raw';
   import Return from '#/icons/return.svg?raw';
-  import Favicon from '#/icons/favicon.svg';
 
   type TRect = { x: number; y: number; width: number; height: number };
   type TEdges = { left: boolean; right: boolean; top: boolean; bottom: boolean };
@@ -69,16 +68,7 @@ import Layout from '#/layouts/Base.astro';
       },
       data.loading
         ? h('span', { class: 'loading loading-spinner loading-xs shrink-0' }, '')
-        : h(
-            'img',
-            {
-              src: data.favicon || Favicon.src,
-              onerror: `this.onerror=null;this.src="${Favicon.src}";`,
-              class: 'w-4 h-4 shrink-0',
-              draggable: 'false',
-            },
-            '',
-          ),
+        : favicon(data.favicon, 'block w-4 h-4 shrink-0'),
       h(
         'span',
         {

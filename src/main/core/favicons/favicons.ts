@@ -199,23 +199,34 @@ export class Favicons extends Store<TFaviconsStore> {
     }
   }
 
-  getFaviconByUrl(url: string, opts?: { size?: number }): NativeImage {
+  findFaviconByUrl(url: string, opts?: { size?: number }): NativeImage | null {
     const size = opts?.size ?? 12;
-    const fallback = () =>
-      nativeImage.createFromBuffer(DEFAULT_FAVICON).resize({ width: size, height: size });
-
     const urlHash = this.makeUrlHash(url);
     const faviconHash = this.get(`byUrl.${urlHash}`);
     if (!faviconHash) {
-      return fallback();
+      return null;
     }
 
     const favicon = this.get(`favicons.${faviconHash}`) as IFavicon | undefined;
     if (!favicon || this.isExpired(favicon)) {
-      return fallback();
+      return null;
     }
 
     return nativeImage.createFromDataURL(favicon.imgData).resize({ width: size, height: size });
+  }
+
+  getFaviconByUrl(url: string, opts?: { size?: number }): NativeImage {
+    const favicon = this.findFaviconByUrl(url, opts);
+    if (favicon) {
+      return favicon;
+    }
+
+    const size = opts?.size ?? 12;
+    const fallback = nativeImage
+      .createFromBuffer(DEFAULT_FAVICON)
+      .resize({ width: size, height: size });
+    fallback.setTemplateImage(true);
+    return fallback;
   }
 
   makeUrlHash(url: string): string {
