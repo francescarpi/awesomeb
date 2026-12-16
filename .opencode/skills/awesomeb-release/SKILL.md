@@ -53,10 +53,12 @@ allowed-tools: Bash, Read, Edit, Glob, Grep, question
    `pnpm.overrides` fixer) are allowed. `pnpm audit fix` queries the paid
    advisory database and can rewrite `package.json` in ways this repo does
    not want.
-9. **NEVER** let `pnpm audit --fix` remove the protected `pnpm.overrides`
-   entries (`plist`, `devalue`, `node-abi`). They exist for build/runtime
-   compatibility, not for security, so `--fix` prunes them as "obsolete" —
-   and the build then breaks. See "Protected overrides" under Step 5.
+9. **NEVER** let `pnpm audit --fix` remove ANY existing `pnpm.overrides`
+   entry. `--fix` prunes entries it considers "obsolete", and that includes
+   both the compatibility overrides (`plist`, `devalue`, `node-abi`,
+   `@astrojs/astro2tsx`) and earlier security overrides. The only change a
+   release may make to `pnpm.overrides` is adding the new entries `--fix`
+   proposes. See "Restore every pre-existing override" under Step 5.
 
 ### Version Bump Decision
 
@@ -272,12 +274,33 @@ Fix with `pnpm audit --fix` (adds pnpm.overrides entries)? [y/N]
 ```
 
 If the user confirms (or the user already asked for the audit fix up front),
-apply it:
+snapshot the current overrides, apply the fix, merge the snapshot back and
+install:
 
 ```bash
+SNAP=<scratchpad>/overrides-before-fix.json
+node -e "console.log(JSON.stringify(require('./package.json').pnpm.overrides))" > "$SNAP"
+
 pnpm audit --fix
+
+node -e "
+const fs=require('fs');
+const before=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));
+const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+const after=p.pnpm.overrides;
+const added=Object.fromEntries(Object.entries(after).filter(([k])=>!(k in before)));
+const removed=Object.keys(before).filter(k=>!(k in after));
+p.pnpm.overrides={...before,...added};
+fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+console.log('added:',added);console.log('restored:',removed);
+" "$SNAP"
+
 pnpm install
 ```
+
+The merge keeps every pre-existing override in its original order and appends
+only the keys `--fix` added. Report both lists (`added`, `restored`) to the
+user.
 
 Important notes:
 
@@ -324,8 +347,8 @@ Important notes:
 - **ALWAYS review the `pnpm.overrides` diff after `--fix`.** `--fix` prunes
   entries it considers obsolete, but it has no knowledge of *why* an override
   exists. Overrides in this repo can be there for **compatibility**, not
-  security — and removing them breaks the build. See "Protected overrides"
-  below.
+  security — and removing them breaks the build. See "Restore every
+  pre-existing override" below.
 - Verify the result:
 
 ```bash
@@ -338,11 +361,38 @@ pnpm audit
   `review` instead of `update`). Report the remaining count and the affected
   package paths in the final report so the user knows what is still open.
 
-#### Protected overrides (never let `--fix` remove these)
+#### Restore every pre-existing override
 
-`pnpm audit --fix` removes these entries from `package.json` because it does
-not see an advisory against them. **They must be restored** — they are there
-for build/runtime compatibility, not for security.
+`pnpm audit --fix` prunes `pnpm.overrides` entries it considers obsolete, and
+it prunes far more than the compatibility overrides. In the 0.25.3-alpha
+release it removed 20 entries: `plist`, `devalue@<5.9.1`, `node-abi`,
+`@astrojs/astro2tsx`, and the security overrides for `tar` (`>=8.0.0`,
+`>=8.0.2`, `>=7.5.24`), `minimatch`, `cross-spawn`, `glob` and `css-what`.
+Losing them silently downgrades transitive packages and can reopen fixed
+advisories or break the build.
+
+Do not restore entries one by one from memory. Use the snapshot/merge in the
+command block above, so every pre-existing key survives whatever `--fix`
+pruned. If the snapshot was not taken, recover the block from git:
+
+```bash
+git show HEAD:package.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).pnpm.overrides))"
+```
+
+Then merge it with the keys `--fix` added and re-run `pnpm install`.
+
+Verify that no key was lost. The command must print nothing:
+
+```bash
+git show HEAD:package.json > <scratchpad>/package.before.json
+node -e "const b=require(process.argv[1]).pnpm.overrides,a=require('./package.json').pnpm.overrides;for(const k in b)if(a[k]!==b[k])console.log('MISSING/CHANGED',k,b[k],'->',a[k])" <scratchpad>/package.before.json
+```
+
+#### Protected overrides (compatibility, not security)
+
+Some of the entries `--fix` prunes exist for build/runtime compatibility,
+which is why losing them breaks the build rather than just reopening an
+advisory:
 
 | Override | Why it exists | What breaks without it |
 |---|---|---|
@@ -350,20 +400,8 @@ for build/runtime compatibility, not for security.
 | `"devalue@<5.9.1": ">=5.9.2"` | Astro/astro-icon transitive dep. | Astro build may fail on the affected version. |
 | `"node-abi": "^4.39.0"` | Pins `node-abi` for native module rebuilds. | `@electron/rebuild` in electron-builder may pick an incompatible `node-abi` and fail the native rebuild step. Added by `fix(chore): update the node-abi version (#508)`. |
 
-Restore them with the `Edit` tool right after running `--fix`:
-
-```json
-"overrides": {
-  "plist": "3.1.1",
-  "devalue@<5.9.1": ">=5.9.2",
-  "node-abi": "^4.39.0",
-  ...
-}
-```
-
-Then re-run `pnpm install` to propagate the restored overrides to the lockfile.
-
-**Sanity check before committing** — confirm the protected overrides survived:
+**Sanity check before committing**: on top of the full check above, confirm
+the protected overrides survived:
 
 ```bash
 node -e "const o=require('./package.json').pnpm.overrides; console.log('plist:',o.plist,'devalue:',o['devalue@<5.9.1'],'node-abi:',o['node-abi'])"
@@ -627,7 +665,7 @@ Print the resulting PR URL to the user.
 [release]   Bumped: <list of packages, or "no outdated packages">
 [release]   Skipped: typescript (per repo rule)
 [release]   Audit:  <N fixed via pnpm.overrides> / <M still open — list package paths>
-[release]   Overrides restored: plist, devalue, node-abi (protected)
+[release]   Overrides: <N added by --fix> / <M restored after --fix pruned them>
 [release]   Build:  <platform build result, or "not run">
 [release]   Launch: <packaged app launched OK | FAILED | not run>
 [release]   Checks: <astro check, tscheck, test, lint, prettier — all pass | failed | not run>
@@ -646,8 +684,8 @@ STOP and ask the user if any of these occur:
 - A dependency bump moved a package between `dependencies` and
   `devDependencies` — reclassify it (Step 4) and re-verify
 - `pnpm audit --fix` or `pnpm install` fails for any reason
-- A protected override (`plist`, `devalue`, `node-abi`) is missing from
-  `pnpm.overrides` after the audit fix and cannot be restored
+- Any pre-existing `pnpm.overrides` entry is missing or changed after the
+  audit fix and cannot be restored
 - The platform build fails with an error that is not a known environment
   issue (`corrupted Electron dist`, `hdiutil detach`)
 - **The packaged app fails to launch** (Step 5b-i) — no DevTools `page`
@@ -709,11 +747,13 @@ Never auto-resolve. Never bypass hooks.
 - **Forgetting `pnpm install` after `pnpm audit --fix`** — `--fix` only writes
   `pnpm.overrides` into `package.json`; without the install the lockfile is
   unchanged and the vulnerabilities remain. Always run both, in that order.
-- **Trusting `pnpm audit --fix` to preserve existing overrides** — it prunes
-  the `plist`, `devalue` and `node-abi` overrides as obsolete, and the mac
-  build then dies with `DOMParser.parseFromString: the provided mimeType
-  "undefined" is not valid`. Always review the `pnpm.overrides` diff and
-  restore the protected entries (see "Protected overrides").
+- **Trusting `pnpm audit --fix` to preserve existing overrides**: it prunes
+  any entry it thinks is obsolete, including the compatibility overrides
+  (the mac build then dies with `DOMParser.parseFromString: the provided
+  mimeType "undefined" is not valid`) and earlier security overrides (20
+  entries in 0.25.3-alpha). Restoring only `plist`, `devalue` and `node-abi`
+  is not enough. Snapshot before `--fix`, merge back every pre-existing key
+  and verify none is missing (see "Restore every pre-existing override").
 - **Assuming a range-scoped override fixes a transitive advisory** — pnpm
   matches override keys against the dependency's **declared range**, not its
   resolved version. `tar@<=7.5.20` does nothing for a package declaring
