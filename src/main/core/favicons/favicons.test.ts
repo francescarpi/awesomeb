@@ -160,6 +160,29 @@ describe('Favicons.getFaviconByUrl', () => {
     expect(createFromBufferSpy).toHaveBeenCalledWith(DEFAULT_FAVICON);
   });
 
+  test('marks the fallback as a template image', () => {
+    const fakeImage = { resize: vi.fn().mockReturnThis(), setTemplateImage: vi.fn() };
+    createFromBufferSpy.mockReturnValue(fakeImage as never);
+
+    favicons.getFaviconByUrl('https://unknown.com');
+
+    expect(fakeImage.setTemplateImage).toHaveBeenCalledWith(true);
+  });
+
+  test('findFaviconByUrl returns null when URL has no entry', () => {
+    expect(favicons.findFaviconByUrl('https://unknown.com')).toBeNull();
+    expect(createFromBufferSpy).not.toHaveBeenCalled();
+  });
+
+  test('findFaviconByUrl returns null when favicon is expired', () => {
+    seed(
+      'https://example.com',
+      'https://example.com/favicon.ico',
+      Date.now() - FAVICON_DAYS_EXPIRATION - 1,
+    );
+    expect(favicons.findFaviconByUrl('https://example.com')).toBeNull();
+  });
+
   test('matches the entry even when caller URL has a fragment', () => {
     const imgData = seed('https://example.com', 'https://example.com/favicon.ico');
     favicons.getFaviconByUrl('https://example.com#section');
@@ -167,7 +190,7 @@ describe('Favicons.getFaviconByUrl', () => {
   });
 
   test('resizes to 12 by default', () => {
-    const fakeImage = { resize: vi.fn().mockReturnThis() };
+    const fakeImage = { resize: vi.fn().mockReturnThis(), setTemplateImage: vi.fn() };
     createFromBufferSpy.mockReturnValue(fakeImage as never);
 
     favicons.getFaviconByUrl('https://unknown.com');
@@ -176,7 +199,7 @@ describe('Favicons.getFaviconByUrl', () => {
   });
 
   test('uses the size option when provided', () => {
-    const fakeImage = { resize: vi.fn().mockReturnThis() };
+    const fakeImage = { resize: vi.fn().mockReturnThis(), setTemplateImage: vi.fn() };
     createFromBufferSpy.mockReturnValue(fakeImage as never);
 
     favicons.getFaviconByUrl('https://unknown.com', { size: 24 });

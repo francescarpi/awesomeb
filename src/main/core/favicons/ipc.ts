@@ -24,7 +24,7 @@ export function setupFaviconsIpc(browser: Browser) {
       }
 
       if (tabData.tab.url) {
-        const favicon = browser.favicons.getFaviconByUrl(tabData.tab.url);
+        const favicon = browser.favicons.findFaviconByUrl(tabData.tab.url);
         if (favicon) {
           return favicon.toDataURL();
         }

@@ -7,7 +7,7 @@ import type {
   TWindowId,
 } from '~/types';
 import TabIcon from '#/icons/tab.svg?raw';
-import Favicon from '#/icons/favicon.svg';
+import { DEFAULT_FAVICON_SVG } from '#/scripts/vdom';
 import { pickerManager, type IPickerSection, type IPickerToken } from './index';
 import { filterItems, type IPickerItem, type TPickerIcon } from './state';
 
@@ -41,7 +41,8 @@ export function entityItems(
 export function tabIcon(entity: IEntity, favicon?: string | null): TPickerIcon {
   const tab = entity as ITabEntity;
   if (tab.emoji) return { type: 'text', text: tab.emoji };
-  return { type: 'image', src: favicon || Favicon.src };
+  if (favicon) return { type: 'image', src: favicon };
+  return { type: 'svg', svg: DEFAULT_FAVICON_SVG };
 }
 
 export async function tabIcons(

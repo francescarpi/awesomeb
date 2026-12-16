@@ -352,6 +352,7 @@ const mockElectron = vi.hoisted(() => {
   function mockImage(): unknown {
     return {
       resize: vi.fn().mockReturnThis(),
+      setTemplateImage: vi.fn(),
       toPNG: (): Buffer => Buffer.from(''),
       toDataURL: (): string => '',
       toBitmap: (): Buffer => Buffer.from(''),

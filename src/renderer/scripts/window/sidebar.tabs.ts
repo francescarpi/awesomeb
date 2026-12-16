@@ -1,8 +1,7 @@
-import { type VNode, btnIcon, Renderer, c, h } from '#/scripts';
+import { type VNode, btnIcon, favicon, Renderer, c, h } from '#/scripts';
 import type { ITabContainer, TWindowId, ITab } from '~/types';
 import TabPreview from '#/icons/tab-preview.svg?raw';
 import Muted from '#/icons/muted.svg?raw';
-import Favicon from '#/icons/favicon.svg';
 import Minus from '#/icons/minus.svg?raw';
 import Close from '#/icons/close.svg?raw';
 import Warning from '#/icons/warning.svg?raw';
@@ -283,31 +282,27 @@ function buildTabVNode(winId: TWindowId, t: ITab): VNode {
           },
           t.emoji,
         )
-      : h(
-          'img', // Favicon
+      : favicon(
+          t.favicon,
+          c(
+            'relative',
+            'z-10',
+            'w-[16px]',
+            'h-[16px]',
+            'group-[.collapsed]/sidebar:w-5.5',
+            'group-[.collapsed]/sidebar:h-5.5',
+            'mt-0.5',
+            'ml-1',
+            'mr-0',
+            'group-[.collapsed]/sidebar:ml-auto',
+            'group-[.collapsed]/sidebar:mr-auto',
+            'group-[.collapsed]/sidebar:mt-0',
+            t.loading ? 'hidden' : 'block',
+          ),
           {
-            src: t.favicon || Favicon.src,
-            onerror: `this.onerror=null;this.src="${Favicon.src}";`,
-            class: c(
-              'relative',
-              'z-10',
-              'w-[16px]',
-              'h-[16px]',
-              'group-[.collapsed]/sidebar:w-5.5',
-              'group-[.collapsed]/sidebar:h-5.5',
-              'mt-0.5',
-              'ml-1',
-              'mr-0',
-              'group-[.collapsed]/sidebar:ml-auto',
-              'group-[.collapsed]/sidebar:mr-auto',
-              'group-[.collapsed]/sidebar:mt-0',
-              'text-white',
-              t.loading ? 'hidden' : 'block',
-            ),
             'data-tooltip': tooltip,
             'data-tooltip-position': 'sidebar-end',
           },
-          '',
         ),
     h(
       'div', // Title + indicators container

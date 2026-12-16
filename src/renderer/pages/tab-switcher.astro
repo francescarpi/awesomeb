@@ -7,9 +7,8 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <script>
-  import { Renderer, h, c, getSearchParams, type VNode } from '#/scripts';
+  import { Renderer, h, c, getSearchParams, type VNode, favicon } from '#/scripts';
   import type { ITabSwitcherTab } from '~/types';
-  import Favicon from '#/icons/favicon.svg';
 
   document.title = 'Tab Switcher';
 
@@ -25,6 +24,7 @@ import Base from '../layouts/Base.astro';
 
   let selectedIndex = 0;
   let tabsList: ITabSwitcherTab[] = await abTabSwitcher.get(winId);
+  let favicons = new Map<number, string | null>();
 
   const renderer = new Renderer(renderTabs()).render('container');
 
@@ -75,7 +75,7 @@ import Base from '../layouts/Base.astro';
                       },
                       tab.emoji,
                     )
-                  : h('img', { class: 'w-5 h-5' }, ''),
+                  : favicon(favicons.get(tab.id), 'block w-5 h-5'),
                 h(
                   'div',
                   { class: 'flex flex-col w-full min-w-0 -mt-1.5' },
@@ -139,20 +139,14 @@ import Base from '../layouts/Base.astro';
   window.addEventListener('keyup', handleKeyUp);
 
   async function updateFavicons() {
-    for (const tab of tabsList) {
-      if (tab.emoji) {
-        continue;
-      }
-
-      const favicon = await abFavicons.get(winId, tab.id);
-      const img = document.querySelector(
-        `.ab-tab[data-tab-id="${tab.id}"] img`,
-      ) as HTMLImageElement | null;
-      if (favicon && img) {
-        img.src = favicon;
-      } else if (img) {
-        img.src = Favicon.src;
-      }
-    }
+    const tabs = tabsList.filter((tab) => !tab.emoji);
+    favicons = new Map(
+      await Promise.all(
+        tabs.map(
+          async (tab) => [tab.id, await abFavicons.get(winId, tab.id).catch(() => null)] as const,
+        ),
+      ),
+    );
+    renderer.update(renderTabs());
   }
 </script>

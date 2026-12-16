@@ -17,7 +17,7 @@ function makeFakeImage(): unknown {
 
 describe('Favicons IPC', () => {
   let browser: Browser;
-  let getFaviconByUrlSpy: ReturnType<typeof vi.spyOn>;
+  let findFaviconByUrlSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     handlers.clear();
@@ -32,8 +32,8 @@ describe('Favicons IPC', () => {
     partitions.init();
     browser.createWindow(1, { withDesktops: true });
 
-    getFaviconByUrlSpy = vi
-      .spyOn(browser.favicons, 'getFaviconByUrl')
+    findFaviconByUrlSpy = vi
+      .spyOn(browser.favicons, 'findFaviconByUrl')
       .mockReturnValue(makeFakeImage() as never);
   });
 
@@ -60,10 +60,10 @@ describe('Favicons IPC', () => {
     });
 
     expect(result).toBe('data:image/png;base64,TAB_FAVICON');
-    expect(getFaviconByUrlSpy).not.toHaveBeenCalled();
+    expect(findFaviconByUrlSpy).not.toHaveBeenCalled();
   });
 
-  test('falls back to getFaviconByUrl when the tab has no favicon but has a URL', async () => {
+  test('falls back to findFaviconByUrl when the tab has no favicon but has a URL', async () => {
     setupFaviconsIpc(browser);
 
     const opened = await browser.openURL('https://tab-no-favicon.example.com');
@@ -75,7 +75,7 @@ describe('Favicons IPC', () => {
       resize: ReturnType<typeof vi.fn>;
       toDataURL: ReturnType<typeof vi.fn>;
     };
-    getFaviconByUrlSpy.mockReturnValue(fakeImage as never);
+    findFaviconByUrlSpy.mockReturnValue(fakeImage as never);
 
     const handler = handlers.get('favicons:get')!;
     const result = await handler(fakeEvent, {
@@ -83,9 +83,26 @@ describe('Favicons IPC', () => {
       tabId: opened!.tab.id,
     });
 
-    expect(getFaviconByUrlSpy).toHaveBeenCalledWith('https://tab-no-favicon.example.com/');
+    expect(findFaviconByUrlSpy).toHaveBeenCalledWith('https://tab-no-favicon.example.com/');
     expect(fakeImage.toDataURL).toHaveBeenCalled();
     expect(result).toBe('data:image/png;base64,FAKE');
+  });
+
+  test('returns null when no favicon is stored for the tab URL', async () => {
+    setupFaviconsIpc(browser);
+
+    const opened = await browser.openURL('https://tab-unknown-favicon.example.com');
+    expect(opened).not.toBeNull();
+    findFaviconByUrlSpy.mockReturnValue(null);
+
+    const handler = handlers.get('favicons:get')!;
+    const result = await handler(fakeEvent, {
+      winId: 1,
+      tabId: opened!.tab.id,
+    });
+
+    expect(findFaviconByUrlSpy).toHaveBeenCalledWith('https://tab-unknown-favicon.example.com/');
+    expect(result).toBeNull();
   });
 
   test('returns null when the tab has no favicon and no URL', async () => {
@@ -103,7 +120,7 @@ describe('Favicons IPC', () => {
     });
 
     expect(result).toBeNull();
-    expect(getFaviconByUrlSpy).not.toHaveBeenCalled();
+    expect(findFaviconByUrlSpy).not.toHaveBeenCalled();
   });
 
   test('returns null when the tab is not found in the window', async () => {
@@ -116,6 +133,6 @@ describe('Favicons IPC', () => {
     });
 
     expect(result).toBeNull();
-    expect(getFaviconByUrlSpy).not.toHaveBeenCalled();
+    expect(findFaviconByUrlSpy).not.toHaveBeenCalled();
   });
 });
