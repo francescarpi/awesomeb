@@ -1,11 +1,13 @@
 import type { VNode } from './types';
 import { h } from './vdom';
 import { c } from './classnames';
+import { cancelHold, consumeHold, startHold } from './hold';
 
 export function btnIcon(
   icon: string,
   props?: {
     onClick?: (e: Event) => void;
+    onHold?: (el: HTMLElement) => void;
     classNames?: string[];
     doubleConfirmation?: boolean;
     size?: number;
@@ -18,6 +20,7 @@ export function btnIcon(
 ): VNode {
   const {
     onClick,
+    onHold,
     classNames,
     doubleConfirmation,
     size = 5.5,
@@ -76,9 +79,20 @@ export function btnIcon(
       innerHTML: icon,
       disabled: props?.disabled || false,
       key,
+      ...(onHold && {
+        onPointerdown: (e: Event) => {
+          const target = e.currentTarget as HTMLElement;
+          if (!disabled && (e as PointerEvent).button === 0) {
+            startHold(() => onHold(target));
+          }
+        },
+        onPointerup: cancelHold,
+        onPointerleave: cancelHold,
+        onPointercancel: cancelHold,
+      }),
       onClick: (e: Event) => {
         e.stopPropagation();
-        if (disabled) {
+        if (disabled || (onHold && consumeHold())) {
           return;
         }
 

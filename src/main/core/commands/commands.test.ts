@@ -29,6 +29,7 @@ import * as tabToggleTag from './tab-toggle-tag';
 import * as tabReload from './tab-reload';
 import * as tabHistoryBack from './tab-history-back';
 import * as tabHistoryForward from './tab-history-forward';
+import * as tabHistoryGoTo from './tab-history-go-to';
 import * as urlEdit from './url-edit';
 import * as urlCopy from './url-copy';
 import * as tabcontainerMoveUp from './tabcontainer-move-up';
@@ -868,6 +869,20 @@ describe('Commands', () => {
       );
     });
 
+    test('go-to-history-entry: should clear the tab errors and go to the given index', async () => {
+      const { window, tab } = setupTab(browser);
+
+      const clearFailLoadSpy = vi.spyOn(tab, 'clearFailLoad');
+      const cleanCertSpy = vi.spyOn(tab, 'cleanCertificateError');
+      const goToSpy = vi.spyOn(tab, 'goToHistoryIndex').mockReturnValue(undefined);
+
+      await browser.performCommand(window, tabHistoryGoTo.TRIGGER, { tabId: tab.id, index: 0 });
+
+      expect(clearFailLoadSpy).toHaveBeenCalledTimes(1);
+      expect(cleanCertSpy).toHaveBeenCalledTimes(1);
+      expect(goToSpy).toHaveBeenCalledWith(0);
+    });
+
     test('copy-url: should copy the tab URL to the clipboard and show it in the notification (issue #202)', async () => {
       const { window, tab } = setupTab(browser);
 
@@ -1088,6 +1103,7 @@ describe('Commands', () => {
         tabReload.Command,
         tabHistoryBack.Command,
         tabHistoryForward.Command,
+        tabHistoryGoTo.Command,
         urlEdit.Command,
         appCheckForUpdates.Command,
       ];

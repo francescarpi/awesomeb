@@ -115,6 +115,10 @@
     "name": "Manage Extensions",
     "description": "Open the extension management interface."
   },
+  "goToHistoryEntry": {
+    "name": "Go to history entry",
+    "description": "Navigates to a specific entry in the browsing history of the specified tab."
+  },
   "manageHistory": {
     "name": "Manage history",
     "description": "Open the history management page."

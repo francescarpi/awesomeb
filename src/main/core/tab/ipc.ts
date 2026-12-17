@@ -7,9 +7,16 @@ import {
   certificateErrorChecker,
   safeBrowsingWarningChecker,
   modalChecker,
+  viewChecker,
 } from '@/utils';
 import { FindInPageOptions, Certificate, type IpcMainInvokeEvent } from 'electron';
-import type { IWinDesConTab, TFindInPageAction, TTabPreviewAction, TTabId } from '~/types';
+import type {
+  IWinDesConTab,
+  TFindInPageAction,
+  THistoryDirection,
+  TTabPreviewAction,
+  TTabId,
+} from '~/types';
 import log from 'electron-log';
 import { CertificateError } from '@/core/tab/certificate-error';
 import { SafeBrowsingWarning } from '@/core/tab/safe-browsing-warning';
@@ -25,6 +32,17 @@ export function setupTabIPC(browser: Browser) {
     [windowChecker],
     async ({ win }) => {
       return browser.renderer.tabContainers(win);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ tab: IWinDesConTab; direction: THistoryDirection }>(
+    'tabs:get-history',
+    'handle',
+    browser,
+    [windowChecker, viewChecker.bind(null, ['contextual-modal']), tabChecker],
+    async ({ tab, direction }) => {
+      return browser.renderer.tabHistory(tab.tab, direction);
     },
   );
 

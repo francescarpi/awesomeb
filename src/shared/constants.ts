@@ -56,6 +56,9 @@ export const SPLIT_MAX_SIZE = 80;
 
 export const MAX_TAB_NAME_LENGTH = 50;
 
+export const MAX_TAB_HISTORY_ENTRIES = 15;
+export const TAB_HISTORY_FAVICON_SIZE = 32;
+
 export const DEFAULT_SHORTCUTS_MAP = 'generic-ansi';
 
 export const URLBAR_HEIGHT = 36;

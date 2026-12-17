@@ -3,6 +3,7 @@ import type {
   TSplitDividerId,
   TEntityType,
   TMenuType,
+  THistoryDirection,
   ITabContainer,
   IURLTabData,
   ITab,
@@ -169,6 +170,9 @@ const abTabs = {
   },
   onOpenEmojiPicker: (callback: (event: IpcRendererEvent, tabId: TTabId) => void) => {
     ipcRenderer.on('tabs:open-emoji-picker', (_event, tabId) => callback(_event, tabId));
+  },
+  getHistory: (winId: TWindowId, tabId: TTabId, direction: THistoryDirection) => {
+    return ipcRenderer.invoke('tabs:get-history', { winId, tabId, direction });
   },
   setEmoji: (tabId: TTabId, emoji: string | null) => {
     ipcRenderer.send('tabs:set-emoji', { tabId, emoji });

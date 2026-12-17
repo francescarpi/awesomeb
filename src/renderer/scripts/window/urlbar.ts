@@ -1,5 +1,5 @@
 import { h, btnIcon, c, Renderer } from '#/scripts';
-import type { TWindowId, IURLTabData, IExtension } from '~/types';
+import type { TWindowId, TTabId, IURLTabData, IExtension, THistoryDirection } from '~/types';
 import BtnBack from '#/icons/back.svg?raw';
 import BtnForward from '#/icons/forward.svg?raw';
 import BtnReload from '#/icons/reload.svg?raw';
@@ -9,6 +9,20 @@ import UnsafeIcon from '#/icons/unsafe.svg?raw';
 import BtnCopy from '#/icons/copy.svg?raw';
 import BtnSplit from '#/icons/split.svg?raw';
 import BtnMenu from '#/icons/menu.svg?raw';
+
+function openHistoryMenu(
+  winId: TWindowId,
+  tabId: TTabId,
+  direction: THistoryDirection,
+  button: HTMLElement,
+) {
+  const { x, y, width, height } = button.getBoundingClientRect();
+  abModal.openContextual(winId, 'contextual-tab-history', {
+    bounds: { x, y, width, height },
+    anchor: 'top-left',
+    query: { tabId: tabId.toString(), direction },
+  });
+}
 
 export function renderNavUrl(
   winId: TWindowId,
@@ -43,6 +57,7 @@ export function renderNavUrl(
           classNames: ['text-white'],
           disabled: !data.canGoBack,
           onClick: () => abCommands.perform(winId, 'go-back'),
+          onHold: (button) => openHistoryMenu(winId, data.tabId, 'back', button),
         }),
         btnIcon(BtnForward, {
           size: 5,
@@ -50,6 +65,7 @@ export function renderNavUrl(
           classNames: ['text-white'],
           disabled: !data.canGoForward,
           onClick: () => abCommands.perform(winId, 'go-forward'),
+          onHold: (button) => openHistoryMenu(winId, data.tabId, 'forward', button),
         }),
         data.loading
           ? btnIcon(BtnCancel, {
