@@ -1,0 +1,66 @@
+---
+import ContextualModal from '#/components/common/ContextualModal.astro';
+---
+
+<ContextualModal width="w-max max-w-96" padding="p-1" contentPadding="p-0">
+  <div id="history"></div>
+</ContextualModal>
+
+<script>
+  import { Renderer, h, favicon, getSearchParams, type VNode } from '#/scripts';
+  import HistoryIcon from '#/icons/history.svg?raw';
+  import type { THistoryDirection } from '~/types';
+
+  const { winId, searchParams } = getSearchParams();
+  const tabId = parseInt(searchParams.get('tabId')!, 10);
+  const direction = searchParams.get('direction') as THistoryDirection;
+
+  const [t, entries] = await Promise.all([
+    abI18n.t({ winId }, [{ key: 'pages:tabHistory.showFullHistory' }]),
+    abTabs.getHistory(winId, tabId, direction),
+  ]);
+
+  function perform(trigger: string, params: Record<string, unknown>) {
+    abCommands.perform(winId, trigger, params);
+    abModal.closeContextual(winId);
+  }
+
+  function row(icon: VNode, label: string, onclick: () => void): VNode {
+    return h(
+      'button',
+      {
+        type: 'button',
+        class:
+          'flex items-center gap-2 w-full px-2 py-1.5 rounded text-left cursor-pointer outline-none hover:bg-base-content/15 focus-visible:bg-base-content/15',
+        title: label,
+        onclick,
+      },
+      icon,
+      h('span', { class: 'truncate' }, label),
+    );
+  }
+
+  new Renderer([
+    ...entries.map(({ index, title, favicon: src }) =>
+      row(favicon(src, 'w-4 h-4 shrink-0'), title, () =>
+        perform('go-to-history-entry', { tabId, index }),
+      ),
+    ),
+    ...(entries.length > 0 ? [h('div', { class: 'h-px my-1 bg-base-content/20' })] : []),
+    row(
+      h('span', {
+        class: 'w-4 h-4 shrink-0 [&>svg]:w-full [&>svg]:h-full',
+        innerHTML: HistoryIcon,
+      }),
+      t['pages:tabHistory.showFullHistory'],
+      () => perform('manage-history', {}),
+    ),
+  ]).render('history');
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      abModal.closeContextual(winId);
+    }
+  });
+  window.focus();
+</script>

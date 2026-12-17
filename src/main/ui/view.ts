@@ -4,6 +4,7 @@ import { loadPage, openDevTools } from './helpers';
 import { partitions, Window } from '@/core';
 import { buildScopeLog } from '@/utils';
 import { LAYOUT_ANIMATION_DURATION } from '~/constants';
+import type { IHistoryEntry, THistoryDirection } from '~/types';
 
 const scopeLog = buildScopeLog('UIView', process.env.AB_LOG_UI === 'true');
 
@@ -254,6 +255,27 @@ export class UIView {
     if (this.canGoForward) {
       this.webContents.navigationHistory.goForward();
     }
+  }
+
+  goToHistoryIndex(index: number) {
+    this.webContents?.navigationHistory.goToIndex(index);
+  }
+
+  historyEntries(direction: THistoryDirection): IHistoryEntry[] {
+    const navigationHistory = this.webContents?.navigationHistory;
+    if (!navigationHistory) {
+      return [];
+    }
+
+    const activeIndex = navigationHistory.getActiveIndex();
+    const entries = navigationHistory
+      .getAllEntries()
+      .map(({ title, url }, index) => ({ index, title, url }))
+      .filter(({ url }) => url !== 'about:blank');
+
+    return direction === 'back'
+      ? entries.filter(({ index }) => index < activeIndex).reverse()
+      : entries.filter(({ index }) => index > activeIndex);
   }
 
   checkVisibility(_window: Window) {}

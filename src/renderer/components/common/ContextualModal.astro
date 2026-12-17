@@ -5,10 +5,17 @@ interface Props {
   width?: string;
   height?: string;
   padding?: string;
+  contentPadding?: string;
   arrow?: boolean;
 }
 
-const { width = 'w-87.5', height = '', padding = 'p-2', arrow } = Astro.props;
+const {
+  width = 'w-87.5',
+  height = '',
+  padding = 'p-2',
+  contentPadding = 'p-4',
+  arrow,
+} = Astro.props;
 ---
 
 <Base noDrag>
@@ -36,7 +43,7 @@ const { width = 'w-87.5', height = '', padding = 'p-2', arrow } = Astro.props;
         />
       </svg>
     )}
-    <div id="content" class="text-sm p-4">
+    <div id="content" class={`text-sm ${contentPadding}`}>
       <slot />
     </div>
   </div>

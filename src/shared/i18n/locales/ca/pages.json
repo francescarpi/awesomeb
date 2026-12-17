@@ -516,6 +516,9 @@
     "title": "Crear etiqueta",
     "tag": "Etiqueta"
   },
+  "tabHistory": {
+    "showFullHistory": "Mostra l'historial complet"
+  },
   "tabEmoji": {
     "clear": "Esborra l'emoji"
   },

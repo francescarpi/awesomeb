@@ -115,6 +115,10 @@
     "name": "Gestiona les extensions",
     "description": "Obre la interfície de gestió d'extensions."
   },
+  "goToHistoryEntry": {
+    "name": "Ves a una entrada de l'historial",
+    "description": "Navega a una entrada concreta de l'historial de la pestanya especificada."
+  },
   "manageHistory": {
     "name": "Gestiona l'historial",
     "description": "Obre la pàgina de gestió de l'historial."

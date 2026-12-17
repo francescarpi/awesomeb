@@ -516,6 +516,9 @@
     "title": "Create tag",
     "tag": "Tag"
   },
+  "tabHistory": {
+    "showFullHistory": "Show full history"
+  },
   "tabEmoji": {
     "clear": "Clear emoji"
   },

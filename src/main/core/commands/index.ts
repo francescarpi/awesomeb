@@ -31,6 +31,7 @@ import * as tabClose from './tab-close';
 import * as tabReload from './tab-reload';
 import * as tabHistoryBack from './tab-history-back';
 import * as tabHistoryForward from './tab-history-forward';
+import * as tabHistoryGoTo from './tab-history-go-to';
 import * as tabRename from './tab-rename';
 import * as tabPinCurrentUrl from './tab-pin-current-url';
 import * as tabEditPinnedUrl from './tab-edit-pinned-url';
@@ -114,6 +115,7 @@ const COMMANDS = {
   [tabReload.TRIGGER]: tabReload.Command,
   [tabHistoryBack.TRIGGER]: tabHistoryBack.Command,
   [tabHistoryForward.TRIGGER]: tabHistoryForward.Command,
+  [tabHistoryGoTo.TRIGGER]: tabHistoryGoTo.Command,
   [tabRename.TRIGGER]: tabRename.Command,
   [tabPinCurrentUrl.TRIGGER]: tabPinCurrentUrl.Command,
   [tabEditPinnedUrl.TRIGGER]: tabEditPinnedUrl.Command,

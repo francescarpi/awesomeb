@@ -74,4 +74,16 @@ export interface ITabSwitcherTab {
   emoji: string | null;
 }
 
+export type THistoryDirection = 'back' | 'forward';
+
+export interface IHistoryEntry {
+  index: number;
+  title: string;
+  url: string;
+}
+
+export interface ITabHistoryEntry extends IHistoryEntry {
+  favicon: string | null;
+}
+
 export type TTabPreviewAction = 'close' | 'accept' | 'split';

@@ -28,6 +28,8 @@ import type {
   ISplitDivider,
   ILayoutData,
   IFloatingTabData,
+  ITabHistoryEntry,
+  THistoryDirection,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -43,6 +45,7 @@ import {
   Layouts,
 } from '@/core';
 import dayjs from 'dayjs';
+import { MAX_TAB_HISTORY_ENTRIES, TAB_HISTORY_FAVICON_SIZE } from '~/constants';
 import { extensionsPath } from '@/paths';
 import { type WebContentsView, type WebContents, app } from 'electron';
 import { webContentsMemoryAndCPU, getPartitionInfo } from './helpers';
@@ -380,6 +383,20 @@ export class BrowserRenderer {
       hasSplit: tabData.tabContainer.isSplit,
       isInternal: tabData.tab.isInternal,
     };
+  }
+
+  tabHistory(tab: Tab, direction: THistoryDirection): ITabHistoryEntry[] {
+    return tab
+      .historyEntries(direction)
+      .slice(0, MAX_TAB_HISTORY_ENTRIES)
+      .map((entry) => ({
+        ...entry,
+        title: entry.title || entry.url,
+        favicon:
+          this.browser.favicons
+            .findFaviconByUrl(entry.url, { size: TAB_HISTORY_FAVICON_SIZE })
+            ?.toDataURL() ?? null,
+      }));
   }
 
   tabsEntities(window: Window): ITabEntity[] {

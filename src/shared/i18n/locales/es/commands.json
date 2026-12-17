@@ -115,6 +115,10 @@
     "name": "Gestionar extensiones",
     "description": "Abre la interfaz de gestión de extensiones."
   },
+  "goToHistoryEntry": {
+    "name": "Ir a una entrada del historial",
+    "description": "Navega a una entrada concreta del historial de la pestaña especificada."
+  },
   "manageHistory": {
     "name": "Gestionar historial",
     "description": "Abre la página de gestión del historial."
