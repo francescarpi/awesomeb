@@ -331,6 +331,7 @@ export class Browser {
       customTitle: oldTab.customTitle,
       openTabsAsChild: oldTab.openTabsAsChild,
       emoji: oldTab.emoji,
+      pinnedUrl: oldTab.pinnedUrl,
       closedAt: oldTab.closedAt,
       lastAccessed: oldTab.lastAccessed,
     });
@@ -545,6 +546,7 @@ export class Browser {
       closedAt: tabStore.closedAt,
       openTabsAsChild: tabStore.openTabsAsChild,
       emoji: tabStore.emoji,
+      pinnedUrl: tabStore.pinnedUrl,
       favicon: this.favicons.getLastTabFavicon(tabStore.id),
     });
 

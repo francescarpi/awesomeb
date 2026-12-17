@@ -34,6 +34,7 @@ function serializeTabContainer(tc: TabContainer): ISessionTabContainer {
         closedAt: tab.closedAt,
         openTabsAsChild: tab.openTabsAsChild,
         emoji: tab.emoji,
+        pinnedUrl: tab.pinnedUrl,
       })),
     children: tc.children.filter(hasPersistedTabs).map(serializeTabContainer),
   };

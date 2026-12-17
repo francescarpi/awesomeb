@@ -87,6 +87,14 @@
     "name": "Duplicar pestaña",
     "description": "Duplica la pestaña actual en una nueva pestaña"
   },
+  "editPinnedUrl": {
+    "name": "Editar la URL fijada",
+    "description": "Edita la URL que abre la pestaña al reanudarla"
+  },
+  "pinCurrentUrl": {
+    "name": "Fijar la URL actual",
+    "description": "Vuelve a abrir la pestaña en su URL actual al reanudarla"
+  },
   "editUrl": {
     "name": "Editar URL",
     "description": "Edita la URL de la pestaña activa"

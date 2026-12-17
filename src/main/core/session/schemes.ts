@@ -20,6 +20,7 @@ export const SessionTabScheme = z
     closedAt: z.number().nullable(),
     openTabsAsChild: z.boolean().default(false),
     emoji: z.string().nullable().optional(),
+    pinnedUrl: z.string().nullable().optional(),
   })
   .strict();
 

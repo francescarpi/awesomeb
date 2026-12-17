@@ -204,7 +204,7 @@ export function registerBrowserEvents(browser: Browser) {
       }
     };
 
-    if (isViewSourceUrl(tabData.tab.url)) {
+    if (isViewSourceUrl(tabData.tab.url) && !tabData.tab.pinnedUrl) {
       tabData.tab.loadURL(tabData.tab.url!).then(refreshIfSelected);
     }
 

@@ -87,6 +87,14 @@
     "name": "Duplica la pestanya",
     "description": "Duplica la pestanya actual en una pestanya nova"
   },
+  "editPinnedUrl": {
+    "name": "Edita l'URL fixada",
+    "description": "Edita l'URL que obre la pestanya en reprendre-la"
+  },
+  "pinCurrentUrl": {
+    "name": "Fixa l'URL actual",
+    "description": "Torna a obrir la pestanya a la seva URL actual en reprendre-la"
+  },
   "editUrl": {
     "name": "Edita l'URL",
     "description": "Edita l'URL de la pestanya activa"

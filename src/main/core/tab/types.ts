@@ -21,6 +21,7 @@ export interface ITabProps {
   lastAccessed?: number;
   openTabsAsChild?: boolean;
   emoji?: string | null;
+  pinnedUrl?: string | null;
 }
 
 export type TBasicAuthCallback = (username?: string, password?: string) => void;

@@ -1,0 +1,31 @@
+---
+title: Pinned URL
+---
+
+import FeatureAccess from '../../../components/FeatureAccess.astro'
+
+By default, when you resume a [suspended](/tabs/close/#suspend) tab, it goes back to the last page you visited. If you set a **pinned URL**, the tab will open that address instead. It's optional, and each tab has its own.
+
+It's useful for tabs you always want to start from the same place, such as your mail inbox or a dashboard.
+
+<FeatureAccess entity="the pinned URL" command="editPinnedUrl" contextMenu="contextTab.pinnedUrl" />
+
+## Setting the pinned URL
+
+Open the **context menu** of a tab and go to **Pinned URL**. You'll see these options:
+
+* **Use current URL**: pins the page the tab is on right now.
+* **Edit...**: lets you type or change the address.
+* **Remove**: the tab goes back to the default behavior. You can also remove it by leaving the address empty when you edit it.
+
+From the command palette you can use **Pin Current URL** and **Edit Pinned URL**.
+
+## When it's used
+
+The pinned URL is opened when a suspended tab resumes, also after restarting the browser, and when you [reopen a closed tab](/tabs/closed/). It doesn't change anything while the tab is active: you can browse freely.
+
+The page you were on is not lost: go back in the history to return to it.
+
+:::note
+The pinned URL is saved with the session. In private tabs it's lost when you close the browser.
+:::

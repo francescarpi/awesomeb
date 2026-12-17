@@ -14,6 +14,7 @@ import { TabPreview } from './tab-preview';
 import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
 import { isInternalUrl, isViewSourceUrl } from './helpers';
+import { appendHistoryEntry } from '@/core/history/helpers';
 import { LAYOUT_MARGIN } from '~/constants';
 
 const scopeLog = log.scope('Tab');
@@ -46,6 +47,7 @@ export class Tab extends UIView {
   private _isTabPreview: boolean = false;
   private _openTabsAsChild: boolean = false;
   private _emoji: string | null = null;
+  private _pinnedUrl: string | null = null;
   private _mutedOnSuspend: boolean = false;
   private _loadInterruptedOnSuspend: boolean = false;
 
@@ -72,6 +74,7 @@ export class Tab extends UIView {
     this._lastAccessed = props.lastAccessed ?? this._lastAccessed;
     this._openTabsAsChild = props.openTabsAsChild ?? false;
     this._emoji = props.emoji ?? null;
+    this._pinnedUrl = props.pinnedUrl ?? null;
 
     registerTabEvents(browser, this);
   }
@@ -226,6 +229,14 @@ export class Tab extends UIView {
     return true;
   }
 
+  get pinnedUrl(): string | null {
+    return this._pinnedUrl;
+  }
+
+  setPinnedUrl(pinnedUrl: string | null) {
+    this._pinnedUrl = pinnedUrl;
+  }
+
   get url(): string | null {
     return this._url;
   }
@@ -354,8 +365,12 @@ export class Tab extends UIView {
 
   async loadHistoryOrURL() {
     if (!this.isDestroyed && this.webContents.navigationHistory.getAllEntries().length > 0) {
-      if (this._loadInterruptedOnSuspend) {
-        this._loadInterruptedOnSuspend = false;
+      const loadInterrupted = this._loadInterruptedOnSuspend;
+      this._loadInterruptedOnSuspend = false;
+
+      if (this._pinnedUrl && this.webContents.getURL() !== this._pinnedUrl) {
+        await this.loadURL(this._pinnedUrl);
+      } else if (loadInterrupted) {
         this.webContents.reload();
       }
       return;
@@ -365,8 +380,15 @@ export class Tab extends UIView {
       `Attempting to restore navigation history for Tab ${this.id} with WebContents ID ${this.webContentsId}`,
     );
 
-    const tabHistory = history.get(this.id);
-    if (tabHistory && tabHistory.entries.length > 0) {
+    if (this._pinnedUrl) {
+      this._url = this._pinnedUrl;
+    }
+
+    const savedHistory = history.get(this.id);
+    if (savedHistory && savedHistory.entries.length > 0) {
+      const tabHistory = this._pinnedUrl
+        ? appendHistoryEntry(savedHistory, this._pinnedUrl)
+        : savedHistory;
       await this.webContents.navigationHistory.restore(tabHistory).catch((error) => {
         scopeLog.error(
           `Failed to restore navigation history for Tab ${this.id} with WebContents ID ${this.webContentsId}. ` +

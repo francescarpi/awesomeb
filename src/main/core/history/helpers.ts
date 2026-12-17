@@ -1,4 +1,5 @@
 import { type WebContents, type NavigationEntry } from 'electron';
+import type { ISessionHistoryTab } from './schemes';
 
 export function sanitizeHistory(
   wc: WebContents,
@@ -35,4 +36,13 @@ export function sanitizeHistory(
   if (index >= entries.length) index = Math.max(0, entries.length - 1);
 
   return { index, entries };
+}
+
+export function appendHistoryEntry(history: ISessionHistoryTab, url: string): ISessionHistoryTab {
+  if (history.entries[history.index]?.url === url) {
+    return history;
+  }
+
+  const entries = [...history.entries.slice(0, history.index + 1), { url, title: '' }];
+  return { index: entries.length - 1, entries };
 }

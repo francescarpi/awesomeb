@@ -1,0 +1,72 @@
+---
+import Modal from '#/layouts/Modal.astro';
+import Title from '#/components/common/Title.astro';
+---
+
+<Modal size="lg">
+  <Title title="pages:editPinnedUrl.title" />
+  <div id="content"></div>
+</Modal>
+
+<script>
+  import { Renderer, h, input, getSearchParams, confirmButtons, modalFooter } from '#/scripts';
+  import type { ITabEntity } from '~/types';
+  import { parsePinnedUrl } from '~/utils/pinned-url';
+
+  const { winId, searchParams } = getSearchParams();
+  const tabId = searchParams.get('tabId');
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:editPinnedUrl.url' },
+    { key: 'pages:editPinnedUrl.help' },
+  ]);
+
+  const tabsEntities = (await abEntities.fetch(winId, 'tabs')) as ITabEntity[];
+  const selectedTab = tabId
+    ? tabsEntities.find((tab) => tab.id === tabId)!
+    : tabsEntities.find((tab) => tab.selected)!;
+
+  const {
+    vnode: btns,
+    registerEvents: registerBtnsEvents,
+    setConfirmEnabled,
+  } = await confirmButtons({
+    winId,
+    onConfirm: () => {
+      const urlField = document.getElementById('url') as HTMLInputElement;
+
+      abCommands.perform(winId, 'edit-pinned-url', {
+        tabId: parseInt(selectedTab.id, 10),
+        url: urlField.value,
+      });
+    },
+    onCancel: () => {
+      abModal.close(winId);
+    },
+  });
+
+  new Renderer(
+    h(
+      'div',
+      { class: 'flex flex-col gap-2' },
+      input(
+        'url',
+        t['pages:editPinnedUrl.url'],
+        selectedTab.pinnedUrl || parsePinnedUrl(selectedTab.url) || '',
+        {
+          onInput: (value) => {
+            setConfirmEnabled(value.trim() === '' || parsePinnedUrl(value) !== null);
+          },
+        },
+      ),
+      h('p', { class: 'text-xs text-base-content/60' }, t['pages:editPinnedUrl.help']),
+      modalFooter(...btns),
+    ),
+  ).render('content', {
+    onRendered: () => {
+      const url = document.getElementById('url') as HTMLInputElement;
+      url.focus();
+      url.select();
+      registerBtnsEvents();
+    },
+  });
+</script>
