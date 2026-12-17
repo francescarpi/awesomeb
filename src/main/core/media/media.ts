@@ -1,4 +1,4 @@
-import type { TTabId } from '~/types';
+import type { ICallState, TTabId } from '~/types';
 import type { IMediaSessionState } from './types';
 import log from 'electron-log';
 import { Browser } from '@/core';
@@ -7,6 +7,7 @@ const scopeLog = log.scope('MediaManager');
 
 export class MediaManager {
   private sessions = new Map<TTabId, IMediaSessionState>();
+  private _calls = new Map<TTabId, ICallState>();
 
   constructor(private readonly browser: Browser) {}
 
@@ -18,6 +19,7 @@ export class MediaManager {
 
   removeSession(tabId: TTabId) {
     this.sessions.delete(tabId);
+    this._calls.delete(tabId);
     scopeLog.info(`Removed media session for tab ${tabId}`);
     this.browser.eventsChannel.emit('media:session-updated');
   }
@@ -40,11 +42,24 @@ export class MediaManager {
   }
 
   get lastSession(): IMediaSessionState | null {
-    const sessionsArray = Array.from(this.sessions.values());
-    return sessionsArray.length > 0 ? sessionsArray[sessionsArray.length - 1] : null;
+    const sessions = Array.from(this.sessions.values());
+    return sessions.findLast((session) => !this._calls.has(session.tabId)) ?? null;
   }
 
   getSession(tabId: TTabId): IMediaSessionState | null {
     return this.sessions.get(tabId) || null;
+  }
+
+  get calls(): ReadonlyMap<TTabId, ICallState> {
+    return this._calls;
+  }
+
+  updateCall(tabId: TTabId, state: ICallState | null) {
+    if (state) {
+      this._calls.set(tabId, state);
+    } else if (!this._calls.delete(tabId)) {
+      return;
+    }
+    this.browser.eventsChannel.emit('media:session-updated');
   }
 }

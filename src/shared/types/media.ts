@@ -12,3 +12,18 @@ export interface IMediaSession {
 }
 
 export type TMediaAction = 'play' | 'pause' | 'toggleMute';
+
+export type TCallDeviceState = 'on' | 'off' | 'unavailable';
+
+export interface ICallState {
+  microphone: TCallDeviceState;
+  camera: TCallDeviceState;
+}
+
+export interface ICall extends ICallState {
+  tabId: TTabId;
+  title: string;
+  favicon: string | null;
+}
+
+export type TCallAction = 'toggleMicrophone' | 'toggleCamera';

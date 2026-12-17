@@ -36,6 +36,8 @@ import type {
   IDebugTabIndex,
   IMediaSession,
   TMediaAction,
+  ICall,
+  TCallAction,
   IAppUpdaterInfo,
   IConfigInfo,
   IBookmarkEntry,
@@ -297,6 +299,9 @@ declare global {
     onRefresh: (callback: (event, session: IMediaSession | null) => void) => void;
     get: (winId: TWindowId) => Promise<IMediaSession | null>;
     action: (winId: TWindowId, tabId: TTabId, action: TMediaAction) => void;
+    onRefreshCall: (callback: (event, call: ICall | null) => void) => void;
+    getCall: (winId: TWindowId) => Promise<ICall | null>;
+    callAction: (winId: TWindowId, tabId: TTabId, action: TCallAction) => void;
   };
 
   //--------------------------------------------------------------------------------------

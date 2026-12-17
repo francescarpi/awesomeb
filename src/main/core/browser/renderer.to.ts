@@ -179,6 +179,8 @@ export class BrowserToRenderer {
   }
 
   refreshMediaSession(win: Window) {
+    win.webContents.send('media:call-update', this._browser.renderer.call(win));
+
     const selectedTab = win.selectedTab;
     const session = this._browser.mediaManager.lastSession;
     const owner = session ? this._browser.getTab(session.tabId) : null;

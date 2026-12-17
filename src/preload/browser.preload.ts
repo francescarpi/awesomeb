@@ -33,6 +33,8 @@ import type {
   IAbout,
   IMediaSession,
   TMediaAction,
+  ICall,
+  TCallAction,
   IAppUpdaterInfo,
   IBookmarkEntry,
   IWebStoreInstallPrompt,
@@ -526,6 +528,15 @@ const abMedia = {
   },
   action: (winId: TWindowId, tabId: TTabId, action: TMediaAction) => {
     ipcRenderer.send('media:action', { winId, tabId, action });
+  },
+  onRefreshCall: (callback: (event: IpcRendererEvent, call: ICall | null) => void) => {
+    ipcRenderer.on('media:call-update', callback);
+  },
+  getCall: (winId: TWindowId) => {
+    return ipcRenderer.invoke('media:get-call', { winId });
+  },
+  callAction: (winId: TWindowId, tabId: TTabId, action: TCallAction) => {
+    ipcRenderer.send('media:call-action', { winId, tabId, action });
   },
 };
 
