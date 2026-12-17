@@ -5,6 +5,7 @@ export * from './sidebar';
 export * from './sidebar.tabs';
 export * from './sidebar.drag';
 export * from './sidebar.media';
+export * from './sidebar.call';
 export * from './sidebar.resize';
 export * from './split.resize';
 export * from './tooltip';

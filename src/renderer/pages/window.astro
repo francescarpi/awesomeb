@@ -40,6 +40,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     updateTabInContainers,
     openEmojiPicker,
     renderMediaSession,
+    renderCall,
     renderDownloadsButton,
     downloadCompleted,
     renderWindowId,
@@ -63,6 +64,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   const actionsRenderer = new Renderer(h('div', {})).render('sidebar-actions');
   const desktopsRenderer = new Renderer(h('div', {})).render('sidebar-desktops');
   const tabContainersRenderer = new Renderer(h('div', {})).render('sidebar-tabs');
+  const callRenderer = new Renderer(h('div', {})).render('sidebar-call');
   const mediaSessionRenderer = new Renderer(h('div', {})).render('sidebar-media');
   const downloadsRenderer = new Renderer(h('div', {})).render('sidebar-downloads');
   const winIdRenderer = new Renderer(h('div', {})).render('sidebar-win-id');
@@ -154,6 +156,9 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   abTabs.onOpenEmojiPicker((_event, tabId) => {
     openEmojiPicker(winId, tabId);
   });
+
+  renderCall(winId, callRenderer, await abMedia.getCall(winId));
+  abMedia.onRefreshCall((_event, call) => renderCall(winId, callRenderer, call));
 
   const mediaData = await abMedia.get(winId);
   renderMediaSession(winId, mediaSessionRenderer, mediaData);

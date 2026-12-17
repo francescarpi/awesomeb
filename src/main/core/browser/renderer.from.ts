@@ -30,6 +30,7 @@ import type {
   IFloatingTabData,
   ITabHistoryEntry,
   THistoryDirection,
+  ICall,
 } from '~/types';
 import { EDownloadStatus } from '~/types';
 import {
@@ -355,6 +356,24 @@ export class BrowserRenderer {
       collapsed: window.floatingCollapsed,
       bounds: window.floatingFrameBounds,
     };
+  }
+
+  call(window: Window): ICall | null {
+    const calls = Array.from(this.browser.mediaManager.calls).reverse();
+
+    for (const [tabId, { microphone, camera }] of calls) {
+      const owner = this.browser.getTab(tabId);
+      if (
+        !owner ||
+        window.selectedTab?.tab.id === tabId ||
+        owner.window.isDesktopLocked(owner.desktop)
+      ) {
+        continue;
+      }
+      return { tabId, title: owner.tab.title, favicon: owner.tab.favicon, microphone, camera };
+    }
+
+    return null;
   }
 
   urlBarData(tabData: IDesConTab | null): IURLTabData {

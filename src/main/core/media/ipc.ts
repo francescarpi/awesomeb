@@ -1,6 +1,9 @@
+import log from 'electron-log';
 import { Browser, type Window } from '@/core';
 import { createHandler, tabChecker, windowChecker } from '@/utils';
-import type { IWinDesConTab, TTabId, TMediaAction } from '~/types';
+import type { ICallState, IWinDesConTab, TCallAction, TTabId, TMediaAction } from '~/types';
+
+const scopeLog = log.scope('MediaIPC');
 
 export function setupMediaIPC(browser: Browser) {
   //--------------------------------------------------------------------------------------
@@ -44,13 +47,13 @@ export function setupMediaIPC(browser: Browser) {
     async ({ tabId, action }) => {
       const session = browser.mediaManager.getSession(tabId);
       if (!session) {
-        console.warn(`No media session found for tab ${tabId}`);
+        scopeLog.warn(`No media session found for tab ${tabId}`);
         return;
       }
 
       const tabData = browser.getTab(tabId);
       if (!tabData) {
-        console.warn(`No tab data found for tab ${tabId}`);
+        scopeLog.warn(`No tab data found for tab ${tabId}`);
         return;
       }
 
@@ -59,6 +62,41 @@ export function setupMediaIPC(browser: Browser) {
       } else {
         session.wc.send('media:perform-action', { action });
       }
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ tab: IWinDesConTab; state: ICallState | null }>(
+    'media:call-state',
+    'on',
+    browser,
+    [tabChecker],
+    async ({ tab, state }) => {
+      browser.mediaManager.updateCall(tab.tab.id, state);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window }>(
+    'media:get-call',
+    'handle',
+    browser,
+    [windowChecker],
+    async ({ win }) => browser.renderer.call(win),
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ tab: IWinDesConTab; action: TCallAction }>(
+    'media:call-action',
+    'on',
+    browser,
+    [windowChecker, tabChecker],
+    async ({ tab, action }) => {
+      if (!browser.mediaManager.calls.has(tab.tab.id)) {
+        scopeLog.warn(`No call found for tab ${tab.tab.id}`);
+        return;
+      }
+      tab.tab.webContents.send('media:perform-call-action', { action });
     },
   );
 }

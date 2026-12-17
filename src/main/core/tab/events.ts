@@ -119,6 +119,12 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
   tab.webContents.on('did-navigate', (_event, url, _httpResponseCode, _httpStatusText) => {
     tab.clearSafeBrowsingWarning();
     tab.setUrl(url);
+    browser.mediaManager.updateCall(tab.id, null);
+  });
+
+  //--------------------------------------------------------------------------------------
+  tab.webContents.on('render-process-gone', () => {
+    browser.mediaManager.updateCall(tab.id, null);
   });
 
   //--------------------------------------------------------------------------------------
