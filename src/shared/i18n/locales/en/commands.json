@@ -87,6 +87,14 @@
     "name": "Duplicate Tab",
     "description": "Duplicate the current tab in a new tab"
   },
+  "editPinnedUrl": {
+    "name": "Edit Pinned URL",
+    "description": "Edit the URL the tab opens when it resumes from suspension"
+  },
+  "pinCurrentUrl": {
+    "name": "Pin Current URL",
+    "description": "Reopen the tab at its current URL when it resumes from suspension"
+  },
   "editUrl": {
     "name": "Edit URL",
     "description": "Edit the URL of the active tab"

@@ -32,6 +32,8 @@ import * as tabReload from './tab-reload';
 import * as tabHistoryBack from './tab-history-back';
 import * as tabHistoryForward from './tab-history-forward';
 import * as tabRename from './tab-rename';
+import * as tabPinCurrentUrl from './tab-pin-current-url';
+import * as tabEditPinnedUrl from './tab-edit-pinned-url';
 import * as urlCopy from './url-copy';
 import * as urlEdit from './url-edit';
 import * as findInPage from './find-in-page';
@@ -113,6 +115,8 @@ const COMMANDS = {
   [tabHistoryBack.TRIGGER]: tabHistoryBack.Command,
   [tabHistoryForward.TRIGGER]: tabHistoryForward.Command,
   [tabRename.TRIGGER]: tabRename.Command,
+  [tabPinCurrentUrl.TRIGGER]: tabPinCurrentUrl.Command,
+  [tabEditPinnedUrl.TRIGGER]: tabEditPinnedUrl.Command,
   [urlCopy.TRIGGER]: urlCopy.Command,
   [urlEdit.TRIGGER]: urlEdit.Command,
   [findInPage.TRIGGER]: findInPage.Command,

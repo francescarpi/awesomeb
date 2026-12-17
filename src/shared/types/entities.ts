@@ -52,6 +52,7 @@ export interface ITabEntity extends IEntity {
   desktopId: TDesktopId;
   windowId: TWindowId;
   emoji: string | null;
+  pinnedUrl: string | null;
 }
 
 export interface ITabContainerEntity extends IEntity {}

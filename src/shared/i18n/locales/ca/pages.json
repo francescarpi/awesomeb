@@ -97,6 +97,11 @@
     "placeholder": "Cerca la pestanya a duplicar…",
     "duplicate": "Duplica"
   },
+  "editPinnedUrl": {
+    "title": "Edita l'URL fixada",
+    "url": "URL fixada",
+    "help": "La pestanya obrirà aquesta URL en reprendre's. Deixa-la buida per a treure-la."
+  },
   "editURL": {
     "title": "Edita l'URL",
     "option1Title": "Edita l'URL completa",

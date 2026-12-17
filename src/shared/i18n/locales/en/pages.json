@@ -97,6 +97,11 @@
     "placeholder": "Search a tab to duplicate…",
     "duplicate": "Duplicate"
   },
+  "editPinnedUrl": {
+    "title": "Edit Pinned URL",
+    "url": "Pinned URL",
+    "help": "The tab will open this URL when it resumes from suspension. Leave it empty to remove it."
+  },
   "editURL": {
     "title": "Edit URL",
     "option1Title": "Edit full URL",

@@ -1,0 +1,31 @@
+---
+title: URL fijada
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+Por defecto, cuando reanudas una pestaña [suspendida](/es/tabs/close/#suspender), vuelve a la última página que visitaste. Si defines una **URL fijada**, la pestaña abrirá esa dirección en su lugar. Es opcional y cada pestaña tiene la suya.
+
+Es útil para las pestañas que siempre quieres empezar desde el mismo sitio, como la bandeja de entrada del correo o un panel de control.
+
+<FeatureAccess entity="la URL fijada" command="editPinnedUrl" contextMenu="contextTab.pinnedUrl" />
+
+## Definir la URL fijada
+
+Abre el **menú contextual** de una pestaña y ve a **URL fijada**. Verás estas opciones:
+
+* **Usar la URL actual**: fija la página en la que está la pestaña ahora mismo.
+* **Editar…**: te permite escribir o cambiar la dirección.
+* **Quitar**: la pestaña vuelve al comportamiento por defecto. También puedes quitarla dejando la dirección vacía al editarla.
+
+Desde la paleta de comandos puedes usar **Fijar la URL actual** y **Editar la URL fijada**.
+
+## Cuándo se usa
+
+La URL fijada se abre cuando una pestaña suspendida se reanuda, también después de reiniciar el navegador, y cuando [reabres una pestaña cerrada](/es/tabs/closed/). No cambia nada mientras la pestaña está activa: puedes navegar con libertad.
+
+La página en la que estabas no se pierde: ve atrás en el historial para volver a ella.
+
+:::note
+La URL fijada se guarda con la sesión. En las pestañas privadas se pierde al cerrar el navegador.
+:::

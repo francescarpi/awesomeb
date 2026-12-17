@@ -403,6 +403,7 @@ export class BrowserRenderer {
         desktopId: item.desktop.id,
         windowId: window.id,
         emoji: item.tab.emoji,
+        pinnedUrl: item.tab.pinnedUrl,
       }));
   }
 

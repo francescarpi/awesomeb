@@ -1,0 +1,31 @@
+---
+title: URL fixada
+---
+
+import FeatureAccess from '../../../../components/FeatureAccess.astro'
+
+Per defecte, quan reprens una pestanya [suspesa](/ca/tabs/close/#suspendre), torna a l'última pàgina que vas visitar. Si defineixes una **URL fixada**, la pestanya obrirà aquesta adreça en el seu lloc. És opcional i cada pestanya té la seva.
+
+És útil en les pestanyes que sempre vols començar des del mateix lloc, com la safata d'entrada del correu o un tauler de control.
+
+<FeatureAccess entity="la URL fixada" command="editPinnedUrl" contextMenu="contextTab.pinnedUrl" />
+
+## Definir la URL fixada
+
+Obre el **menú contextual** d'una pestanya i ves a **URL fixada**. Veuràs aquestes opcions:
+
+* **Fes servir l'URL actual**: fixa la pàgina on és la pestanya ara mateix.
+* **Edita…**: et permet escriure o canviar l'adreça.
+* **Treu**: la pestanya torna al comportament per defecte. També la pots treure deixant l'adreça buida quan l'edites.
+
+Des de la paleta de comandes pots utilitzar **Fixa l'URL actual** i **Edita l'URL fixada**.
+
+## Quan s'utilitza
+
+La URL fixada s'obre quan una pestanya suspesa es reprèn, també després de reiniciar el navegador, i quan [reobres una pestanya tancada](/ca/tabs/closed/). No canvia res mentre la pestanya és activa: pots navegar amb llibertat.
+
+La pàgina on eres no es perd: ves enrere en l'historial i hi tornaràs.
+
+:::note
+La URL fixada es desa amb la sessió. En les pestanyes privades es perd quan tanques el navegador.
+:::

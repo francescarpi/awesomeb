@@ -4,9 +4,11 @@ import { EIcon, getIcon } from './utils';
 import { EBookmarkType, IBookmark, IWinDesConTab } from '~/types';
 import { createColorImage } from '@/utils';
 import { t } from '~/i18n';
+import { parsePinnedUrl } from '~/utils/pinned-url';
 
 export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
   const { tab, window, tabContainer, desktop } = tabInfo;
+  const currentUrl = parsePinnedUrl(tab.url);
 
   const menu1: MenuItemConstructorOptions[] = [
     {
@@ -57,6 +59,37 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
       click: async () => {
         await browser.performCommand(window, 'copy-url', { tabId: tab.id });
       },
+    },
+    {
+      label: t('menu:contextTab.pinnedUrl'),
+      icon: getIcon(EIcon.Pin),
+      enabled: !tab.isInternal,
+      submenu: [
+        {
+          label: t('menu:contextTab.pinCurrentUrl'),
+          enabled: !!currentUrl && currentUrl !== tab.pinnedUrl,
+          click: async () => {
+            await browser.performCommand(window, 'pin-current-url', { tabId: tab.id });
+          },
+        },
+        {
+          label: t('menu:contextTab.editPinnedUrl'),
+          icon: getIcon(EIcon.Edit),
+          click: () => {
+            window.modal.open('edit-pinned-url', {
+              query: { tabId: tab.id.toString() },
+            });
+          },
+        },
+        {
+          label: t('menu:contextTab.removePinnedUrl'),
+          icon: getIcon(EIcon.Unpin),
+          enabled: !!tab.pinnedUrl,
+          click: async () => {
+            await browser.performCommand(window, 'edit-pinned-url', { tabId: tab.id, url: '' });
+          },
+        },
+      ],
     },
     { type: 'separator' },
     {
