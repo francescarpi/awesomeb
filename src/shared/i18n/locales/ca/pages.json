@@ -431,7 +431,12 @@
       },
       "loading": "Carregant...",
       "pressKey": "Prem una tecla...",
-      "conflictsWith": "Entra en conflicte amb: {{shortcuts}}"
+      "conflictsWith": "Entra en conflicte amb: {{shortcuts}}",
+      "aggressive": {
+        "title": "Mode agressiu",
+        "desc": "Algunes webs, com Zulip o Outlook, capturen combinacions de tecles abans que AwesomeB les rebi. Si l'actives, les dreceres d'AwesomeB sempre tenen prioritat sobre les de qualsevol web.",
+        "label": "Prioritzar les dreceres d'AwesomeB"
+      }
     },
     "tags": {
       "title": "Etiquetes",

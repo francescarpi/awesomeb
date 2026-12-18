@@ -431,7 +431,12 @@
       },
       "loading": "Loading...",
       "pressKey": "Press a key...",
-      "conflictsWith": "Conflicts with: {{shortcuts}}"
+      "conflictsWith": "Conflicts with: {{shortcuts}}",
+      "aggressive": {
+        "title": "Aggressive mode",
+        "desc": "Some websites, such as Zulip or Outlook, capture key combinations before AwesomeB sees them. When enabled, AwesomeB shortcuts always take priority over the shortcuts of any website.",
+        "label": "Prioritize AwesomeB shortcuts"
+      }
     },
     "tags": {
       "title": "Tags",

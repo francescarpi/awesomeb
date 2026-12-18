@@ -23,6 +23,7 @@ const validConfig = {
   uiTheme: 'cupcake',
   adBlockEnabled: true,
   safeBrowsingEnabled: true,
+  aggressiveShortcuts: false,
 };
 
 describe('ConfigScheme', () => {
@@ -160,6 +161,12 @@ describe('ConfigScheme', () => {
     const config = { ...validConfig };
     delete (config as Record<string, unknown>).safeBrowsingEnabled;
     expect(ConfigScheme.parse(config).safeBrowsingEnabled).toBe(true);
+  });
+
+  test('missing aggressiveShortcuts is valid and defaults to false', () => {
+    const config = { ...validConfig };
+    delete (config as Record<string, unknown>).aggressiveShortcuts;
+    expect(ConfigScheme.parse(config).aggressiveShortcuts).toBe(false);
   });
 
   test('non-boolean adBlockEnabled throws ZodError', () => {

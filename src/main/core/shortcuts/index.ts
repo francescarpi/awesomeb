@@ -13,3 +13,4 @@ export function getShortcutMaps(): Record<TShortcutMapId, IShortcutMap> {
 
 export { getShortcut, getActiveMap } from './helpers';
 export { setupShortcutsIPC } from './ipc';
+export { triggerAggressiveShortcut } from './aggressive';
