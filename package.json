@@ -1,6 +1,6 @@
 {
   "name": "AwesomeB",
-  "version": "0.27.2-alpha",
+  "version": "0.27.3-alpha",
   "description": "",
   "main": "dist-electron/main/index.js",
   "repository": "https://github.com/francescarpi/awesomeb.git",
@@ -62,7 +62,7 @@
     "eslint-plugin-astro": "3.2.3",
     "globals": "17.15.0",
     "husky": "9.1.7",
-    "i18next": "27.2.14",
+    "i18next": "27.2.15",
     "jsdom": "31.3.0",
     "lint-staged": "17.7.0",
     "prettier": "3.10.3",

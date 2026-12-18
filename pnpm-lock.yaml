@@ -190,8 +190,8 @@ importers:
         specifier: 9.1.7
         version: 9.1.7
       i18next:
-        specifier: 27.2.14
-        version: 27.2.14(typescript@6.0.3)
+        specifier: 27.2.15
+        version: 27.2.15(typescript@6.0.3)
       jsdom:
         specifier: 31.3.0
         version: 31.3.0(@noble/hashes@2.4.0)
@@ -3098,8 +3098,8 @@ packages:
   i18next-fs-backend@2.7.4:
     resolution: {integrity: sha512-hNy35/XnZk9rGB2qI6/soOQVLoPChJLc+u3w8uEj4jxovoY7gYvNfFel0hyswI8NJXtBeVxTTYnf0DjdLVhiIQ==}
 
-  i18next@27.2.14:
-    resolution: {integrity: sha512-STe0SKBQ3NwnVHl3kT4sDl/EnHc2NFgmAGk7igx1kGIpFMSRaatui7PY1rf8wGd3mZBAmmyTb1rEHrU/VhkIHg==}
+  i18next@27.2.15:
+    resolution: {integrity: sha512-DugSlmNSb3gaEa7Hm+DZgAJGx8D6U35fadkAbVHTwxL6JGOPX3yS7QfkAFwxzThl2xOoVk1CSRdaLazQ7wm+Ww==}
     engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
@@ -7917,7 +7917,7 @@ snapshots:
 
   i18next-fs-backend@2.7.4: {}
 
-  i18next@27.2.14(typescript@6.0.3):
+  i18next@27.2.15(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
 
