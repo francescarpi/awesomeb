@@ -5,6 +5,7 @@ export const NavigationEntryScheme = z
     pageState: z.string().optional(),
     title: z.string(),
     url: z.string(),
+    visitedAt: z.number().optional(),
   })
   .strict();
 

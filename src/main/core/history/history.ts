@@ -33,7 +33,7 @@ export class History {
     }
 
     const history = this.get(tab.id) || { index: 0, entries: [] };
-    const { index, entries } = sanitizeHistory(tab.webContents);
+    const { index, entries } = sanitizeHistory(tab.webContents, tab.historyVisits);
 
     history.entries = entries;
     history.index = index;

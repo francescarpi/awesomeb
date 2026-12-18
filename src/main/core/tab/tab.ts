@@ -14,7 +14,7 @@ import { TabPreview } from './tab-preview';
 import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
 import { isInternalUrl, isViewSourceUrl } from './helpers';
-import { appendHistoryEntry } from '@/core/history/helpers';
+import { appendHistoryEntry, historyVisits, navigationEntries } from '@/core/history/helpers';
 import { LAYOUT_MARGIN } from '~/constants';
 
 const scopeLog = log.scope('Tab');
@@ -389,12 +389,15 @@ export class Tab extends UIView {
       const tabHistory = this._pinnedUrl
         ? appendHistoryEntry(savedHistory, this._pinnedUrl)
         : savedHistory;
-      await this.webContents.navigationHistory.restore(tabHistory).catch((error) => {
-        scopeLog.error(
-          `Failed to restore navigation history for Tab ${this.id} with WebContents ID ${this.webContentsId}. ` +
-            `Error: ${error.message}`,
-        );
-      });
+      this.historyVisits = historyVisits(tabHistory);
+      await this.webContents.navigationHistory
+        .restore({ index: tabHistory.index, entries: navigationEntries(tabHistory) })
+        .catch((error) => {
+          scopeLog.error(
+            `Failed to restore navigation history for Tab ${this.id} with WebContents ID ${this.webContentsId}. ` +
+              `Error: ${error.message}`,
+          );
+        });
       return;
     }
 

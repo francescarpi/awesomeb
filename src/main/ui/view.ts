@@ -40,6 +40,7 @@ export class UIView {
   private _session: Session;
   private _boundsAnimationTimer: ReturnType<typeof setTimeout> | undefined;
   private _targetBounds: Rectangle | undefined;
+  private _historyVisits: (number | undefined)[] = [];
 
   constructor(
     public readonly viewId: TViewId,
@@ -261,6 +262,24 @@ export class UIView {
     this.webContents?.navigationHistory.goToIndex(index);
   }
 
+  get historyVisits(): (number | undefined)[] {
+    return this._historyVisits;
+  }
+
+  set historyVisits(visits: (number | undefined)[]) {
+    this._historyVisits = [...visits];
+  }
+
+  recordHistoryVisit() {
+    const navigationHistory = this.webContents?.navigationHistory;
+    if (!navigationHistory) {
+      return;
+    }
+
+    this._historyVisits = this._historyVisits.slice(0, navigationHistory.getAllEntries().length);
+    this._historyVisits[navigationHistory.getActiveIndex()] = Date.now();
+  }
+
   historyEntries(direction: THistoryDirection): IHistoryEntry[] {
     const navigationHistory = this.webContents?.navigationHistory;
     if (!navigationHistory) {
@@ -270,7 +289,12 @@ export class UIView {
     const activeIndex = navigationHistory.getActiveIndex();
     const entries = navigationHistory
       .getAllEntries()
-      .map(({ title, url }, index) => ({ index, title, url }))
+      .map(({ title, url }, index) => ({
+        index,
+        title,
+        url,
+        visitedAt: this._historyVisits[index] ?? null,
+      }))
       .filter(({ url }) => url !== 'about:blank');
 
     return direction === 'back'

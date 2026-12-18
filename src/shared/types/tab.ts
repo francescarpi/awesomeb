@@ -80,6 +80,7 @@ export interface IHistoryEntry {
   index: number;
   title: string;
   url: string;
+  visitedAt: number | null;
 }
 
 export interface ITabHistoryEntry extends IHistoryEntry {
