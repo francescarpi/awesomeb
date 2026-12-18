@@ -20,30 +20,50 @@ import ContextualModal from '#/components/common/ContextualModal.astro';
     abTabs.getHistory(winId, tabId, direction),
   ]);
 
+  const visitedAt = await Promise.all(
+    entries.map(async ({ visitedAt: date }) =>
+      date === null
+        ? null
+        : (await abI18n.t({ winId }, [{ key: 'pages:tabHistory.visitedAt', params: { date } }]))[
+            'pages:tabHistory.visitedAt'
+          ],
+    ),
+  );
+
   function perform(trigger: string, params: Record<string, unknown>) {
     abCommands.perform(winId, trigger, params);
     abModal.closeContextual(winId);
   }
 
-  function row(icon: VNode, label: string, onclick: () => void): VNode {
+  function row(icon: VNode, label: string, onclick: () => void, detail?: string | null): VNode {
     return h(
       'button',
       {
         type: 'button',
         class:
           'flex items-center gap-2 w-full px-2 py-1.5 rounded text-left cursor-pointer outline-none hover:bg-base-content/15 focus-visible:bg-base-content/15',
-        title: label,
+        title: detail ? `${label}\n${detail}` : label,
         onclick,
       },
       icon,
-      h('span', { class: 'truncate' }, label),
+      detail
+        ? h(
+            'span',
+            { class: 'flex flex-col min-w-0' },
+            h('span', { class: 'truncate' }, label),
+            h('span', { class: 'truncate text-xs text-base-content/60' }, detail),
+          )
+        : h('span', { class: 'truncate' }, label),
     );
   }
 
   new Renderer([
-    ...entries.map(({ index, title, favicon: src }) =>
-      row(favicon(src, 'w-4 h-4 shrink-0'), title, () =>
-        perform('go-to-history-entry', { tabId, index }),
+    ...entries.map(({ index, title, favicon: src }, i) =>
+      row(
+        favicon(src, 'w-4 h-4 shrink-0'),
+        title,
+        () => perform('go-to-history-entry', { tabId, index }),
+        visitedAt[i],
       ),
     ),
     ...(entries.length > 0 ? [h('div', { class: 'h-px my-1 bg-base-content/20' })] : []),

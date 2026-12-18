@@ -31,8 +31,8 @@ describe('RendererFrom.tabHistory', () => {
   test('lists the previous pages from the nearest to the oldest', () => {
     mockHistory(pages, 2);
     expect(browser.renderer.tabHistory(tab, 'back')).toEqual([
-      { index: 1, title: 'B', url: 'https://b.com/', favicon: null },
-      { index: 0, title: 'A', url: 'https://a.com/', favicon: null },
+      { index: 1, title: 'B', url: 'https://b.com/', visitedAt: null, favicon: null },
+      { index: 0, title: 'A', url: 'https://a.com/', visitedAt: null, favicon: null },
     ]);
   });
 
@@ -56,9 +56,52 @@ describe('RendererFrom.tabHistory', () => {
         index: 0,
         title: 'https://a.com/',
         url: 'https://a.com/',
+        visitedAt: null,
         favicon: 'data:image/png;base64,AA',
       },
     ]);
+  });
+
+  test('includes the time each entry was last visited', () => {
+    vi.useFakeTimers();
+    try {
+      mockHistory(pages.slice(0, 1), 0);
+      vi.setSystemTime(1000);
+      tab.recordHistoryVisit();
+      mockHistory(pages.slice(0, 2), 1);
+      vi.setSystemTime(2000);
+      tab.recordHistoryVisit();
+      mockHistory(pages.slice(0, 3), 2);
+      expect(browser.renderer.tabHistory(tab, 'back').map(({ visitedAt }) => visitedAt)).toEqual([
+        2000, 1000,
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('forgets the visit times of pruned forward entries', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1000);
+      mockHistory(pages.slice(0, 3), 2);
+      tab.recordHistoryVisit();
+      mockHistory(pages.slice(0, 3), 0);
+      tab.recordHistoryVisit();
+      mockHistory([pages[0], pages[3]], 1);
+      vi.setSystemTime(2000);
+      tab.recordHistoryVisit();
+      mockHistory([pages[0], pages[3], pages[4]], 2);
+      expect(browser.renderer.tabHistory(tab, 'back').map(({ visitedAt }) => visitedAt)).toEqual([
+        2000, 1000,
+      ]);
+      mockHistory([pages[0], pages[3], pages[4]], 0);
+      expect(browser.renderer.tabHistory(tab, 'forward').map(({ visitedAt }) => visitedAt)).toEqual(
+        [2000, null],
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('limits the number of entries to the nearest ones', () => {

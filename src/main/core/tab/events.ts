@@ -118,6 +118,7 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
   //--------------------------------------------------------------------------------------
   tab.webContents.on('did-navigate', (_event, url, _httpResponseCode, _httpStatusText) => {
     tab.clearSafeBrowsingWarning();
+    tab.recordHistoryVisit();
     tab.setUrl(url);
     browser.mediaManager.updateCall(tab.id, null);
   });
@@ -132,6 +133,7 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
     'did-navigate-in-page',
     (_event, url, isMainFrame, _frameProcessId, _frameRoutingId) => {
       if (isMainFrame) {
+        tab.recordHistoryVisit();
         tab.setUrl(url);
       }
     },

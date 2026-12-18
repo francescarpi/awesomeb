@@ -517,7 +517,8 @@
     "tag": "Etiqueta"
   },
   "tabHistory": {
-    "showFullHistory": "Mostra l'historial complet"
+    "showFullHistory": "Mostra l'historial complet",
+    "visitedAt": "{{date, datetime(dateStyle: medium; timeStyle: short)}}"
   },
   "tabEmoji": {
     "clear": "Esborra l'emoji"

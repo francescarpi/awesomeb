@@ -517,7 +517,8 @@
     "tag": "Tag"
   },
   "tabHistory": {
-    "showFullHistory": "Show full history"
+    "showFullHistory": "Show full history",
+    "visitedAt": "{{date, datetime(dateStyle: medium; timeStyle: short)}}"
   },
   "tabEmoji": {
     "clear": "Clear emoji"
