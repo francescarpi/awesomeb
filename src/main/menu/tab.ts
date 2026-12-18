@@ -60,6 +60,7 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
         await browser.performCommand(window, 'copy-url', { tabId: tab.id });
       },
     },
+    { type: 'separator' },
     {
       label: t('menu:contextTab.pinnedUrl'),
       icon: getIcon(EIcon.Pin),
