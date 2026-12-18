@@ -4,7 +4,7 @@ import { isInternalUrl } from './helpers';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log';
 import { HandlerDetails, WebContents, Certificate } from 'electron';
-import { windowOpenHadler, Browser, TabContainer } from '@/core';
+import { windowOpenHadler, Browser, TabContainer, triggerAggressiveShortcut } from '@/core';
 import type { IWinDesConTab } from '~/types';
 
 const scopeLog = log.scope('TabEvents');
@@ -68,19 +68,21 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
   // tab switcher works even on pages like Excalidraw that call preventDefault() on keydown
   // and would otherwise block the Menu accelerator.
   tab.webContents.on('before-input-event', (event, input) => {
-    if (
-      input.type === 'keyDown' &&
-      input.key === 'Tab' &&
-      input.control &&
-      !input.meta &&
-      !input.alt &&
-      !input.shift
-    ) {
+    if (input.type !== 'keyDown') {
+      return;
+    }
+
+    if (input.key === 'Tab' && input.control && !input.meta && !input.alt && !input.shift) {
       const result = browser.getTab(tab.id);
       if (result && !result.window.isTabSwitcherVisible) {
         event.preventDefault();
         result.window.showTabSwitcher();
       }
+      return;
+    }
+
+    if (!tab.isInternal && triggerAggressiveShortcut(input)) {
+      event.preventDefault();
     }
   });
 

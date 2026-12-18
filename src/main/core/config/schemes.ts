@@ -57,6 +57,7 @@ export const ConfigScheme = z
     // a required field would discard every other setting of an old config.
     adBlockEnabled: z.boolean().default(true),
     safeBrowsingEnabled: z.boolean().default(true),
+    aggressiveShortcuts: z.boolean().default(false),
   })
   .strict();
 

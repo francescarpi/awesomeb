@@ -14,6 +14,9 @@ const KEYS = [
   'pages:settings.shortcuts.loading',
   'pages:settings.shortcuts.pressKey',
   'pages:settings.shortcuts.conflictsWith',
+  'pages:settings.shortcuts.aggressive.title',
+  'pages:settings.shortcuts.aggressive.desc',
+  'pages:settings.shortcuts.aggressive.label',
 ];
 
 // Capture state — which shortcut is being edited and its keydown handler
@@ -132,7 +135,8 @@ export async function renderShortcutsPage(config: IConfig): Promise<{
           {
             class: 'select select-sm w-40',
             onchange: async (e) => {
-              const newConfig = { ...config, shortcutMap: (e.target as HTMLSelectElement).value };
+              const current = await abConfig.get({});
+              const newConfig = { ...current, shortcutMap: (e.target as HTMLSelectElement).value };
               const cfg = await abConfig.save(newConfig);
               const { shortcuts } = await getShortcuts(cfg);
               updateShortcutsList(shortcutsRenderer, shortcuts, t);
@@ -141,6 +145,27 @@ export async function renderShortcutsPage(config: IConfig): Promise<{
           ...Object.entries(maps).map(([id, map]) =>
             h('option', { value: id, selected: config.shortcutMap === id }, map.name),
           ),
+        ),
+      ),
+      box(
+        t['pages:settings.shortcuts.aggressive.title'],
+        t['pages:settings.shortcuts.aggressive.desc'],
+        h(
+          'label',
+          { class: 'flex items-center gap-2 cursor-pointer' },
+          h('input', {
+            type: 'checkbox',
+            class: 'toggle toggle-primary',
+            checked: config.aggressiveShortcuts ?? false,
+            onchange: async (e) => {
+              const current = await abConfig.get({});
+              await abConfig.save({
+                ...current,
+                aggressiveShortcuts: (e.target as HTMLInputElement).checked,
+              });
+            },
+          }),
+          h('span', { class: 'text-sm' }, t['pages:settings.shortcuts.aggressive.label']),
         ),
       ),
       box(

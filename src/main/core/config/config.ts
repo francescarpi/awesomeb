@@ -32,6 +32,7 @@ export class Config extends Store<IConfig> {
       locale: undefined,
       adBlockEnabled: true,
       safeBrowsingEnabled: true,
+      aggressiveShortcuts: false,
     };
 
     // Validate defaults before passing to electron-store

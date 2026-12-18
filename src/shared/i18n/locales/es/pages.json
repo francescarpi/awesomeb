@@ -431,7 +431,12 @@
       },
       "loading": "Cargando...",
       "pressKey": "Pulsa una tecla...",
-      "conflictsWith": "Entra en conflicto con: {{shortcuts}}"
+      "conflictsWith": "Entra en conflicto con: {{shortcuts}}",
+      "aggressive": {
+        "title": "Modo agresivo",
+        "desc": "Algunas webs, como Zulip u Outlook, capturan combinaciones de teclas antes de que AwesomeB las reciba. Si lo activas, los atajos de AwesomeB siempre tienen prioridad sobre los de cualquier web.",
+        "label": "Dar prioridad a los atajos de AwesomeB"
+      }
     },
     "tags": {
       "title": "Etiquetas",
