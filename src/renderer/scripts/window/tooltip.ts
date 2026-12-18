@@ -64,9 +64,10 @@ export class Tooltip {
       case 'sidebar-end': {
         const sidebar = document.getElementById('sidebar-tabs');
         if (sidebar) {
+          const bounds = el.getBoundingClientRect();
           return {
-            x: (sidebar as HTMLDivElement).getBoundingClientRect().right + 5,
-            y: el.getBoundingClientRect().y,
+            x: (sidebar as HTMLDivElement).getBoundingClientRect().right + 3,
+            y: bounds.y + bounds.height / 2 - 18,
           };
         }
         break;
