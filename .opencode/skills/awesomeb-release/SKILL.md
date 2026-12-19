@@ -65,6 +65,15 @@ allowed-tools: Bash, Read, Edit, Glob, Grep, question
     in `.github/workflows/build-and-release.yml`) and of the update dialog in
     the app, and the `notes` job fails the release when the version has no
     section. Do not invent entries: if it is empty, STOP and ask the user.
+    The only entry the skill writes itself is the Chrome version line of
+    Hard Rule 11, so a release whose only change is a new Chrome may go on
+    with an empty `Unreleased` if the user agrees, as long as Step 4 adds
+    that line.
+11. When the Electron bump in Step 4 changes the Chrome version bundled with
+    Electron, the release notes **MUST** say so with the line
+    `- Chrome version updated to <chrome-version>.` in the section of the
+    new version. Users of a browser care which Chrome they run. See
+    "Chrome version in the changelog" under Step 4.
 
 ### Version Bump Decision
 
@@ -130,7 +139,11 @@ gh auth status
 
 # Changelog entries waiting to be released
 scripts/release-notes.sh Unreleased
-# → must print at least one entry. If empty: STOP (Hard Rule 10).
+# → must print at least one entry. If empty: STOP and ask (Hard Rule 10).
+
+# Chrome version bundled with the current Electron, for Step 4
+ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron -p process.versions.chrome
+# → remember it as <old-chrome>, e.g. 156.0.8078.159
 ```
 
 Read the current version:
@@ -285,6 +298,33 @@ manually — let the user decide.
 
 After bumping, re-run `pnpm outdated` to confirm everything that should have
 been bumped is now current (only `typescript` should remain, if applicable).
+
+#### Chrome version in the changelog
+
+When `electron` was among the bumped packages, read the Chrome version of the
+new Electron (`pnpm add` already downloaded its binary):
+
+```bash
+ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron -p process.versions.chrome
+# → <new-chrome>
+```
+
+If `<new-chrome>` differs from the `<old-chrome>` read in Step 0, add this line
+at the end of the `## <new-version> - <YYYY-MM-DD>` section of `CHANGELOG.md`
+(Step 3 already moved `Unreleased` there; never write it under `Unreleased`):
+
+```markdown
+- Chrome version updated to <new-chrome>.
+```
+
+Use exactly that wording, the same as the previous releases. If the version
+is the same (an Electron bump without a Chromium change), add nothing.
+Verify:
+
+```bash
+scripts/release-notes.sh <new-version>
+# → ends with "- Chrome version updated to <new-chrome>."
+```
 
 ### Step 5 — Fix Known Security Vulnerabilities
 
@@ -639,6 +679,10 @@ straight to Step 6 — there is nothing that could have broken.
 
 ### Step 6 — Commit
 
+Before committing, `scripts/release-notes.sh <new-version>` must print at least
+one entry. If it prints nothing (empty `Unreleased` and no Chrome change),
+STOP: the release workflow would fail in its `notes` job.
+
 ```bash
 git add package.json pnpm-lock.yaml pnpm-workspace.yaml CHANGELOG.md
 git commit -m "chore(release): bump version to <new-version>"
@@ -698,6 +742,7 @@ Print the resulting PR URL to the user.
 [release]   Commit: <short-sha> chore(release): bump version to <new-version>
 [release]   PR:     <url>
 [release]   Notes:  <entries moved from Unreleased to <new-version>>
+[release]   Chrome: <old-chrome> → <new-chrome> (added to CHANGELOG.md) | unchanged (<old-chrome>)
 [release]   Bumped: <list of packages, or "no outdated packages">
 [release]   Skipped: typescript (per repo rule)
 [release]   Audit:  <N fixed via pnpm.overrides> / <M still open — list package paths>
@@ -712,7 +757,9 @@ Print the resulting PR URL to the user.
 STOP and ask the user if any of these occur:
 
 - Working tree is dirty at Step 0
-- `## Unreleased` in `CHANGELOG.md` is empty at Step 0
+- `## Unreleased` in `CHANGELOG.md` is empty at Step 0 (go on only if the
+  user agrees and Step 4 adds the Chrome version line)
+- The section of the new version is still empty at Step 6
 - `gh auth status` reports not authenticated
 - `main` cannot be fast-forwarded (`git pull --ff-only` fails) — likely a
   divergent history; user must resolve manually
