@@ -8,6 +8,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > shortcuts below are duplicated here so Claude Code has them at hand without
 > loading the 1400-line AGENTS.md on every session.
 
+## Changelog
+
+Every feature or fix PR adds a user-facing line under `## Unreleased` in `CHANGELOG.md` (see `AGENTS.md` → Changelog). That section becomes the GitHub release notes and the update dialog text; the `changelog-check` workflow fails feature/fix branches without an entry unless the PR has the `skip-changelog` label.
+
 ## Commands
 
 ```bash

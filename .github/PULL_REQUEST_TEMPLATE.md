@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- 1-3 bullets describing the user-visible change. This feeds the changelog. -->
+<!-- 1-3 bullets describing the user-visible change. -->
 
 ## Linked issue
 
@@ -13,4 +13,5 @@
 ## Checklist
 
 - [ ] PR title is a plain-English sentence (starts with uppercase, no `feat:`/`fix:` prefix)
+- [ ] Added the user-visible change under `## Unreleased` in `CHANGELOG.md` (or the PR has the `skip-changelog` label)
 - [ ] Manually tested the change

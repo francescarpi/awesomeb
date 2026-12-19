@@ -42,7 +42,7 @@ Do **not** pass `--no-verify` (or any equivalent hook-bypass flag) to `git commi
 
 ### Pull Request title format
 
-This repo validates PR titles in `.github/workflows/pr-checks.yml` (`lint-pr-title` job). The title ends up in the user-facing changelog, so it must be a plain-English description a human can understand.
+This repo validates PR titles in `.github/workflows/pr-checks.yml` (`lint-pr-title` job). The title must be a plain-English description a human can understand.
 
 Rules enforced by CI (the PR will be rejected if violated):
 
@@ -73,8 +73,8 @@ Before opening a PR, **read `.github/PULL_REQUEST_TEMPLATE.md` in full** and fol
 
 Required structure (every PR):
 
-- `## Summary` — 1–3 bullets describing the user-visible change. This feeds the changelog.
-- `## Linked issue` — MUST include a `Closes #NNN` line for feature and fix PRs. PRs without a linked issue will not be merged. **Exception**: version-bump / release PRs that only touch `package.json` (or other release-manifest files) do NOT require a linked issue — these are routine release bookkeeping and have no user-visible change to track against an issue.
+- `## Summary` — 1–3 bullets describing the user-visible change.
+- `## Linked issue` — MUST include a `Closes #NNN` line for feature and fix PRs. PRs without a linked issue will not be merged. **Exception**: version-bump / release PRs that only touch `package.json`, `CHANGELOG.md` (or other release-manifest files) do NOT require a linked issue — these are routine release bookkeeping and have no user-visible change to track against an issue.
 - `## Screenshots / recordings` — required for any UI change. For non-UI changes, delete the section entirely (do not leave a placeholder).
 - `## Checklist` — copy verbatim from the template and mark each box. Leave "Manually tested the change" unchecked if you did not test it yourself; the user ticks it.
 
@@ -83,6 +83,15 @@ Common mistakes to avoid:
 - Renaming template sections (e.g. `## Fixes` instead of `## Linked issue`).
 - Writing `Fixes #NNN` instead of `Closes #NNN` — the latter is what the merge workflow expects.
 - Forgetting screenshots on a UI change.
+
+### Changelog
+
+`CHANGELOG.md` is the source of the release notes: the `release-notes` job in `.github/workflows/build-and-release.yml` writes the section of the released version into the GitHub release, and the app shows that text in its update dialog.
+
+- Every feature or fix PR adds one line per user-visible change under `## Unreleased`, never under a released version. Write it for the people who use the browser, in English, as a sentence that ends with a period: `- Show the visit time of each entry in the tab history menu.`
+- Do not mention PR numbers, authors, file names or internal refactors.
+- The `changelog-check` workflow fails a PR from a `feat/`, `feature/`, `fix/`, `bugfix/` or `hotfix/` branch that adds nothing to `CHANGELOG.md`. For a change users cannot notice, add the `skip-changelog` label instead.
+- Only the release (`awesomeb-release` skill) turns `## Unreleased` into a version. `scripts/release-notes.sh <version | Unreleased>` prints a section.
 
 ## 🎯 Project Overview
 
