@@ -12,7 +12,23 @@ on:
 run-name: Release ${{ github.ref_name }}
 
 jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Check release notes in CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          scripts/release-notes.sh "$version" > notes.md
+          [[ -s notes.md ]] || { echo "::error file=CHANGELOG.md::CHANGELOG.md has no section for $version"; exit 1; }
+          cat notes.md
+
   release:
+    needs: notes
     runs-on: ${{ matrix.os }}
 
     environment: default
@@ -103,3 +119,20 @@ jobs:
             release/*.yml
             release/*.blockmap
             release/*.flatpak
+
+  release-notes:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Write release notes from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          scripts/release-notes.sh "$version" > notes.md
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

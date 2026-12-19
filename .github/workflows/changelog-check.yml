@@ -1,0 +1,46 @@
+name: Changelog Check
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+run-name: Changelog Check ${{ github.head_ref }}
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Require an entry under Unreleased
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SKIP: ${{ contains(github.event.pull_request.labels.*.name, 'skip-changelog') }}
+        run: |
+          set -euo pipefail
+          if ! echo "$BRANCH" | grep -qE '^(feat|feature|fix|bugfix|hotfix)/'; then
+            echo "Branch $BRANCH is not a feature or fix branch. No changelog entry required."
+            exit 0
+          fi
+          if [ "$SKIP" = "true" ]; then
+            echo "Label skip-changelog is set. No changelog entry required."
+            exit 0
+          fi
+          added="$(git diff "$BASE_SHA"...HEAD -- CHANGELOG.md | grep -E '^\+[^+]' || true)"
+          if [ -z "$added" ]; then
+            echo "::error file=CHANGELOG.md::Feature and fix PRs must add a line under '## Unreleased' in CHANGELOG.md describing the change for users. Add the 'skip-changelog' label if the change is not user-visible."
+            exit 1
+          fi
+          if [ -z "$(scripts/release-notes.sh Unreleased)" ]; then
+            echo "::error file=CHANGELOG.md::CHANGELOG.md changed, but '## Unreleased' is empty. Write the entry under that section, not under a released version."
+            exit 1
+          fi
+          echo "Changelog entry found:"
+          scripts/release-notes.sh Unreleased

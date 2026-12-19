@@ -2,6 +2,7 @@
 name: awesomeb-release
 description: >
   Creates a new release for AwesomeB: bumps the version in package.json,
+  turns the Unreleased section of CHANGELOG.md into that version,
   updates outdated dependencies (explicitly skipping typescript to avoid the
   TS 7 incompatibility), fixes known security vulnerabilities with
   `pnpm audit --fix`, commits with the chore(release) convention, pushes
@@ -59,6 +60,11 @@ allowed-tools: Bash, Read, Edit, Glob, Grep, question
    `@astrojs/astro2tsx`) and earlier security overrides. The only change a
    release may make to `pnpm.overrides` is adding the new entries `--fix`
    proposes. See "Restore every pre-existing override" under Step 5.
+10. **NEVER** release with an empty `## Unreleased` section in `CHANGELOG.md`.
+    Its text becomes the notes of the GitHub release (the `release-notes` job
+    in `.github/workflows/build-and-release.yml`) and of the update dialog in
+    the app, and the `notes` job fails the release when the version has no
+    section. Do not invent entries: if it is empty, STOP and ask the user.
 
 ### Version Bump Decision
 
@@ -83,6 +89,7 @@ release/version-bump PRs per the template's own comment. Always populate:
 ## Summary
 
 - Bump version to <new-version>
+- Move the Unreleased section of CHANGELOG.md to <new-version>
 - Update outdated dependencies (excluding typescript)
 - Fix known security vulnerabilities with `pnpm audit --fix`
 
@@ -120,6 +127,10 @@ git rev-parse --abbrev-ref --symbolic-full-name '@{u}'
 # gh CLI authenticated
 gh auth status
 # → if not authenticated: STOP, tell user to run `gh auth login`.
+
+# Changelog entries waiting to be released
+scripts/release-notes.sh Unreleased
+# → must print at least one entry. If empty: STOP (Hard Rule 10).
 ```
 
 Read the current version:
@@ -135,6 +146,8 @@ Report state to the user:
 [release] Base branch 'main' is up-to-date with origin/main.
 [release] Working tree is clean.
 [release] gh CLI is authenticated as <user>.
+[release] Unreleased changes in CHANGELOG.md:
+  - <each entry printed by scripts/release-notes.sh Unreleased>
 [release] Proceed? [y/N]
 ```
 
@@ -166,7 +179,7 @@ git checkout -b chore/v<new-version>
 
 If the branch already exists, STOP and ask the user (do not delete or reuse).
 
-### Step 3 — Bump `package.json` Version
+### Step 3 — Bump `package.json` Version and CHANGELOG.md
 
 Use the `Edit` tool, not `sed` — sed escaping around the JSON is error-prone.
 
@@ -178,6 +191,27 @@ Verify:
 ```bash
 grep '"version"' package.json
 # → must show the new version
+```
+
+Then turn `## Unreleased` in `CHANGELOG.md` into the new version, dated today,
+and leave an empty `## Unreleased` above it. With the `Edit` tool:
+
+- Find: `## Unreleased`
+- Replace:
+
+  ```markdown
+  ## Unreleased
+
+  ## <new-version> - <YYYY-MM-DD>
+  ```
+
+Verify that the notes of the new version are the entries shown in Step 0 and
+that `Unreleased` is now empty:
+
+```bash
+scripts/release-notes.sh <new-version>
+scripts/release-notes.sh Unreleased
+# → the first prints the entries, the second prints nothing
 ```
 
 ### Step 4 — Detect and Bump Outdated Dependencies
@@ -606,7 +640,7 @@ straight to Step 6 — there is nothing that could have broken.
 ### Step 6 — Commit
 
 ```bash
-git add package.json pnpm-lock.yaml pnpm-workspace.yaml
+git add package.json pnpm-lock.yaml pnpm-workspace.yaml CHANGELOG.md
 git commit -m "chore(release): bump version to <new-version>"
 ```
 
@@ -618,8 +652,8 @@ git commit -m "chore(release): bump version to <new-version>"
   a malformed message. The colon form must always be used.
 
 If lint-staged triggers (it won't, because we only staged `package.json`,
-`pnpm-lock.yaml` and `pnpm-workspace.yaml`, and lint-staged only watches
-`src/**/*`), let it run.
+`pnpm-lock.yaml`, `pnpm-workspace.yaml` and `CHANGELOG.md`, and lint-staged
+only watches `src/**/*`), let it run.
 
 ### Step 7 — Push and Create PR
 
@@ -638,6 +672,7 @@ gh pr create \
 ## Summary
 
 - Bump version to <new-version>
+- Move the Unreleased section of CHANGELOG.md to <new-version>
 - Update outdated dependencies (excluding typescript)
 - Fix known security vulnerabilities with `pnpm audit --fix`
 
@@ -662,6 +697,7 @@ Print the resulting PR URL to the user.
 [release]   Branch: chore/v<new-version>
 [release]   Commit: <short-sha> chore(release): bump version to <new-version>
 [release]   PR:     <url>
+[release]   Notes:  <entries moved from Unreleased to <new-version>>
 [release]   Bumped: <list of packages, or "no outdated packages">
 [release]   Skipped: typescript (per repo rule)
 [release]   Audit:  <N fixed via pnpm.overrides> / <M still open — list package paths>
@@ -676,6 +712,7 @@ Print the resulting PR URL to the user.
 STOP and ask the user if any of these occur:
 
 - Working tree is dirty at Step 0
+- `## Unreleased` in `CHANGELOG.md` is empty at Step 0
 - `gh auth status` reports not authenticated
 - `main` cannot be fast-forwarded (`git pull --ff-only` fails) — likely a
   divergent history; user must resolve manually
