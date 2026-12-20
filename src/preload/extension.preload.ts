@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
 type ExtensionTarget =
-  NonNullable<typeof globalThis.chrome> | NonNullable<typeof globalThis.browser>;
+  | NonNullable<typeof globalThis.chrome>
+  | NonNullable<typeof globalThis.browser>;
 
 contextBridge.executeInMainWorld({
   func: (

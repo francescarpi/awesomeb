@@ -142,7 +142,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
           wc.title.toLowerCase().includes(q) ||
           wc.url.toLowerCase().includes(q) ||
           String(wc.pid).includes(q) ||
-          wc.preloads.some((p) => p.toLowerCase().includes(q)),
+          wc.preloads.some((p) => p.filePath.toLowerCase().includes(q)),
       );
     }
 

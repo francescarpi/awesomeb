@@ -219,7 +219,7 @@ const { isPage = false } = Astro.props;
           'button',
           {
             class: 'btn btn-sm btn-outline',
-            onclick: () => abDownloads.openPage(winId),
+            onclick: () => abDownloads.openPage(searchWinId),
           },
           t['pages:downloads.viewAll'],
         ),
@@ -229,7 +229,7 @@ const { isPage = false } = Astro.props;
             class: c('btn', 'btn-sm', 'btn-outline', !hasDownloads && 'hidden'),
             onclick: () => {
               abDownloads.clearCompleted();
-              abModal.closeContextual(winId);
+              abModal.closeContextual(searchWinId);
             },
           },
           t['pages:downloads.clearCompleted'],

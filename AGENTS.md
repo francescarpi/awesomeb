@@ -110,7 +110,7 @@ Common mistakes to avoid:
 
 - **Electron 41.0.3** - Desktop application framework
 - **Astro 5.18.0** - Modern web framework for UI
-- **TypeScript 6.0.2** - Type-safe development
+- **TypeScript 7** - Type-safe development (`.astro` files checked via `@astrojs/ts-content-mapper`)
 - **Tailwind CSS + DaisyUI** - Utility-first styling with component library
 - **Vite 8.0.2** - Build tool and bundler
 - **pnpm 10.28.0** - Package manager
@@ -317,8 +317,8 @@ pnpm dev
   "build:linux": "astro build && electron-builder --linux", // Linux build
   "start": "electron .", // Run built application
   "test": "vitest", // Run test suite
-  "lint": "eslint .", // Code linting
-  "format": "prettier --write .", // Code formatting
+  "lint": "oxlint --type-aware", // Code linting
+  "format": "oxfmt src", // Code formatting
   "tscheck": "npm run tscheck:node && npm run tscheck:renderer" // Type checking
 }
 ```
@@ -360,51 +360,26 @@ The project uses a **multi-project TypeScript setup** with references:
 
 ### Development Tools Configuration
 
-#### ESLint (eslint.config.ts)
+#### Oxlint (.oxlintrc.json)
 
-```typescript
-import eslint from '@eslint/js';
-import astro from 'eslint-plugin-astro';
-import tseslint from 'typescript-eslint';
+Linting uses [oxlint](https://oxc.rs/docs/guide/usage/linter). `.oxlintrc.json` enables the rules of `@eslint/js` recommended and `typescript-eslint` recommended, and loads `eslint-plugin-astro` as a JS plugin. In `.astro` files oxlint only lints the frontmatter and `<script>` blocks, not the template. `pnpm lint` runs `oxlint --type-aware`, which needs `oxlint-tsgolint`. Existing `eslint-disable` comments are still honoured.
 
-export default [
-  eslint.configs.recommended,
-  ...tseslint.configs.recommended,
-  ...astro.configs.recommended,
-  {
-    rules: {
-      '@typescript-eslint/no-unused-vars': 'error',
-      'prefer-const': 'error',
-    },
-  },
-];
-```
+#### Oxfmt (.oxfmtrc.json)
 
-#### Prettier Configuration
+Formatting uses [oxfmt](https://oxc.rs/docs/guide/usage/formatter), a Prettier-compatible formatter that also formats `.astro` files:
 
 ```json
 {
   "tabWidth": 2,
   "semi": true,
   "singleQuote": true,
-  "printWidth": 100,
-  "plugins": ["prettier-plugin-astro"]
+  "printWidth": 100
 }
 ```
 
-#### Pre-commit Hooks (.pre-commit-config.yaml)
+#### Pre-commit Hooks
 
-```yaml
-repos:
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    hooks:
-      - id: prettier
-        additional_dependencies: [prettier-plugin-astro]
-  - repo: https://github.com/pre-commit/mirrors-eslint
-    hooks:
-      - id: eslint
-        args: [--fix]
-```
+husky + lint-staged (see `lint-staged` in `package.json`) run `tscheck`, `vitest`, `oxlint` and `oxfmt` on staged files.
 
 ---
 
@@ -1290,7 +1265,7 @@ pnpm dev              # Start development server with hot reload
 pnpm start            # Run built application locally
 pnpm test             # Run test suite with Vitest
 pnpm lint             # Lint all TypeScript/Astro files
-pnpm format           # Format code with Prettier
+pnpm format           # Format code with oxfmt
 
 # Building
 pnpm build            # Full production build for current platform
@@ -1311,7 +1286,8 @@ pnpm tscheck:renderer # Check renderer process types
 ├── package.json              # Dependencies and scripts
 ├── astro.config.mjs          # Astro build configuration
 ├── tsconfig.json             # TypeScript root config
-├── eslint.config.ts          # ESLint configuration
+├── .oxlintrc.json            # Oxlint configuration
+├── .oxfmtrc.json             # Oxfmt configuration
 ├── electron-builder.json     # Distribution config
 └── vitest.config.ts          # Test configuration
 

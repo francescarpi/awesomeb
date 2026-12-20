@@ -276,7 +276,8 @@ describe('Extensions', () => {
     partitions.init();
 
     let onPreferredSizeChanged:
-      ((event: unknown, size: { width: number; height: number }) => void) | undefined;
+      | ((event: unknown, size: { width: number; height: number }) => void)
+      | undefined;
     const webContentsOn = vi.spyOn(webContents, 'on') as any;
     webContentsOn.mockImplementation((...args: any[]) => {
       const [event, listener] = args;
