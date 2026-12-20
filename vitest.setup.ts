@@ -1,4 +1,9 @@
 import { vi } from 'vitest';
+import fs from 'node:fs';
+
+fs.fsyncSync = (): void => {};
+fs.fsync = (_fd: number, callback: (err: NodeJS.ErrnoException | null) => void): void =>
+  callback(null);
 
 // Build a synchronous mock object using vi.hoisted so the values are available
 // at the top of the file (before any imports). This avoids the async import
@@ -426,12 +431,3 @@ vi.mock('electron-context-menu', () => mockElectronContextMenu);
 vi.mock('electron-updater', () => mockElectronUpdater);
 
 process.env.TEST = 'true';
-
-import { JSDOM } from 'jsdom';
-
-const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>');
-global.document = dom.window.document;
-global.HTMLElement = dom.window.HTMLElement;
-global.Text = dom.window.Text;
-global.Element = dom.window.Element;
-global.Node = dom.window.Node;
