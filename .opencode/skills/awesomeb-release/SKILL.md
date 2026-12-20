@@ -3,8 +3,7 @@ name: awesomeb-release
 description: >
   Creates a new release for AwesomeB: bumps the version in package.json,
   turns the Unreleased section of CHANGELOG.md into that version,
-  updates outdated dependencies (explicitly skipping typescript to avoid the
-  TS 7 incompatibility), fixes known security vulnerabilities with
+  updates outdated dependencies, fixes known security vulnerabilities with
   `pnpm audit --fix`, commits with the chore(release) convention, pushes
   the branch, and opens a PR following the repo template.
   Trigger: When the user says "create a release", "new release", "bump version",
@@ -33,10 +32,9 @@ allowed-tools: Bash, Read, Edit, Glob, Grep, question
 2. **NEVER** run the `awesomeb-docs-check` skill. Dependency bumps and version
    bumps are explicitly listed in `awesomeb-docs-check/SKILL.md` under
    "Changes That Do NOT Require Doc Updates". Running it is wasted work.
-3. **NEVER** touch `typescript` and its version during this skill. The repo
-   pins `typescript: 6.0.3` because TS 7 breaks other packages in the lockfile
-   that are not yet TS-7-ready. If `pnpm outdated` shows a typescript bump,
-   always skip it and call it out in the report.
+3. `typescript` is on TS 7 and `.astro` files are type-checked by `tsc` through
+   `@astrojs/ts-content-mapper` (registered in `tsconfig.renderer.json`). Bump
+   both together, and run `pnpm tscheck` afterwards.
 4. The commit message **MUST** use the colon form: `chore(release): bump version to <version>`.
    The form `chore(release) bump version to <version>` (no colon) is **rejected by
    commitlint** (`@commitlint/config-conventional`). The skill writes the message
@@ -99,7 +97,7 @@ release/version-bump PRs per the template's own comment. Always populate:
 
 - Bump version to <new-version>
 - Move the Unreleased section of CHANGELOG.md to <new-version>
-- Update outdated dependencies (excluding typescript)
+- Update outdated dependencies
 - Fix known security vulnerabilities with `pnpm audit --fix`
 
 ## Linked issue
@@ -235,19 +233,17 @@ Run:
 pnpm outdated
 ```
 
-Parse the output. For each outdated package, mark `typescript` explicitly as
-`[SKIPPED]`. Present a clean table to the user:
+Parse the output and present a clean table to the user:
 
 ```
 [release] Outdated packages detected:
   - astro: 7.3.8 → 8.x.x  (devDep)
   - electron: 44.7.0 → 45.x.x  (devDep)
-  - typescript: 6.0.3 → 7.x.x  (devDep)  [SKIPPED — TS 7 incompatible]
 
-Bump N packages (excluding typescript)? [y/N]
+Bump N packages? [y/N]
 ```
 
-If the user confirms, bump each non-`typescript` package to its latest version.
+If the user confirms, bump each package to its latest version.
 Prefer `pnpm add` with an explicit `@latest` so the version in `package.json`
 is pinned to latest (not a range).
 
@@ -290,14 +286,14 @@ git diff package.json | grep -E '^[+-]\s+"' # review every moved key
 node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
 ```
 
-If `pnpm outdated` returned no packages (or only `typescript`), skip this step
+If `pnpm outdated` returned no packages, skip this step
 entirely and proceed to Step 5.
 
 If any `pnpm add` fails, STOP and report the exact error. Do not roll back
 manually — let the user decide.
 
 After bumping, re-run `pnpm outdated` to confirm everything that should have
-been bumped is now current (only `typescript` should remain, if applicable).
+been bumped is now current.
 
 #### Chrome version in the changelog
 
@@ -416,8 +412,8 @@ Important notes:
   `pnpm update <package> --lockfile-only` re-resolves the one package and
   leaves the rest of the lockfile intact.
 - `pnpm audit --fix` adds `pnpm.overrides` entries; it does not bump the
-  declared version of any dependency in `package.json`. The `typescript` pin is
-  never affected by it (audit fixes are transitive-range overrides).
+  declared version of any dependency in `package.json` (audit fixes are
+  transitive-range overrides).
 - **ALWAYS review the `pnpm.overrides` diff after `--fix`.** `--fix` prunes
   entries it considers obsolete, but it has no knowledge of *why* an override
   exists. Overrides in this repo can be there for **compatibility**, not
@@ -643,27 +639,26 @@ native binaries.
 
 **Never commit a release without running the repo's check suite.** The
 release PR is validated by `.github/workflows/pr-checks.yml`, so anything
-that fails here will fail CI too. Bumping `electron`, `eslint` or any
+that fails here will fail CI too. Bumping `electron`, `oxlint` or any
 transitive dependency can break types, lint rules or tests even when the
 build succeeds.
 
 Run the same commands CI runs, in the same order:
 
 ```bash
-pnpm astro check          # Astro / template type checking
 pnpm tscheck:node         # main + preload TypeScript
-pnpm tscheck:renderer     # renderer TypeScript
+pnpm tscheck:renderer     # renderer + .astro TypeScript
 pnpm test run             # Vitest (use `run`, not watch mode)
-pnpm lint                 # ESLint
-pnpm exec prettier --check src   # formatting
+pnpm lint                 # oxlint
+pnpm exec oxfmt --check src      # formatting
 ```
 
 Notes:
 
 - Use `pnpm test run` — plain `pnpm test` starts Vitest in watch mode and
   will hang the session.
-- `pnpm astro check` needs `node_modules` to be fully installed; run
-  `pnpm install` first if it was skipped.
+- `pnpm tscheck:renderer` loads `@astrojs/ts-content-mapper` from
+  `node_modules`; run `pnpm install` first if it was skipped.
 - These are the exact steps in `pr-checks.yml`. Keep them in sync if that
   workflow changes.
 
@@ -717,7 +712,7 @@ gh pr create \
 
 - Bump version to <new-version>
 - Move the Unreleased section of CHANGELOG.md to <new-version>
-- Update outdated dependencies (excluding typescript)
+- Update outdated dependencies
 - Fix known security vulnerabilities with `pnpm audit --fix`
 
 ## Linked issue
@@ -744,12 +739,11 @@ Print the resulting PR URL to the user.
 [release]   Notes:  <entries moved from Unreleased to <new-version>>
 [release]   Chrome: <old-chrome> → <new-chrome> (added to CHANGELOG.md) | unchanged (<old-chrome>)
 [release]   Bumped: <list of packages, or "no outdated packages">
-[release]   Skipped: typescript (per repo rule)
 [release]   Audit:  <N fixed via pnpm.overrides> / <M still open — list package paths>
 [release]   Overrides: <N added by --fix> / <M restored after --fix pruned them>
 [release]   Build:  <platform build result, or "not run">
 [release]   Launch: <packaged app launched OK | FAILED | not run>
-[release]   Checks: <astro check, tscheck, test, lint, prettier — all pass | failed | not run>
+[release]   Checks: <tscheck, test, lint, oxfmt — all pass | failed | not run>
 ```
 
 ## STOP Conditions (summary)
@@ -775,8 +769,8 @@ STOP and ask the user if any of these occur:
 - **The packaged app fails to launch** (Step 5b-i) — no DevTools `page`
   target within the timeout, which is the symptom of a missing runtime
   dependency in `app.asar`
-- Any check in Step 5c fails (`astro check`, `tscheck:node`,
-  `tscheck:renderer`, `test run`, `lint`, `prettier --check`)
+- Any check in Step 5c fails (`tscheck:node`,
+  `tscheck:renderer`, `test run`, `lint`, `oxfmt --check`)
 - commitlint or any other husky hook rejects the commit
 - `gh pr create` fails
 
@@ -818,8 +812,8 @@ Never auto-resolve. Never bypass hooks.
 - **Validating a stale bundle** — an interrupted build can leave a runnable
   but outdated `release/` artifact. `rm -rf release` before building, and
   assert the page target's `url` contains `release/mac-arm64`.
-- **Bumping `typescript`** — pinned to 6.0.3 for a reason. The skill filters
-  it out at Step 4, but verify before committing.
+- **Bumping `typescript` alone** — bump `@astrojs/ts-content-mapper` with it
+  and run `pnpm tscheck`; a mismatch breaks `.astro` type checking.
 - **Basing the branch on the wrong base** — always `git checkout main` first.
   If you accidentally based on a feature branch, the user will see unrelated
   diffs in the release PR.
@@ -863,7 +857,7 @@ Never auto-resolve. Never bypass hooks.
   dependency regression** — both are environment issues (interrupted build /
   busy disk), not package problems. The `.app` bundle and `.zip` target are
   already built when the DMG step fails.
-- **Letting lint-staged run `pnpm astro check` / `pnpm tscheck` on huge
+- **Letting lint-staged run `pnpm tscheck` on huge
   refactors** — not a concern here (we only stage `package.json`,
   `pnpm-lock.yaml` and `pnpm-workspace.yaml`, all outside lint-staged's
   `src/**` glob).
@@ -884,7 +878,7 @@ Never auto-resolve. Never bypass hooks.
   overrides from here as well as from `package.json`. When adding or
   restoring an override, check both files, and keep them in sync
 - `.github/workflows/pr-checks.yml` — the exact check suite CI runs
-  (astro check, tscheck:node, tscheck:renderer, test, lint, prettier)
+  (tscheck:node, tscheck:renderer, test, lint, oxfmt)
 - `.github/PULL_REQUEST_TEMPLATE.md` — PR body template
 - `AGENTS.md` (root) — commit/PR rules, hook policy
 - `.opencode/skills/awesomeb-docs-check/SKILL.md` — reference for what does

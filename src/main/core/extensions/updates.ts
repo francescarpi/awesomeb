@@ -17,7 +17,9 @@ export const UPDATE_INTERVAL_MS = 5 * 60 * 60 * 1000;
 export const UPDATE_CHECK_TIMEOUT_MS = 60 * 1000;
 
 export type TUpdateCheckResult =
-  { status: 'ok'; version: string } | { status: 'noupdate' } | { status: 'error'; reason: string };
+  | { status: 'ok'; version: string }
+  | { status: 'noupdate' }
+  | { status: 'error'; reason: string };
 
 export interface IUpdateCheckEntry {
   id: string;

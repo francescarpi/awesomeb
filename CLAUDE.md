@@ -19,11 +19,11 @@ pnpm dev              # Start dev server (Astro renderer + Electron main + prelo
 pnpm tscheck          # Type-check both main/preload (tsconfig.node.json) and renderer (tsconfig.renderer.json)
 pnpm test             # Run vitest
 pnpm test run -- src/main/core/browser/browser.test.ts   # Run a single test file
-pnpm lint             # ESLint
-pnpm format           # Prettier
+pnpm lint             # oxlint (type-aware)
+pnpm format           # oxfmt
 ```
 
-Pre-commit hooks (husky + lint-staged) run astro check → tscheck → vitest → eslint → prettier on every commit.
+Pre-commit hooks (husky + lint-staged) run tscheck → vitest → oxlint → oxfmt on every commit.
 
 ## Architecture
 

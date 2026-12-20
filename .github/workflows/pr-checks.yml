@@ -67,9 +67,6 @@ jobs:
             echo "electron" > node_modules/electron/path.txt
           fi
 
-      - name: Astro Check
-        run: pnpm astro check
-
       - name: TypeScript Check (Node)
         run: pnpm tscheck:node
 
@@ -83,4 +80,4 @@ jobs:
         run: pnpm lint
 
       - name: Formatting Check
-        run: pnpm exec prettier --check src
+        run: pnpm exec oxfmt --check src
