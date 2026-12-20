@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.27.4-alpha - 2026-12-20
+
 - Fix the search on the debug page, which stopped working for views with preload scripts.
 
 ## 0.27.3-alpha - 2026-12-18
