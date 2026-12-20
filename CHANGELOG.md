@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.27.5-alpha - 2026-12-20
+
 - Fix the white flash when opening settings, history, bookmarks and other internal pages with a dark theme.
 
 ## 0.27.4-alpha - 2026-12-20
