@@ -34,7 +34,7 @@ export class UIView {
   protected _webContentsView: WebContentsView;
 
   private readonly _borderRadius: number;
-  private readonly _backgroundColor: string;
+  private _backgroundColor: string;
   private readonly _preferredSizeMode: boolean;
 
   private _session: Session;
@@ -76,6 +76,14 @@ export class UIView {
     wcv.setBackgroundColor(this._backgroundColor);
 
     return wcv;
+  }
+
+  setBackgroundColor(color: string) {
+    if (this._backgroundColor === color) return;
+    this._backgroundColor = color;
+    if (!this.isDestroyed) {
+      this._webContentsView.setBackgroundColor(color);
+    }
   }
 
   refreshWebContentsView() {

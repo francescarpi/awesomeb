@@ -9,7 +9,9 @@ import {
 import path from 'path';
 import fs from 'fs/promises';
 import mimeTypes from 'mime-types';
-import { INTERNAL_PROTOCOL, ALLOWED_PAGES } from '~/constants';
+import { config } from '@/core/config';
+import { INTERNAL_PROTOCOL, ALLOWED_PAGES, DEFAULT_UI_THEME } from '~/constants';
+import { withUiTheme } from './protocols.helpers';
 
 export function setupProtocols() {
   protocol.registerSchemesAsPrivileged([
@@ -27,6 +29,19 @@ export function setupProtocols() {
       },
     },
   ]);
+}
+
+async function themedHtml(response: Response): Promise<Response> {
+  if (!response.headers.get('content-type')?.includes('text/html')) return response;
+  const theme = config.getProperty('uiTheme') ?? DEFAULT_UI_THEME;
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(withUiTheme(await response.text(), theme), {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 async function chromeThemeAsset(browser: Browser, url: URL): Promise<Response> {
@@ -78,7 +93,7 @@ export function registerProtocols(browser: Browser) {
       } else {
         devServer = `${process.env.ELECTRON_RENDERER_URL}/${url.pathname.substring(1)}${url.search}`;
       }
-      return fetch(devServer);
+      return themedHtml(await fetch(devServer));
     }
 
     let pathname = url.pathname;
@@ -90,8 +105,10 @@ export function registerProtocols(browser: Browser) {
     const data = await fs.readFile(filePath);
     const contentType = mimeTypes.lookup(filePath) || 'text/plain';
 
-    return new Response(data, {
-      headers: { 'content-type': contentType },
-    });
+    return themedHtml(
+      new Response(data, {
+        headers: { 'content-type': contentType },
+      }),
+    );
   });
 }

@@ -15,9 +15,18 @@ import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
 import { isInternalUrl, isViewSourceUrl } from './helpers';
 import { appendHistoryEntry, historyVisits, navigationEntries } from '@/core/history/helpers';
-import { LAYOUT_MARGIN } from '~/constants';
+import { config } from '@/core/config';
+import { uiThemeBackgroundColor } from '@/core/themes/ui-theme';
+import { DEFAULT_UI_THEME, LAYOUT_MARGIN } from '~/constants';
 
 const scopeLog = log.scope('Tab');
+
+const WEB_PAGE_BACKGROUND = '#ffffff';
+
+function tabBackgroundColor(partition: Partition): string {
+  if (partition.id !== partitions.internal.id) return WEB_PAGE_BACKGROUND;
+  return uiThemeBackgroundColor(config.getProperty('uiTheme') ?? DEFAULT_UI_THEME);
+}
 
 export class Tab extends UIView {
   private readonly _partition: Partition;
@@ -59,7 +68,7 @@ export class Tab extends UIView {
     super(`tab-${id}#`, {
       visible: false,
       borderRadius: 12,
-      backgroundColor: '#ffffff',
+      backgroundColor: tabBackgroundColor(props.partition),
       session: props.partition.ses,
     });
 
@@ -334,6 +343,7 @@ export class Tab extends UIView {
       return;
     }
     this.clearSafeBrowsingWarning();
+    this.setBackgroundColor(tabBackgroundColor(this._partition));
     this._url = url;
     try {
       await this.webContents.loadURL(url);
@@ -343,6 +353,8 @@ export class Tab extends UIView {
   }
 
   resume() {
+    this.setBackgroundColor(tabBackgroundColor(this._partition));
+
     if (this.isDestroyed) {
       scopeLog.debug('Tab is destroyed, refreshing web contents view');
       this.refreshWebContentsView();
