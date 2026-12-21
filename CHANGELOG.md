@@ -9,6 +9,10 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Fix private tabs granting camera, microphone, location and other permissions to websites without asking.
+- Fix websites opening local files or other non-web addresses as a tab preview without an Alt-click.
+- Fix extensions reading cookies without the cookies permission or from private tabs.
+
 ## 0.27.5-alpha - 2026-12-20
 
 - Fix the white flash when opening settings, history, bookmarks and other internal pages with a dark theme.

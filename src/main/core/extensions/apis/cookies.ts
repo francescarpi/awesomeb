@@ -9,14 +9,26 @@ export class ChromeCookies {
 
   async getAll(
     window: Window,
-    _extension: IExtension,
+    extension: IExtension,
     props: chrome.cookies.GetAllDetails,
   ): Promise<chrome.cookies.Cookie[]> {
+    if (!extension.manifest.permissions?.includes('cookies')) {
+      scopeLog.warn(
+        `Extension ${extension.id} called cookies.getAll without the cookies permission`,
+      );
+      return [];
+    }
+
     const tabData = props.url
       ? window.tabs.find((t) => t.tab.url === props.url)
       : window.selectedTab;
     if (!tabData) {
       scopeLog.warn('No tab found');
+      return [];
+    }
+
+    if (tabData.tab.partition.private) {
+      scopeLog.warn(`Extension ${extension.id} cannot read cookies of a private tab`);
       return [];
     }
 

@@ -2,7 +2,7 @@ import { describe, expect, test, beforeEach, afterEach, vi } from 'vitest';
 import { session, type Session } from 'electron';
 import { Browser, adblocker, config, partitions } from '@/core';
 import type { IWinDesConTab } from '~/types';
-import { setupPartitionSession, syncPartitions } from './setup';
+import { setupPartitionSession, setupPrivateSession, syncPartitions } from './setup';
 
 function fakeSession() {
   return {
@@ -162,5 +162,25 @@ describe('syncPartitions', () => {
     ]);
 
     expect(events).toEqual(['sync', 'replace-start', 'replace-end', 'sync']);
+  });
+
+  test('registers a permission handler in the private session that denies unknown requests', async () => {
+    const ses = partitions.private.ses;
+
+    setupPrivateSession(browser, partitions.private);
+
+    const handler = vi.mocked(ses.setPermissionRequestHandler).mock.calls[0]?.[0];
+    expect(handler).toBeTypeOf('function');
+    const callback = vi.fn();
+    await handler!({ id: 987654 } as Electron.WebContents, 'media', callback, {} as never);
+    expect(callback).toHaveBeenCalledWith(false);
+  });
+
+  test('prepares the private session only once', () => {
+    setupPrivateSession(browser, partitions.private);
+    setupPrivateSession(browser, partitions.private);
+
+    expect(partitions.private.ses.setPermissionRequestHandler).toHaveBeenCalledTimes(1);
+    expect(partitions.private.ses.serviceWorkers.on).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,8 @@ export function iniAnchors() {
   contextBridge.executeInMainWorld({
     func: (openPreview: (url: string) => void) => {
       document.addEventListener('click', (event) => {
+        if (!event.isTrusted) return;
+
         const anchor = (event.target as Element).closest('a');
         if (!anchor) return;
 

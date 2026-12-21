@@ -31,6 +31,12 @@ export function setupPartitionSession(browser: Browser, partition: Partition): P
   ).then(() => undefined);
 }
 
+export function setupPrivateSession(browser: Browser, partition: Partition): void {
+  if (preparedSessions.has(partition.ses)) return;
+  preparedSessions.add(partition.ses);
+  registerSessionEvents(browser, partition.ses);
+}
+
 let syncQueue: Promise<unknown> = Promise.resolve();
 
 export function syncPartitions(

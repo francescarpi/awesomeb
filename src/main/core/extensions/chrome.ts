@@ -51,13 +51,18 @@ export class Chrome {
     }
 
     const [api, method] = actionParts;
-    const instance = (this._apis as any)[api];
-    if (!instance) {
+    if (!Object.hasOwn(this._apis, api)) {
       scopeLog.warn(`API not found: ${api}`);
       return;
     }
 
-    if (typeof instance[method] !== 'function') {
+    const instance = (this._apis as any)[api];
+    const prototype = Object.getPrototypeOf(instance);
+    if (
+      method === 'constructor' ||
+      !Object.hasOwn(prototype, method) ||
+      typeof prototype[method] !== 'function'
+    ) {
       scopeLog.warn(`Method not found: ${method} in API ${api}`);
       return;
     }
