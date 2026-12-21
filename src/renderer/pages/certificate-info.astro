@@ -9,72 +9,292 @@ import Title from '#/components/common/Title.astro';
 </Modal>
 
 <script>
-  import { getSearchParams, h, Renderer, confirmButtons, modalFooter } from '#/scripts';
-  import dayjs from 'dayjs';
+  import { getSearchParams, h, Renderer, confirmButtons, modalFooter, c } from '#/scripts';
+  import type { VNode, VNodeChild } from '#/scripts';
+  import type { ICertificateInfo, ITabEntity } from '~/types';
+  import lockIcon from '#/icons/lock.svg?raw';
+  import copyIcon from '#/icons/copy.svg?raw';
+  import checkIcon from '#/icons/true.svg?raw';
 
-  const { winId } = getSearchParams();
+  type TState =
+    | { status: 'loading' }
+    | { status: 'error' }
+    | { status: 'ready'; data: ICertificateInfo; validity: string; validityTone: string };
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const EXPIRING_SOON_DAYS = 30;
+
+  const { winId, searchParams } = getSearchParams();
+  const locale = searchParams.get('i18nLocale') ?? undefined;
+
+  const tabs = (await abEntities.fetch(winId, 'tabs')) as ITabEntity[];
+  const selected = tabs.find((d) => d.selected);
+  let host = '';
+  try {
+    host = selected?.url ? new URL(selected.url).host : '';
+  } catch {
+    host = '';
+  }
 
   const t = await abI18n.t({ winId }, [
+    { key: 'pages:certificateInfo.issuedTo' },
+    { key: 'pages:certificateInfo.issuedBy' },
+    { key: 'pages:certificateInfo.validity' },
     { key: 'pages:certificateInfo.commonName' },
-    { key: 'pages:certificateInfo.issuerCountry' },
-    { key: 'pages:certificateInfo.issuerOrganization' },
-    { key: 'pages:certificateInfo.issuerCommonName' },
+    { key: 'pages:certificateInfo.organization' },
+    { key: 'pages:certificateInfo.country' },
     { key: 'pages:certificateInfo.validFrom' },
     { key: 'pages:certificateInfo.validTo' },
+    { key: 'pages:certificateInfo.fingerprint' },
+    { key: 'pages:certificateInfo.copyFingerprint' },
     { key: 'pages:certificateInfo.failed' },
     { key: 'pages:clearSiteData.title' },
   ]);
 
-  const renderer = new Renderer(
-    h('div', null, h('span', { class: 'loading loading-dots loading-xs' }, '')),
-  ).render('content');
-
-  const clearSiteDataBtn = h(
-    'button',
-    {
-      class: 'btn btn-sm btn-ghost mr-auto',
-      onclick: () => abModal.open(winId, 'clear-site-data'),
-    },
-    t['pages:clearSiteData.title'],
-  );
-
-  abCertificates.info(winId).then(async (data) => {
-    const { vnode: btns, registerEvents: registerBtnsEvents } = await confirmButtons({
-      winId,
-      onConfirm: () => abModal.close(winId),
-    });
-
-    if (data) {
-      const vnode = h(
-        'div',
-        null,
-        h(
-          'div',
-          { class: 'grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm' },
-          h('span', { class: 'opacity-60' }, t['pages:certificateInfo.commonName']),
-          h('span', null, data.subject.CN),
-          h('span', { class: 'opacity-60' }, t['pages:certificateInfo.issuerCountry']),
-          h('span', null, data.issuer.C),
-          h('span', { class: 'opacity-60' }, t['pages:certificateInfo.issuerOrganization']),
-          h('span', null, data.issuer.O),
-          h('span', { class: 'opacity-60' }, t['pages:certificateInfo.issuerCommonName']),
-          h('span', null, data.issuer.CN),
-          h('span', { class: 'opacity-60' }, t['pages:certificateInfo.validFrom']),
-          h('span', null, dayjs(data.valid_from).format('ddd, D MMM YYYY HH:mm:ss')),
-          h('span', { class: 'opacity-60' }, t['pages:certificateInfo.validTo']),
-          h('span', null, dayjs(data.valid_to).format('ddd, D MMM YYYY HH:mm:ss')),
-        ),
-        modalFooter(clearSiteDataBtn, ...btns),
-      );
-      renderer.update(vnode, { onUpdated: registerBtnsEvents });
-    } else {
-      const vnode = h(
-        'div',
-        null,
-        h('p', { class: 'text-error text-sm' }, t['pages:certificateInfo.failed']),
-        modalFooter(clearSiteDataBtn, ...btns),
-      );
-      renderer.update(vnode, { onUpdated: registerBtnsEvents });
-    }
+  const { vnode: btns, registerEvents } = await confirmButtons({
+    winId,
+    onConfirm: () => abModal.close(winId),
   });
+
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  const regionNames = new Intl.DisplayNames(locale, { type: 'region' });
+
+  let copied = false;
+
+  const formatDate = (iso: string) => (iso ? dateFormat.format(new Date(iso)) : '—');
+
+  const formatCountry = (code: string) => {
+    if (!code) return '—';
+    try {
+      return regionNames.of(code) ?? code;
+    } catch {
+      return code;
+    }
+  };
+
+  async function describeValidity(data: ICertificateInfo) {
+    const now = Date.now();
+    const from = new Date(data.validFrom).getTime();
+    const to = new Date(data.validTo).getTime();
+
+    if (now < from) {
+      const r = await abI18n.t({ winId }, [{ key: 'pages:certificateInfo.notYetValid' }]);
+      return { validity: r['pages:certificateInfo.notYetValid'], validityTone: 'text-error' };
+    }
+    if (now > to) {
+      const r = await abI18n.t({ winId }, [{ key: 'pages:certificateInfo.expired' }]);
+      return { validity: r['pages:certificateInfo.expired'], validityTone: 'text-error' };
+    }
+
+    const days = Math.floor((to - now) / DAY_MS);
+    const key =
+      days === 0 ? 'pages:certificateInfo.expiresToday' : 'pages:certificateInfo.expiresIn';
+    const r = await abI18n.t({ winId }, [{ key, params: { count: days } }]);
+    return {
+      validity: r[key],
+      validityTone: days < EXPIRING_SOON_DAYS ? 'text-warning' : 'text-success',
+    };
+  }
+
+  const value = (state: TState, pick: (data: ICertificateInfo) => string, mono = false): VNode => {
+    if (state.status === 'loading') {
+      return h(
+        'div',
+        { class: 'flex items-center h-5' },
+        h('div', { class: 'skeleton h-3 w-40' }, ''),
+      );
+    }
+    const text = state.status === 'ready' ? pick(state.data) || '—' : '—';
+    return h(
+      'span',
+      { class: c('truncate h-5 select-text', mono && 'font-mono'), title: text },
+      text,
+    );
+  };
+
+  const section = (title: string, ...rows: VNodeChild[]): VNode =>
+    h(
+      'section',
+      { class: 'flex flex-col gap-2' },
+      h('h2', { class: 'text-xs font-semibold uppercase tracking-wide opacity-50' }, title),
+      h('div', { class: 'grid grid-cols-[10rem_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm' }, ...rows),
+    );
+
+  const row = (label: string, content: VNode): VNodeChild[] => [
+    h('span', { class: 'opacity-60 h-5' }, label),
+    content,
+  ];
+
+  const header = (state: TState): VNode => {
+    let status: VNode;
+    if (state.status === 'loading') {
+      status = h(
+        'div',
+        { class: 'flex items-center h-4' },
+        h('div', { class: 'skeleton h-3 w-28' }, ''),
+      );
+    } else if (state.status === 'error') {
+      status = h(
+        'p',
+        { class: 'text-xs h-4 text-error truncate' },
+        t['pages:certificateInfo.failed'],
+      );
+    } else {
+      status = h('p', { class: c('text-xs h-4', state.validityTone) }, state.validity);
+    }
+
+    return h(
+      'div',
+      { class: 'flex items-center gap-3 mb-6' },
+      h(
+        'div',
+        {
+          class: c(
+            'flex items-center justify-center w-9 h-9 rounded-full shrink-0',
+            '[&>svg]:w-4 [&>svg]:h-4',
+            state.status === 'error' ? 'bg-error/15 text-error' : 'bg-success/15 text-success',
+          ),
+          innerHTML: lockIcon,
+        },
+        '',
+      ),
+      h(
+        'div',
+        { class: 'flex flex-col gap-0.5 min-w-0' },
+        h('p', { class: 'text-sm font-medium truncate select-text', title: host }, host || '—'),
+        status,
+      ),
+    );
+  };
+
+  const fingerprint = (state: TState): VNode => {
+    const canCopy = state.status === 'ready' && !!state.data.fingerprint256;
+    return h(
+      'section',
+      { class: 'flex flex-col gap-2' },
+      h(
+        'div',
+        { class: 'flex items-center justify-between h-5' },
+        h(
+          'h2',
+          { class: 'text-xs font-semibold uppercase tracking-wide opacity-50' },
+          t['pages:certificateInfo.fingerprint'],
+        ),
+        h('button', {
+          class: c(
+            'btn btn-ghost btn-xs btn-square [&>svg]:w-3.5 [&>svg]:h-3.5',
+            !canCopy && 'invisible',
+          ),
+          title: t['pages:certificateInfo.copyFingerprint'],
+          disabled: !canCopy,
+          innerHTML: copied ? checkIcon : copyIcon,
+          onclick: () => {
+            if (state.status !== 'ready') return;
+            void navigator.clipboard.writeText(state.data.fingerprint256).then(() => {
+              copied = true;
+              render(state);
+              setTimeout(() => {
+                copied = false;
+                render(state);
+              }, 1500);
+            });
+          },
+        }),
+      ),
+      state.status === 'loading'
+        ? h(
+            'div',
+            { class: 'flex flex-col justify-center gap-1.5 h-8' },
+            h('div', { class: 'skeleton h-2.5 w-full' }, ''),
+            h('div', { class: 'skeleton h-2.5 w-1/3' }, ''),
+          )
+        : h(
+            'p',
+            { class: 'font-mono text-xs leading-4 h-8 break-all opacity-80 select-text' },
+            state.status === 'ready' ? state.data.fingerprint256 || '—' : '—',
+          ),
+    );
+  };
+
+  const view = (state: TState): VNode =>
+    h(
+      'div',
+      null,
+      header(state),
+      h(
+        'div',
+        { class: 'flex flex-col gap-5' },
+        section(
+          t['pages:certificateInfo.issuedTo'],
+          ...row(
+            t['pages:certificateInfo.commonName'],
+            value(state, (d) => d.subject.commonName),
+          ),
+          ...row(
+            t['pages:certificateInfo.organization'],
+            value(state, (d) => d.subject.organization),
+          ),
+        ),
+        section(
+          t['pages:certificateInfo.issuedBy'],
+          ...row(
+            t['pages:certificateInfo.commonName'],
+            value(state, (d) => d.issuer.commonName),
+          ),
+          ...row(
+            t['pages:certificateInfo.organization'],
+            value(state, (d) => d.issuer.organization),
+          ),
+          ...row(
+            t['pages:certificateInfo.country'],
+            value(state, (d) => formatCountry(d.issuer.country)),
+          ),
+        ),
+        section(
+          t['pages:certificateInfo.validity'],
+          ...row(
+            t['pages:certificateInfo.validFrom'],
+            value(state, (d) => formatDate(d.validFrom)),
+          ),
+          ...row(
+            t['pages:certificateInfo.validTo'],
+            value(state, (d) => formatDate(d.validTo)),
+          ),
+        ),
+        fingerprint(state),
+      ),
+      modalFooter(
+        h(
+          'button',
+          {
+            class: 'btn btn-sm btn-ghost mr-auto',
+            onclick: () => abModal.open(winId, 'clear-site-data'),
+          },
+          t['pages:clearSiteData.title'],
+        ),
+        ...btns,
+      ),
+    );
+
+  const renderer = new Renderer(view({ status: 'loading' })).render('content', {
+    onRendered: registerEvents,
+  });
+
+  function render(state: TState) {
+    renderer.update(view(state));
+  }
+
+  abCertificates
+    .info(winId)
+    .then(async (data) => {
+      if (!data) {
+        render({ status: 'error' });
+        return;
+      }
+      render({ status: 'ready', data, ...(await describeValidity(data)) });
+    })
+    .catch(() => render({ status: 'error' }));
 </script>

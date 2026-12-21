@@ -1,2 +1,2 @@
 export { setupCertificatesIPC } from './ipc';
-export { getPeerCertificate } from './helpers';
+export { getPeerCertificate, toCertificateInfo } from './helpers';

@@ -504,12 +504,21 @@
   "certificateInfo": {
     "title": "Certificate information",
     "commonName": "Common name",
-    "issuerCountry": "Issuer country",
-    "issuerOrganization": "Issuer organization",
-    "issuerCommonName": "Issuer common name",
     "validFrom": "Valid from",
     "validTo": "Valid until",
-    "failed": "Failed to get the certificate info."
+    "failed": "Failed to get the certificate info.",
+    "issuedTo": "Issued to",
+    "issuedBy": "Issued by",
+    "validity": "Validity",
+    "organization": "Organization",
+    "country": "Country",
+    "fingerprint": "SHA-256 fingerprint",
+    "copyFingerprint": "Copy fingerprint",
+    "expiresIn_one": "Expires in {{count}} day",
+    "expiresIn_other": "Expires in {{count}} days",
+    "expiresToday": "Expires today",
+    "expired": "Expired",
+    "notYetValid": "Not valid yet"
   },
   "tabContainers": {
     "collapsedTabs_one": "({{count}} tab collapsed)",

@@ -504,12 +504,21 @@
   "certificateInfo": {
     "title": "Información del certificado",
     "commonName": "Nombre común",
-    "issuerCountry": "País emisor",
-    "issuerOrganization": "Organización emisora",
-    "issuerCommonName": "Nombre común del emisor",
     "validFrom": "Válido desde",
     "validTo": "Válido hasta",
-    "failed": "No se pudo obtener la información del certificado."
+    "failed": "No se pudo obtener la información del certificado.",
+    "issuedTo": "Emitido para",
+    "issuedBy": "Emitido por",
+    "validity": "Validez",
+    "organization": "Organización",
+    "country": "País",
+    "fingerprint": "Huella SHA-256",
+    "copyFingerprint": "Copiar huella",
+    "expiresIn_one": "Caduca en {{count}} día",
+    "expiresIn_other": "Caduca en {{count}} días",
+    "expiresToday": "Caduca hoy",
+    "expired": "Caducado",
+    "notYetValid": "Todavía no es válido"
   },
   "tabContainers": {
     "collapsedTabs_one": "({{count}} pestaña colapsada)",
