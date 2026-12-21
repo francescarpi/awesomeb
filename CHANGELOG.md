@@ -20,6 +20,7 @@ GitHub release and of the update dialog in the app.
 - Check pop-up windows against Safe Browsing, show their website in the title bar and open their own pop-ups as tabs.
 - Keep permissions you grant to a secure website from applying to its insecure version, and ask before giving embedded content access to its storage.
 - Hide the address and title of your tabs from extensions without permission to see them, and keep extensions away from private tabs.
+- Fix passkeys letting a site use the credentials of a shared hosting domain such as github.io.
 
 ## 0.27.5-alpha - 2026-12-20
 

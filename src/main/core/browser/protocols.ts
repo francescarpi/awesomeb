@@ -11,7 +11,7 @@ import fs from 'fs/promises';
 import mimeTypes from 'mime-types';
 import { config } from '@/core/config';
 import { INTERNAL_PROTOCOL, ALLOWED_PAGES, DEFAULT_UI_THEME } from '~/constants';
-import { withUiTheme } from './protocols.helpers';
+import { isInternalPagePath, withUiTheme } from './protocols.helpers';
 
 export function setupProtocols() {
   protocol.registerSchemesAsPrivileged([
@@ -94,6 +94,10 @@ export function registerProtocols(browser: Browser) {
         devServer = `${process.env.ELECTRON_RENDERER_URL}/${url.pathname.substring(1)}${url.search}`;
       }
       return themedHtml(await fetch(devServer));
+    }
+
+    if (!isInternalPagePath(page, url.pathname)) {
+      return new Response('', { status: 404 });
     }
 
     let pathname = url.pathname;

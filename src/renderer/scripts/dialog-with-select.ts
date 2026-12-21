@@ -23,11 +23,14 @@ export async function dialogWithSelect(
     className: 'select select-sm w-full mb-4',
   });
 
-  const optionsHtml = options
-    .map((option) => `<option value="${option.value}">${option.label}</option>`)
-    .join('');
-
-  select.innerHTML = optionsHtml;
+  select.append(
+    ...options.map((option) =>
+      Object.assign(document.createElement('option'), {
+        value: option.value,
+        textContent: option.label,
+      }),
+    ),
+  );
 
   const actions = Object.assign(document.createElement('div'), {
     className: 'flex gap-2 mt-2 justify-end',

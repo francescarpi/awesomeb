@@ -21,8 +21,8 @@ function getOrigins(event: IpcMainInvokeEvent) {
   };
 }
 
-function isPublicSuffix(domain: string) {
-  return parse(domain, { allowPrivateDomains: false }).domain === null;
+export function isPublicSuffix(domain: string) {
+  return parse(domain, { allowPrivateDomains: true }).domain === null;
 }
 
 function isSerializedBuffer(value: unknown): value is SerializedBuffer {

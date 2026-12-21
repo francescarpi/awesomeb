@@ -9,7 +9,8 @@ const getCredential = vi.fn();
 const createCredential = vi.fn();
 vi.mock('electron-webauthn', () => ({ getCredential, createCredential }));
 
-const { deserialize, webauthGet, webauthCreate, isWebauthAvailable } = await import('./webauth');
+const { deserialize, webauthGet, webauthCreate, isWebauthAvailable, isPublicSuffix } =
+  await import('./webauth');
 
 const event = {
   senderFrame: { origin: 'https://example.com', top: { origin: 'https://example.com' } },
@@ -111,4 +112,20 @@ describe.runIf(process.platform === 'darwin')('webauth', () => {
       fs.rmSync(contents, { recursive: true, force: true });
     }
   });
+});
+
+describe('isPublicSuffix', () => {
+  test.each(['com', 'co.uk', 'github.io', 'vercel.app', 'blogspot.com'])(
+    'treats %s as a public suffix',
+    (domain) => {
+      expect(isPublicSuffix(domain)).toBe(true);
+    },
+  );
+
+  test.each(['example.com', 'example.co.uk', 'user.github.io', 'app.vercel.app'])(
+    'treats %s as a registrable domain',
+    (domain) => {
+      expect(isPublicSuffix(domain)).toBe(false);
+    },
+  );
 });
