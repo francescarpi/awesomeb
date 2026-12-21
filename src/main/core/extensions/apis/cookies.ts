@@ -1,6 +1,7 @@
 import { Browser, Window } from '@/core';
 import type { IExtension } from '~/types';
 import log from 'electron-log';
+import { canAccessCookie } from './access';
 
 const scopeLog = log.scope('ChromeCookies');
 
@@ -41,19 +42,21 @@ export class ChromeCookies {
       session: props.session,
     });
 
-    const response: chrome.cookies.Cookie[] = cookies.map((c) => ({
-      domain: c.domain || '',
-      name: c.name,
-      storeId: c.name,
-      value: c.value,
-      session: c.session || false,
-      hostOnly: c.hostOnly || false,
-      expirationDate: c.expirationDate,
-      path: c.path || '',
-      httpOnly: c.httpOnly || false,
-      secure: c.secure || false,
-      sameSite: c.sameSite,
-    }));
+    const response: chrome.cookies.Cookie[] = cookies
+      .filter((c) => canAccessCookie(extension, c))
+      .map((c) => ({
+        domain: c.domain || '',
+        name: c.name,
+        storeId: c.name,
+        value: c.value,
+        session: c.session || false,
+        hostOnly: c.hostOnly || false,
+        expirationDate: c.expirationDate,
+        path: c.path || '',
+        httpOnly: c.httpOnly || false,
+        secure: c.secure || false,
+        sameSite: c.sameSite,
+      }));
 
     return response;
   }

@@ -113,11 +113,36 @@ export function internalPageChecker(
 }
 
 //--------------------------------------------------------------------------------
+export function isInternalSender(browser: Browser, event: IpcMainInvokeEvent): boolean {
+  return browser.isInternalSession(event.sender?.session);
+}
+
+//--------------------------------------------------------------------------------
+export function internalSenderChecker(
+  browser: Browser,
+  event: IpcMainInvokeEvent,
+  _args: Record<string, unknown>,
+): Record<string, never> | null {
+  if (!isInternalSender(browser, event)) {
+    scopeLog.warn(`[InternalSenderChecker] Rejected sender ${event.sender?.id}`);
+    return null;
+  }
+  return {};
+}
+
+//--------------------------------------------------------------------------------
 export function windowChecker(
   browser: Browser,
-  _event: IpcMainInvokeEvent,
+  event: IpcMainInvokeEvent,
   args: Record<string, unknown>,
 ): { win: Window } | null {
+  if (!isInternalSender(browser, event)) {
+    scopeLog.warn(
+      `[WindowChecker] Rejected sender ${event.sender?.id} outside the internal session`,
+    );
+    return null;
+  }
+
   const { winId } = args as { winId?: TWindowId };
   if (!winId) {
     scopeLog.warn(`[WindowChecker] Missing window ID`);
@@ -264,6 +289,10 @@ export function tabChecker(
 
   if (args.tabId) {
     tab = browser.getTab(args.tabId as TTabId);
+    if (tab && !isInternalSender(browser, event) && tab.tab.webContentsId !== event.sender.id) {
+      scopeLog.warn(`[TabChecker] WebContents ${event.sender.id} cannot act on Tab ${tab.tab.id}`);
+      return null;
+    }
   } else {
     tab = browser.getTabByWebContentsId(event.sender.id);
   }

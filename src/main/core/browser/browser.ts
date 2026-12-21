@@ -905,6 +905,10 @@ export class Browser {
     return this.tabs.some((t) => t.tab.isClosed);
   }
 
+  isInternalSession(ses: unknown): boolean {
+    return partitions.isInternal(ses);
+  }
+
   isTabAccessible(tabData: IWinDesConTab): boolean {
     return !tabData.window.isDesktopLocked(tabData.desktop);
   }

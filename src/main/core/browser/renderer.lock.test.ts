@@ -180,7 +180,7 @@ describe('Locked desktop tabs in lists and navigation', () => {
 
   test('extensions do not see tabs of protected desktops', async () => {
     const chromeTabs = new ChromeTabs(browser);
-    const extension = {} as IExtension;
+    const extension = { manifest: { permissions: ['tabs'] } } as unknown as IExtension;
 
     const all = await chromeTabs.query(window, extension, {});
     const current = await chromeTabs.query(window, extension, { currentWindow: true });
@@ -193,6 +193,7 @@ describe('Locked desktop tabs in lists and navigation', () => {
     window.selectDesktop(3);
     vi.spyOn(browser, 'selectedTab', 'get').mockReturnValue({ window, ...window.selectedTab! });
 
-    expect(await new ChromeTabs(browser).getCurrent()).toBeUndefined();
+    const extension = { manifest: { permissions: ['tabs'] } } as unknown as IExtension;
+    expect(await new ChromeTabs(browser).getCurrent(window, extension)).toBeUndefined();
   });
 });

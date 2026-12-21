@@ -21,7 +21,11 @@ describe('WebStore IPC', () => {
     respondInstallPrompt: vi.fn(() => true),
   };
   const window = { id: 3, modal: { id: 50 } };
-  const browser = { getWindow: (id: number) => (id === 3 ? window : null) };
+  const internalSession = {};
+  const browser = {
+    getWindow: (id: number) => (id === 3 ? window : null),
+    isInternalSession: (ses: unknown) => ses === internalSession,
+  };
 
   beforeEach(() => {
     handlers.clear();
@@ -55,7 +59,13 @@ describe('WebStore IPC', () => {
   });
 
   function modalEvent(senderId: number) {
-    return { sender: { id: senderId, getURL: () => 'awesomeb://webstore-install' } };
+    return {
+      sender: {
+        id: senderId,
+        getURL: () => 'awesomeb://webstore-install',
+        session: internalSession,
+      },
+    };
   }
 
   test('serves the install prompt only to the window modal', async () => {

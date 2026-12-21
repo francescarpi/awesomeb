@@ -1,7 +1,4 @@
 export const ALLOWED_PERMISSIONS: string[] = [
-  // Storage
-  'storage-access',
-
   // Pasive sensors
   'sensors',
   'accelerometer',
@@ -11,7 +8,6 @@ export const ALLOWED_PERMISSIONS: string[] = [
 
   // Clipboard
   'clipboard-sanitized-write',
-  'clipboard-read',
 
   // UI / Media
   'fullscreen',
@@ -21,3 +17,16 @@ export const ALLOWED_PERMISSIONS: string[] = [
   'background-sync',
   'background-fetch',
 ];
+
+export const DISPLAY_CAPTURE_PERMISSION = 'display-capture';
+
+export function permissionKey(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!parsed.host) return null;
+  return parsed.protocol === 'https:' ? parsed.host : `${parsed.protocol}//${parsed.host}`;
+}

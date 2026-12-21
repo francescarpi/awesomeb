@@ -1,7 +1,18 @@
-import { ALLOWED_PERMISSIONS, Browser, config, permissions } from '@/core';
+import { ALLOWED_PERMISSIONS, Browser, config, permissionKey, permissions } from '@/core';
 import { withSystemLocationAccess } from '@/core/geolocation/system-location';
+import { safeBrowsing } from '@/core/safe-browsing';
+import { notification } from '@/core/browser/helpers';
+import { t } from '~/i18n';
 import { EDownloadStatus } from '~/types';
-import { desktopCapturer, Session } from 'electron';
+import {
+  desktopCapturer,
+  webContents,
+  type DisplayMediaRequestHandlerHandlerRequest,
+  type Session,
+  type Streams,
+} from 'electron';
+import { DISPLAY_CAPTURE_PERMISSION } from '@/core/permissions/constants';
+import type { IWinDesConTab } from '~/types';
 import log from 'electron-log';
 import path from 'path';
 import fs from 'fs';
@@ -11,10 +22,8 @@ const scopeLog = log.scope('SessionEvents');
 export function registerSessionEvents(browser: Browser, ses: Session) {
   // ----------------------------------------------------------------------------------------------- //
   ses.setDisplayMediaRequestHandler(
-    async (_request, callback) => {
-      desktopCapturer.getSources({ types: ['window', 'screen'] }).then((sources) => {
-        callback({ video: sources[0], audio: 'loopback' });
-      });
+    (request, callback) => {
+      void handleDisplayMediaRequest(browser, request, callback);
     },
     { useSystemPicker: true },
   );
@@ -28,6 +37,19 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
     }
 
     scopeLog.info(`Download: ${item.getFilename()} from tab: ${tabData.tab.id}`);
+
+    const threat = [...item.getURLChain(), item.getURL()]
+      .map((url) => safeBrowsing.check(url))
+      .find((result) => result !== null);
+    if (threat) {
+      scopeLog.warn(`Blocked download of ${item.getFilename()} from ${item.getURL()}: ${threat}`);
+      item.cancel();
+      notification(
+        t('notifications:downloadBlocked.title'),
+        t('notifications:downloadBlocked.body', { fileName: item.getFilename() }),
+      );
+      return;
+    }
 
     const downloadsFolder = config.getProperty('downloadsFolder');
     const filePath = path.join(downloadsFolder, item.getFilename());
@@ -131,10 +153,8 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
       return;
     }
 
-    let host: string;
-    try {
-      host = new URL(urlCandidate).host;
-    } catch {
+    const host = permissionKey(urlCandidate);
+    if (!host) {
       scopeLog.error(`Invalid URL "${urlCandidate}" for permission request.`);
       callback(false);
       return;
@@ -158,46 +178,103 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
       return;
     }
 
-    const selectedTab = browser.selectedTab;
-    if (selectedTab && selectedTab.desktop.id !== tabResult.desktop.id) {
-      tabResult.window.selectTab(tabResult.tab.id);
-    }
-
-    const hasPendingRequest = tabResult.tab.requestPermission !== null;
-    tabResult.tab.addPermissionRequest([permission, host, topLevelUrl, callback]);
-
-    if (hasPendingRequest) {
-      return;
-    }
-
-    tabResult.window.modal.open('request-permission', {
-      query: {
-        permission,
-        host,
-        url: topLevelUrl,
-        tabId: tabResult.tab.id.toString(),
-      },
-    });
+    promptTabPermission(browser, tabResult, permission, host, topLevelUrl, callback);
   });
 
   // ----------------------------------------------------------------------------------------------- //
   ses.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => {
-    if (!STORED_CHECK_PERMISSIONS.includes(permission)) {
+    const decide = STORED_CHECK_PERMISSIONS[permission];
+    if (!decide) {
       return permission !== 'deprecated-sync-clipboard-read';
     }
 
-    let host: string;
-    try {
-      host = new URL(requestingOrigin).host;
-    } catch {
-      return true;
-    }
-
-    return permissions.get(host, permission) !== false;
+    const host = permissionKey(requestingOrigin);
+    return decide(host ? permissions.get(host, permission) : null);
   });
 }
 
-const STORED_CHECK_PERMISSIONS: string[] = ['geolocation'];
+const STORED_CHECK_PERMISSIONS: Record<string, (stored: boolean | null) => boolean> = {
+  geolocation: (stored) => stored !== false,
+  'clipboard-read': (stored) => stored === true,
+  media: (stored) => stored === true,
+  notifications: (stored) => stored === true,
+};
+
+function promptTabPermission(
+  browser: Browser,
+  tabResult: IWinDesConTab,
+  permission: string,
+  host: string,
+  topLevelUrl: string,
+  callback: (granted: boolean) => void,
+): void {
+  const selectedTab = browser.selectedTab;
+  if (selectedTab && selectedTab.desktop.id !== tabResult.desktop.id) {
+    tabResult.window.selectTab(tabResult.tab.id);
+  }
+
+  const hasPendingRequest = tabResult.tab.requestPermission !== null;
+  tabResult.tab.addPermissionRequest([permission, host, topLevelUrl, callback]);
+
+  if (hasPendingRequest) {
+    return;
+  }
+
+  tabResult.window.modal.open('request-permission', {
+    query: {
+      permission,
+      host,
+      url: topLevelUrl,
+      tabId: tabResult.tab.id.toString(),
+    },
+  });
+}
+
+export async function handleDisplayMediaRequest(
+  browser: Browser,
+  request: DisplayMediaRequestHandlerHandlerRequest,
+  callback: (streams: Streams) => void,
+): Promise<void> {
+  const deny = () => callback({});
+
+  const wc = request.frame ? webContents.fromFrame(request.frame) : undefined;
+  const tabResult = wc ? browser.getTabByWebContentsId(wc.id) : null;
+  if (!wc || !tabResult || !browser.isTabAccessible(tabResult)) {
+    scopeLog.info('Screen capture denied: no accessible tab for the request');
+    deny();
+    return;
+  }
+
+  const host = permissionKey(request.securityOrigin);
+  if (!host) {
+    deny();
+    return;
+  }
+
+  const granted = await new Promise<boolean>((resolve) => {
+    promptTabPermission(
+      browser,
+      tabResult,
+      DISPLAY_CAPTURE_PERMISSION,
+      host,
+      wc.getURL() || request.securityOrigin,
+      resolve,
+    );
+  });
+
+  if (!granted) {
+    deny();
+    return;
+  }
+
+  const [screen] = await desktopCapturer.getSources({ types: ['screen'] });
+  if (!screen) {
+    deny();
+    return;
+  }
+
+  callback(request.audioRequested ? { video: screen, audio: 'loopback' } : { video: screen });
+}
 
 function requestFrameUrl(
   details:

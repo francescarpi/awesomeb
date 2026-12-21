@@ -48,6 +48,10 @@
     "title": "Baixada completada",
     "body": "El fitxer \"{{fileName}}\" s'ha baixat correctament."
   },
+  "downloadBlocked": {
+    "title": "Descàrrega bloquejada",
+    "body": "No s'ha baixat \"{{fileName}}\" perquè ve d'un web perillós."
+  },
   "updatesCheckComplete": {
     "title": "Actualitzacions",
     "body": "No hi ha actualitzacions disponibles."

@@ -5,10 +5,16 @@ import { Chrome } from './chrome';
 
 const EXTENSION_ID = 'abcdefghijklmnopabcdefghijklmnop';
 
-function createExtension(permissions: string[] = []): IExtension {
+function createExtension(permissions: string[] = [], hostPermissions: string[] = []): IExtension {
   return {
     id: EXTENSION_ID,
-    manifest: { manifest_version: 3, name: 'Test', version: '1.0.0', permissions },
+    manifest: {
+      manifest_version: 3,
+      name: 'Test',
+      version: '1.0.0',
+      permissions,
+      host_permissions: hostPermissions,
+    },
     manifestPath: '/tmp/test-extension',
     enabled: true,
     source: 'unpacked',
@@ -62,9 +68,19 @@ describe('Chrome.dispatch', () => {
   });
 
   test('dispatches a method the API declares', async () => {
-    const result = await chrome.dispatch(window, EXTENSION_ID, 'permissions.request', {});
+    const result = await chrome.dispatch(window, EXTENSION_ID, 'permissions.contains', {
+      0: { permissions: [] },
+    });
 
     expect(result).toBe(true);
+  });
+
+  test('does not grant permissions the extension never declared', async () => {
+    const result = await chrome.dispatch(window, EXTENSION_ID, 'permissions.request', {
+      0: { permissions: ['history'], origins: ['<all_urls>'] },
+    });
+
+    expect(result).toBe(false);
   });
 });
 
@@ -103,9 +119,23 @@ describe('cookies.getAll', () => {
     expect(cookiesGet).not.toHaveBeenCalled();
   });
 
+  test('returns nothing for hosts the extension has no access to', async () => {
+    const { tabData } = createTab(false);
+    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(
+      createExtension(['cookies'], ['https://b.com/*']),
+    );
+    const window = { selectedTab: tabData, tabs: [tabData] } as unknown as Window;
+
+    const result = await chrome.dispatch(window, EXTENSION_ID, 'cookies.getAll', { 0: {} });
+
+    expect(result).toEqual([]);
+  });
+
   test('returns the cookies to an extension with the cookies permission', async () => {
     const { tabData } = createTab(false);
-    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(createExtension(['cookies']));
+    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(
+      createExtension(['cookies'], ['https://*.a.com/*']),
+    );
     const window = { selectedTab: tabData, tabs: [tabData] } as unknown as Window;
 
     const result = (await chrome.dispatch(window, EXTENSION_ID, 'cookies.getAll', {

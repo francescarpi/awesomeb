@@ -6,7 +6,13 @@ import { setupTabIPC } from './ipc';
 type Handler = (event: IpcMainEvent, ...args: unknown[]) => void;
 
 const handlers = new Map<string, Handler>();
-const fakeEvent = {} as unknown as IpcMainEvent;
+const fakeEvent = {
+  sender: {
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainEvent;
 
 beforeEach(() => {
   handlers.clear();

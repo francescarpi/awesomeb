@@ -1,7 +1,10 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { Session } from 'electron';
-import { Browser, permissions } from '@/core';
-import { registerSessionEvents } from '@/core/browser/events.session';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import * as electron from 'electron';
+import type { DisplayMediaRequestHandlerHandlerRequest, Session, WebContents } from 'electron';
+import { Browser, config, partitions, permissions, Window } from '@/core';
+import { safeBrowsing } from '@/core/safe-browsing';
+import { handleDisplayMediaRequest, registerSessionEvents } from '@/core/browser/events.session';
+import type { IWinDesConTab } from '~/types';
 
 type TCheckHandler = (
   webContents: unknown,
@@ -62,8 +65,226 @@ describe('Session permission check handler', () => {
     const get = vi.spyOn(permissions, 'get').mockReturnValue(false);
     const check = registerCheckHandler();
 
-    expect(check(null, 'notifications', 'https://www.google.com')).toBe(true);
+    expect(check(null, 'fullscreen', 'https://www.google.com')).toBe(true);
     expect(check(null, 'deprecated-sync-clipboard-read', 'https://www.google.com')).toBe(false);
     expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe('Session permission check handler for prompted permissions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test.each(['clipboard-read', 'media', 'notifications'])(
+    'reports %s as denied without a stored grant',
+    (name) => {
+      vi.spyOn(permissions, 'get').mockReturnValue(null);
+      const check = registerCheckHandler();
+
+      expect(check(null, name, 'https://evil.example.com')).toBe(false);
+      expect(check(null, name, '')).toBe(false);
+    },
+  );
+
+  test.each(['clipboard-read', 'media', 'notifications'])(
+    'reports %s as granted when the user granted it',
+    (name) => {
+      const get = vi.spyOn(permissions, 'get').mockReturnValue(true);
+      const check = registerCheckHandler();
+
+      expect(check(null, name, 'https://meet.example.com')).toBe(true);
+      expect(get).toHaveBeenCalledWith('meet.example.com', name);
+    },
+  );
+});
+
+describe('Session permission check handler keys', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('does not reuse an https grant for the http version of the site', () => {
+    const get = vi
+      .spyOn(permissions, 'get')
+      .mockImplementation((host) => (host === 'meet.example.com' ? true : null));
+    const check = registerCheckHandler();
+
+    expect(check(null, 'media', 'https://meet.example.com')).toBe(true);
+    expect(check(null, 'media', 'http://meet.example.com')).toBe(false);
+    expect(get).toHaveBeenCalledWith('http://meet.example.com', 'media');
+  });
+});
+
+describe('Session permission request handler', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('does not grant clipboard-read automatically with standard permissions', async () => {
+    vi.spyOn(config, 'isStandardPermissions', 'get').mockReturnValue(true);
+    let handler: ((...args: unknown[]) => Promise<void>) | null = null;
+    const ses = {
+      setDisplayMediaRequestHandler: () => undefined,
+      on: () => undefined,
+      setPermissionRequestHandler: (fn: (...args: unknown[]) => Promise<void>) => {
+        handler = fn;
+      },
+      setPermissionCheckHandler: () => undefined,
+    } as unknown as Session;
+    registerSessionEvents(new Browser(), ses);
+
+    const callback = vi.fn();
+    await handler!(
+      { id: 424242, getURL: () => 'https://evil.example.com/' },
+      'clipboard-read',
+      callback,
+      {
+        requestingUrl: 'https://evil.example.com/',
+      },
+    );
+
+    expect(callback).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('handleDisplayMediaRequest', () => {
+  let browser: Browser;
+  let window: Window;
+  let tab: IWinDesConTab;
+  const fakeWebContents = electron.webContents as unknown as { fromFrame?: unknown };
+
+  function request(): DisplayMediaRequestHandlerHandlerRequest {
+    return {
+      frame: {},
+      securityOrigin: 'https://meet.example.com',
+      videoRequested: true,
+      audioRequested: false,
+      userGesture: true,
+    } as unknown as DisplayMediaRequestHandlerHandlerRequest;
+  }
+
+  beforeEach(async () => {
+    browser = new Browser();
+    partitions.init();
+    window = browser.createWindow(1);
+    window.createDefaultDesktops();
+    tab = (await browser.openURL('https://meet.example.com', { selectTab: true }))!;
+    fakeWebContents.fromFrame = vi.fn(
+      () =>
+        ({ id: tab.tab.webContentsId, getURL: () => 'https://meet.example.com/' }) as WebContents,
+    );
+    vi.spyOn(electron.desktopCapturer, 'getSources').mockResolvedValue([
+      { id: 'screen:1' } as electron.DesktopCapturerSource,
+    ]);
+  });
+
+  afterEach(() => {
+    delete fakeWebContents.fromFrame;
+    vi.restoreAllMocks();
+  });
+
+  test('asks the user before sharing the screen', async () => {
+    const open = vi.spyOn(window.modal, 'open');
+    const callback = vi.fn();
+
+    const pending = handleDisplayMediaRequest(browser, request(), callback);
+    await Promise.resolve();
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(
+      'request-permission',
+      expect.objectContaining({
+        query: expect.objectContaining({ permission: 'display-capture', host: 'meet.example.com' }),
+      }),
+    );
+
+    tab.tab.requestPermission![3](true);
+    await pending;
+
+    expect(callback).toHaveBeenCalledWith({ video: { id: 'screen:1' } });
+  });
+
+  test('shares nothing when the user refuses', async () => {
+    const callback = vi.fn();
+
+    const pending = handleDisplayMediaRequest(browser, request(), callback);
+    await Promise.resolve();
+    tab.tab.requestPermission![3](false);
+    await pending;
+
+    expect(callback).toHaveBeenCalledWith({});
+    expect(electron.desktopCapturer.getSources).not.toHaveBeenCalled();
+  });
+
+  test('shares nothing when the request does not come from a tab', async () => {
+    fakeWebContents.fromFrame = vi.fn(() => ({ id: 999999, getURL: () => '' }) as WebContents);
+    const callback = vi.fn();
+
+    await handleDisplayMediaRequest(browser, request(), callback);
+
+    expect(callback).toHaveBeenCalledWith({});
+  });
+});
+
+describe('Session download handler', () => {
+  let browser: Browser;
+  let onDownload: (event: unknown, item: unknown, wc: unknown) => Promise<void>;
+
+  function downloadItem(chain: string[]) {
+    return {
+      getFilename: () => 'invoice.pdf.exe',
+      getURL: () => chain[chain.length - 1],
+      getURLChain: () => chain,
+      cancel: vi.fn(),
+      setSavePath: vi.fn(),
+      on: vi.fn(),
+    };
+  }
+
+  beforeEach(async () => {
+    browser = new Browser();
+    partitions.init();
+    browser.createWindow(1).createDefaultDesktops();
+    const ses = {
+      setDisplayMediaRequestHandler: () => undefined,
+      on: (name: string, fn: typeof onDownload) => {
+        if (name === 'will-download') onDownload = fn;
+      },
+      setPermissionRequestHandler: () => undefined,
+      setPermissionCheckHandler: () => undefined,
+    } as unknown as Session;
+    registerSessionEvents(browser, ses);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('cancels a download that went through a dangerous URL', async () => {
+    const tab = (await browser.openURL('https://shop.example.com'))!;
+    vi.spyOn(safeBrowsing, 'check').mockImplementation((url) =>
+      url.includes('evil') ? 'blocklist' : null,
+    );
+    const add = vi.spyOn(browser.downloads, 'add');
+    const item = downloadItem(['https://evil.example.com/get', 'https://cdn.example.com/file']);
+
+    await onDownload({}, item, { id: tab.tab.webContentsId });
+
+    expect(item.cancel).toHaveBeenCalled();
+    expect(item.setSavePath).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  test('saves a download from a safe URL', async () => {
+    const tab = (await browser.openURL('https://shop.example.com'))!;
+    vi.spyOn(safeBrowsing, 'check').mockReturnValue(null);
+    vi.spyOn(browser.downloads, 'add').mockImplementation(() => undefined as never);
+    const item = downloadItem(['https://cdn.example.com/file']);
+
+    await onDownload({}, item, { id: tab.tab.webContentsId });
+
+    expect(item.cancel).not.toHaveBeenCalled();
+    expect(item.setSavePath).toHaveBeenCalled();
   });
 });

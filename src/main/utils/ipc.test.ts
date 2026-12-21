@@ -1,8 +1,14 @@
 import { describe, expect, test, beforeEach, vi } from 'vitest';
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import log from 'electron-log';
-import { Browser, WelcomeWindow } from '@/core';
-import { createHandler, welcomeWindowChecker } from './ipc';
+import { Browser, WelcomeWindow, partitions } from '@/core';
+import {
+  createHandler,
+  internalSenderChecker,
+  tabChecker,
+  welcomeWindowChecker,
+  windowChecker,
+} from './ipc';
 
 function makeEvent(url: string, id: number): IpcMainInvokeEvent {
   return { sender: { getURL: () => url, id } } as unknown as IpcMainInvokeEvent;
@@ -147,5 +153,56 @@ describe('createHandler logging', () => {
     expect(logged).toContain('[test:channel] received');
     expect(logged).not.toContain('token=abc');
     expect(logged).not.toContain('example.com');
+  });
+});
+
+describe('sender session checks', () => {
+  let browser: Browser;
+
+  function senderEvent(id: number, session: unknown): IpcMainInvokeEvent {
+    return { sender: { id, session, getURL: () => '' } } as unknown as IpcMainInvokeEvent;
+  }
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+    browser.createWindow(1).createDefaultDesktops();
+  });
+
+  test('windowChecker accepts a sender from the internal session', () => {
+    const result = windowChecker(browser, senderEvent(5, partitions.internal.ses), { winId: 1 });
+
+    expect(result?.win.id).toBe(1);
+  });
+
+  test.each(['default', 'private'] as const)(
+    'windowChecker rejects a sender from the %s session',
+    (name) => {
+      const event = senderEvent(5, partitions[name].ses);
+
+      expect(windowChecker(browser, event, { winId: 1 })).toBeNull();
+    },
+  );
+
+  test('internalSenderChecker rejects a sender from a website session', () => {
+    expect(internalSenderChecker(browser, senderEvent(5, partitions.default.ses), {})).toBeNull();
+    expect(internalSenderChecker(browser, senderEvent(5, partitions.internal.ses), {})).toEqual({});
+  });
+
+  test('tabChecker does not let a tab act on another tab', async () => {
+    const own = (await browser.openURL('https://own.example.com'))!;
+    const other = (await browser.openURL('https://other.example.com'))!;
+    vi.spyOn(other.tab, 'webContentsId', 'get').mockReturnValue(own.tab.webContentsId + 1000);
+    const event = senderEvent(own.tab.webContentsId, partitions.default.ses);
+
+    expect(tabChecker(browser, event, { tabId: other.tab.id })).toBeNull();
+    expect(tabChecker(browser, event, { tabId: own.tab.id })?.tab.tab.id).toBe(own.tab.id);
+  });
+
+  test('tabChecker lets the internal UI name any tab', async () => {
+    const other = (await browser.openURL('https://other.example.com'))!;
+    const event = senderEvent(77, partitions.internal.ses);
+
+    expect(tabChecker(browser, event, { tabId: other.tab.id })?.tab.tab.id).toBe(other.tab.id);
   });
 });

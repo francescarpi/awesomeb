@@ -50,7 +50,9 @@ describe('setupTabMarksIpc with protected desktops', () => {
 
   function call(channel: string, args: Record<string, unknown> = {}) {
     const view = window.getView<UIView>('tab-marks')!;
-    const event = { sender: { id: view.webContentsId } } as unknown as IpcMainInvokeEvent;
+    const event = {
+      sender: { id: view.webContentsId, session: partitions.internal.ses },
+    } as unknown as IpcMainInvokeEvent;
     return handlers.get(channel)!(event, { winId: 1, ...args });
   }
 

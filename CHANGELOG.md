@@ -12,6 +12,14 @@ GitHub release and of the update dialog in the app.
 - Fix private tabs granting camera, microphone, location and other permissions to websites without asking.
 - Fix websites opening local files or other non-web addresses as a tab preview without an Alt-click.
 - Fix extensions reading cookies without the cookies permission or from private tabs.
+- Ask before letting websites read the clipboard or show notifications.
+- Ask before sharing your screen on systems without a screen picker.
+- Hide the names of your cameras and microphones from websites you haven't allowed to use them.
+- Store cookies encrypted on disk and stop other programs from running code inside AwesomeB.
+- Block downloads that come from dangerous websites.
+- Check pop-up windows against Safe Browsing, show their website in the title bar and open their own pop-ups as tabs.
+- Keep permissions you grant to a secure website from applying to its insecure version, and ask before giving embedded content access to its storage.
+- Hide the address and title of your tabs from extensions without permission to see them, and keep extensions away from private tabs.
 
 ## 0.27.5-alpha - 2026-12-20
 

@@ -1,5 +1,5 @@
 import { Browser, visitHistory } from '@/core';
-import { createHandler, internalPageChecker } from '@/utils';
+import { createHandler, internalPageChecker, internalSenderChecker } from '@/utils';
 import type { IWinDesConTab } from '~/types';
 import { IVisitHistoryResponse } from './types';
 
@@ -73,7 +73,7 @@ export function setupVisitHistoryIPC(browser: Browser) {
     'visit-history:find',
     'handle',
     browser,
-    [],
+    [internalSenderChecker],
     async ({ query }) => {
       return visitHistory.autocompleteUrls(query);
     },

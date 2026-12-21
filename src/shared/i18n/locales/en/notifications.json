@@ -48,6 +48,10 @@
     "title": "Download Completed",
     "body": "File \"{{fileName}}\" has been downloaded successfully."
   },
+  "downloadBlocked": {
+    "title": "Download blocked",
+    "body": "\"{{fileName}}\" was not downloaded because it comes from a dangerous website."
+  },
   "updatesCheckComplete": {
     "title": "Updates",
     "body": "No updates are available."

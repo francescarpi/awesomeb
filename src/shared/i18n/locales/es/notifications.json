@@ -48,6 +48,10 @@
     "title": "Descarga completada",
     "body": "El archivo \"{{fileName}}\" se ha descargado correctamente."
   },
+  "downloadBlocked": {
+    "title": "Descarga bloqueada",
+    "body": "No se ha descargado \"{{fileName}}\" porque viene de una web peligrosa."
+  },
   "updatesCheckComplete": {
     "title": "Actualizaciones",
     "body": "No hay actualizaciones disponibles."
