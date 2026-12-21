@@ -74,6 +74,7 @@ import * as visitHistoryPage from './visit-history-page';
 import * as debugPage from './debug-page';
 import * as windowNew from './window-new';
 import * as tabClearClosed from './tab-clear-closed';
+import * as tabClearSiteData from './tab-clear-site-data';
 import * as tabPreviousVisited from './tab-previous-visited';
 import * as tabToggleOpenTabsAschild from './tab-toggle-open-tabs-as-child';
 import * as tabToggleFloating from './tab-toggle-floating';
@@ -158,6 +159,7 @@ const COMMANDS = {
   [debugPage.TRIGGER]: debugPage.Command,
   [windowNew.TRIGGER]: windowNew.Command,
   [tabClearClosed.TRIGGER]: tabClearClosed.Command,
+  [tabClearSiteData.TRIGGER]: tabClearSiteData.Command,
   [tabPreviousVisited.TRIGGER]: tabPreviousVisited.Command,
   [tabToggleOpenTabsAschild.TRIGGER]: tabToggleOpenTabsAschild.Command,
   [tabToggleFloating.TRIGGER]: tabToggleFloating.Command,

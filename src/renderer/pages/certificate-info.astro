@@ -22,11 +22,21 @@ import Title from '#/components/common/Title.astro';
     { key: 'pages:certificateInfo.validFrom' },
     { key: 'pages:certificateInfo.validTo' },
     { key: 'pages:certificateInfo.failed' },
+    { key: 'pages:clearSiteData.title' },
   ]);
 
   const renderer = new Renderer(
     h('div', null, h('span', { class: 'loading loading-dots loading-xs' }, '')),
   ).render('content');
+
+  const clearSiteDataBtn = h(
+    'button',
+    {
+      class: 'btn btn-sm btn-ghost mr-auto',
+      onclick: () => abModal.open(winId, 'clear-site-data'),
+    },
+    t['pages:clearSiteData.title'],
+  );
 
   abCertificates.info(winId).then(async (data) => {
     const { vnode: btns, registerEvents: registerBtnsEvents } = await confirmButtons({
@@ -54,7 +64,7 @@ import Title from '#/components/common/Title.astro';
           h('span', { class: 'opacity-60' }, t['pages:certificateInfo.validTo']),
           h('span', null, dayjs(data.valid_to).format('ddd, D MMM YYYY HH:mm:ss')),
         ),
-        modalFooter(...btns),
+        modalFooter(clearSiteDataBtn, ...btns),
       );
       renderer.update(vnode, { onUpdated: registerBtnsEvents });
     } else {
@@ -62,7 +72,7 @@ import Title from '#/components/common/Title.astro';
         'div',
         null,
         h('p', { class: 'text-error text-sm' }, t['pages:certificateInfo.failed']),
-        modalFooter(...btns),
+        modalFooter(clearSiteDataBtn, ...btns),
       );
       renderer.update(vnode, { onUpdated: registerBtnsEvents });
     }

@@ -26,6 +26,12 @@
   "clearClosedTabs": {
     "message": "Segur que vols esborrar l'historial de pestanyes tancades?"
   },
+  "clearSiteData": {
+    "title": "Esborra les dades del lloc",
+    "message": "S'esborraran totes les galetes, l'emmagatzematge local, la memòria cau i altres dades que {{host}} desa en aquest perfil.",
+    "warning": "Es tancarà la sessió en aquest lloc i la pàgina es tornarà a carregar.",
+    "confirm": "Esborra les dades"
+  },
   "clientCertificate": {
     "title": "Selecciona un certificat",
     "message": "El lloc <i>{{url}}</i> sol·licita un certificat de client per a l'autenticació. Trieu un certificat per continuar."

@@ -23,6 +23,10 @@
     "name": "Clear Closed Tabs History",
     "description": "Clear the list of recently closed tabs"
   },
+  "clearSiteData": {
+    "name": "Clear Site Data",
+    "description": "Delete cookies, local storage, cache and other data of the current site."
+  },
   "closeTab": {
     "name": "Close Tab",
     "description": "Closes the currently active tab or a specified tab in the focused window."

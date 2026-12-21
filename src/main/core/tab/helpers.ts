@@ -1,3 +1,4 @@
+import type { Session } from 'electron';
 import { INTERNAL_PROTOCOL } from '~/constants';
 
 export function isViewSourceUrl(url: string | null): boolean {
@@ -24,4 +25,20 @@ export function isInternalUrl(url: string | null | undefined): boolean {
     return false;
   }
   return url.startsWith(`${INTERNAL_PROTOCOL}://`);
+}
+
+export function siteDataOrigin(url: string | null): string | null {
+  if (!isWebUrl(url)) {
+    return null;
+  }
+  return new URL(url).origin;
+}
+
+export async function clearSiteData(ses: Session, url: string | null): Promise<boolean> {
+  const origin = siteDataOrigin(url);
+  if (!origin) {
+    return false;
+  }
+  await ses.clearData({ origins: [origin] });
+  return true;
 }

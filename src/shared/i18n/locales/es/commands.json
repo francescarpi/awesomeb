@@ -23,6 +23,10 @@
     "name": "Limpiar historial de pestañas cerradas",
     "description": "Borra la lista de pestañas cerradas recientemente"
   },
+  "clearSiteData": {
+    "name": "Borrar datos del sitio",
+    "description": "Borra las cookies, el almacenamiento local, la caché y otros datos del sitio actual."
+  },
   "closeTab": {
     "name": "Cerrar pestaña",
     "description": "Cierra la pestaña activa o una pestaña específica en la ventana enfocada."

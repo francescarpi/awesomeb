@@ -26,6 +26,12 @@
   "clearClosedTabs": {
     "message": "¿Estás seguro que quieres borrar el historial de pestañas cerradas?"
   },
+  "clearSiteData": {
+    "title": "Borrar datos del sitio",
+    "message": "Se borrarán todas las cookies, el almacenamiento local, la caché y otros datos que {{host}} guarda en este perfil.",
+    "warning": "Se cerrará la sesión en este sitio y la página se recargará.",
+    "confirm": "Borrar datos"
+  },
   "clientCertificate": {
     "title": "Selecciona un certificado",
     "message": "El sitio <i>{{url}}</i> solicita un certificado de cliente para la autenticación. Elija un certificado para continuar."
