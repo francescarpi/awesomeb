@@ -26,6 +26,12 @@
   "clearClosedTabs": {
     "message": "Are you sure you want to clear the closed tabs history?"
   },
+  "clearSiteData": {
+    "title": "Clear site data",
+    "message": "All cookies, local storage, cache and other data stored by {{host}} in this profile will be deleted.",
+    "warning": "You will be signed out of this site and the page will reload.",
+    "confirm": "Clear data"
+  },
   "clientCertificate": {
     "title": "Select a certificate",
     "message": "The site <i>{{url}}</i> requests a client certificate for authentication. Choose a certificate to continue."

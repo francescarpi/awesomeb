@@ -1,0 +1,51 @@
+---
+import Modal from '#/layouts/Modal.astro';
+import Title from '#/components/common/Title.astro';
+---
+
+<Modal>
+  <Title title="pages:clearSiteData.title" />
+  <div id="container"></div>
+</Modal>
+
+<script>
+  import { Renderer, h, getSearchParams, confirmButtons, modalFooter } from '#/scripts';
+  import { ITabEntity } from '~/types';
+
+  const { winId, searchParams } = getSearchParams();
+  const tabId = searchParams.get('tabId');
+
+  const tabs = (await abEntities.fetch(winId, 'tabs')) as ITabEntity[];
+  const tab = tabId ? tabs.find((d) => d.id === tabId) : tabs.find((d) => d.selected);
+
+  let host = '';
+  try {
+    host = tab?.url ? new URL(tab.url).host : '';
+  } catch {
+    host = '';
+  }
+
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:clearSiteData.message', params: { host } },
+    { key: 'pages:clearSiteData.warning' },
+    { key: 'pages:clearSiteData.confirm' },
+  ]);
+
+  const { vnode: btns, registerEvents: registerBtnsEvents } = await confirmButtons({
+    winId,
+    confirmText: t['pages:clearSiteData.confirm'],
+    confirmDisabled: !tab || !host,
+    onConfirm: () => abCommands.perform(winId, 'clear-site-data', { tabId: parseInt(tab!.id, 10) }),
+    onCancel: () => abModal.close(winId),
+  });
+
+  new Renderer(
+    h(
+      'div',
+      { class: 'flex flex-col gap-2' },
+      h('p', { class: 'text-sm' }, t['pages:clearSiteData.message']),
+      h('p', { class: 'text-sm opacity-60' }, t['pages:clearSiteData.warning']),
+      modalFooter(...btns),
+    ),
+  ).render('container', { onRendered: registerBtnsEvents });
+</script>

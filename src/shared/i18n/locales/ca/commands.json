@@ -23,6 +23,10 @@
     "name": "Esborra l'historial de les pestanyes tancades",
     "description": "Esborra la llista de pestanyes tancades recentment"
   },
+  "clearSiteData": {
+    "name": "Esborra les dades del lloc",
+    "description": "Esborra les galetes, l'emmagatzematge local, la memòria cau i altres dades del lloc actual."
+  },
   "closeTab": {
     "name": "Tanca la pestanya",
     "description": "Tanca la pestanya activa o una pestanya específica a la finestra enfocada."

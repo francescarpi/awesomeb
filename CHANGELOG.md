@@ -9,6 +9,7 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Clear the cookies, storage and cache of a website from the command palette or the lock icon in the address bar.
 - Fix private tabs granting camera, microphone, location and other permissions to websites without asking.
 - Fix websites opening local files or other non-web addresses as a tab preview without an Alt-click.
 - Fix extensions reading cookies without the cookies permission or from private tabs.
