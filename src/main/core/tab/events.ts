@@ -1,6 +1,7 @@
 import { tabWebContentsMenu } from '@/menu';
 import { Tab } from './tab';
 import { isInternalUrl } from './helpers';
+import { guardPopup } from './popup';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log';
 import { HandlerDetails, WebContents, Certificate } from 'electron';
@@ -301,6 +302,11 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
     } else {
       tabData.tab.webContents.send('tab:url-info-hide');
     }
+  });
+
+  // ----------------------------------------------------------------------------------------------- //
+  tab.webContents.on('did-create-window', (popup) => {
+    guardPopup(browser, popup);
   });
 
   // ----------------------------------------------------------------------------------------------- //

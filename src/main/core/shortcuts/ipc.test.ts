@@ -7,7 +7,13 @@ import { getActiveMap } from './helpers';
 type Handler = (event: IpcMainInvokeEvent, args: Record<string, unknown>) => Promise<unknown>;
 const handlers = new Map<string, Handler>();
 
-const fakeEvent = {} as IpcMainInvokeEvent;
+const fakeEvent = {
+  sender: {
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainInvokeEvent;
 
 describe('Shortcuts IPC', () => {
   let browser: Browser;

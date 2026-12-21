@@ -9,6 +9,9 @@ import {
   setupExtensionsServiceWorkerIPC,
 } from '@/core';
 import { registerWebStoreSession } from '@/core/webstore/session';
+import { registerUiProtocol } from '@/core/browser/protocols';
+
+const EXTENSION_POPUP_UI_PAGES = ['extension-popup-failed'];
 import type { Partition } from './partition';
 import type { IPartitionsSyncResult } from './partitions';
 import type { IConfigPartition } from '~/types';
@@ -24,11 +27,18 @@ export function setupPartitionSession(browser: Browser, partition: Partition): P
     registerSessionEvents(browser, partition.ses);
     setupExtensionsServiceWorkerIPC(browser, partition.ses);
     registerWebStoreSession(partition.ses);
+    registerUiProtocol(partition.ses, EXTENSION_POPUP_UI_PAGES);
   }
 
   return Promise.all(
     browser.extensions.active.map((ext) => loadExtensionToSession(partition.ses, ext)),
   ).then(() => undefined);
+}
+
+export function setupPrivateSession(browser: Browser, partition: Partition): void {
+  if (preparedSessions.has(partition.ses)) return;
+  preparedSessions.add(partition.ses);
+  registerSessionEvents(browser, partition.ses);
 }
 
 let syncQueue: Promise<unknown> = Promise.resolve();

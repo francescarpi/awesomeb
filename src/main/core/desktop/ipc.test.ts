@@ -36,7 +36,9 @@ describe('setupDesktopIPC lock handlers', () => {
   });
 
   function eventFrom(senderId: number) {
-    return { sender: { id: senderId } } as unknown as IpcMainInvokeEvent;
+    return {
+      sender: { id: senderId, session: partitions.internal.ses },
+    } as unknown as IpcMainInvokeEvent;
   }
 
   function call(channel: string, args: Record<string, unknown> = {}) {

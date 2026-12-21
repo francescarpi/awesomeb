@@ -7,6 +7,7 @@ import Layout from '#/layouts/Base.astro';
 </Layout>
 
 <script>
+  import { escapeHtml } from '~/utils/html';
   import { getSearchParams, Renderer, h, confirmButtons } from '#/scripts';
   import alert from '#/icons/alert.svg?raw';
 
@@ -18,7 +19,7 @@ import Layout from '#/layouts/Base.astro';
 
   const t = await abI18n.t({ winId }, [
     { key: 'pages:tabFailLoad.title' },
-    { key: 'pages:tabFailLoad.message', params: { url } },
+    { key: 'pages:tabFailLoad.message', params: { url: escapeHtml(url) } },
     { key: 'pages:tabFailLoad.errorCode' },
     { key: 'pages:tabFailLoad.error' },
     { key: 'pages:tabFailLoad.retry' },

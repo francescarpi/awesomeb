@@ -10,7 +10,14 @@ type InvokeHandler = (event: IpcMainInvokeEvent, args: Record<string, unknown>) 
 
 const handlers = new Map<string, InvokeHandler>();
 
-const fakeEvent = { sender: { id: 1 } } as unknown as IpcMainInvokeEvent;
+const fakeEvent = {
+  sender: {
+    id: 1,
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainInvokeEvent;
 
 function getConfigFilePath() {
   return path.join(userDataPath(), 'config.json');
@@ -119,7 +126,9 @@ describe('Config IPC', () => {
   describe('config:save with profile changes', () => {
     async function settingsEvent() {
       const settings = await browser.openURL('awesomeb://settings/', { selectTab: true });
-      return { sender: { id: settings!.tab.webContentsId } } as unknown as IpcMainInvokeEvent;
+      return {
+        sender: { id: settings!.tab.webContentsId, session: partitions.internal.ses },
+      } as unknown as IpcMainInvokeEvent;
     }
 
     afterEach(() => {

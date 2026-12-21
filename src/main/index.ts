@@ -32,9 +32,9 @@ import {
 } from '@/core';
 import { setupUIIPC } from '@/ui';
 import { createWebStore, setupWebStoreIPC } from '@/core/webstore';
-import { setupPartitionSession } from '@/core/partitions/setup';
+import { setupPartitionSession, setupPrivateSession } from '@/core/partitions/setup';
 import { applyInstanceScope, resolveInstanceTag } from '@/instance';
-import { setupLogs, setupAbout, setupFeatures } from './boot';
+import { setupLogs, setupAbout } from './boot';
 import { registerAppEvents, startClosedTabsPurge } from './app.events';
 import { registerOpenHandlers, attachOpenURL, discardPendingOpenURLs } from './app.open';
 import { setupMenuIPC } from '@/menu';
@@ -45,7 +45,6 @@ export type { IModalProps } from './ui';
 
 setupLogs();
 setupAbout();
-setupFeatures();
 electronDl();
 setupProtocols();
 
@@ -76,6 +75,7 @@ if (!gotTheLock) {
     await Promise.all(
       partitions.allForExtensions.map((partition) => setupPartitionSession(browser, partition)),
     );
+    setupPrivateSession(browser, partitions.private);
 
     registerProtocols(browser);
 

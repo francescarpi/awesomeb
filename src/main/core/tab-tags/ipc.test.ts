@@ -10,7 +10,14 @@ type InvokeHandler = (event: IpcMainInvokeEvent, args: Record<string, unknown>) 
 
 const handlers = new Map<string, InvokeHandler>();
 
-const fakeEvent = { sender: { id: 1 } } as unknown as IpcMainInvokeEvent;
+const fakeEvent = {
+  sender: {
+    id: 1,
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainInvokeEvent;
 
 function getTabTagsFilePath() {
   return path.join(userDataPath(), 'tab-tags.json');

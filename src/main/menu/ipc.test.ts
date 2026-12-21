@@ -11,7 +11,13 @@ type Handler = (event: IpcMainEvent, ...args: unknown[]) => void;
 const handlers = new Map<string, Handler>();
 
 // Minimal fake event. We never read the sender in setupMenuIPC's registered handler.
-const fakeEvent = {} as unknown as IpcMainEvent;
+const fakeEvent = {
+  sender: {
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainEvent;
 
 beforeEach(async () => {
   handlers.clear();

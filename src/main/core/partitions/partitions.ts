@@ -118,6 +118,10 @@ export class Partitions {
     return Array.from(this._customPartitions.values());
   }
 
+  isInternal(ses: unknown): boolean {
+    return this._internal !== null && this._internal.ses === ses;
+  }
+
   get allForExtensions(): Partition[] {
     // Extensions should only have access to the default partition and any custom partitions
     return [this.default, ...this.customPartitions];

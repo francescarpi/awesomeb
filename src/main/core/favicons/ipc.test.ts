@@ -6,7 +6,14 @@ import { setupFaviconsIpc } from './ipc';
 type InvokeHandler = (event: IpcMainInvokeEvent, args: Record<string, unknown>) => Promise<unknown>;
 const handlers = new Map<string, InvokeHandler>();
 
-const fakeEvent = { sender: { id: 1 } } as unknown as IpcMainInvokeEvent;
+const fakeEvent = {
+  sender: {
+    id: 1,
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainInvokeEvent;
 
 function makeFakeImage(): unknown {
   return {

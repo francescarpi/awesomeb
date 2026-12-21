@@ -1,8 +1,14 @@
 import { describe, expect, test, beforeEach, vi } from 'vitest';
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import log from 'electron-log';
-import { Browser, WelcomeWindow } from '@/core';
-import { createHandler, welcomeWindowChecker } from './ipc';
+import { Browser, WelcomeWindow, partitions } from '@/core';
+import {
+  createHandler,
+  internalSenderChecker,
+  tabChecker,
+  welcomeWindowChecker,
+  windowChecker,
+} from './ipc';
 
 function makeEvent(url: string, id: number): IpcMainInvokeEvent {
   return { sender: { getURL: () => url, id } } as unknown as IpcMainInvokeEvent;
@@ -20,20 +26,13 @@ describe('welcomeWindowChecker', () => {
   });
 
   describe('accepted welcome URLs', () => {
-    // Production loads the welcome page via loadFile, which yields a file:// URL
-    // pointing at the absolute path on disk. The pathname always ends with
-    // /welcome/index.html.
+    // Production loads the welcome page through the UI protocol, whose pathname
+    // is /welcome/.
     // Dev (Astro) returns http://localhost:4321/welcome?theme=... with no
     // trailing slash on the path; the pathname is just /welcome.
     test.each([
-      [
-        'production: file:// with full path and query',
-        'file:///Users/me/app/dist-electron/renderer/welcome/index.html?theme=cupcake',
-      ],
-      [
-        'production: file:// with full path, no query',
-        'file:///Users/me/app/dist-electron/renderer/welcome/index.html',
-      ],
+      ['production: UI protocol with query', 'awesomeb-ui://app/welcome/?theme=cupcake'],
+      ['production: UI protocol, no query', 'awesomeb-ui://app/welcome/'],
       ['dev: http with no trailing slash and query', 'http://localhost:4321/welcome?theme=cupcake'],
       ['dev: http with trailing slash and query', 'http://localhost:4321/welcome/?theme=cupcake'],
       ['dev: http with trailing slash, no query', 'http://localhost:4321/welcome/'],
@@ -52,16 +51,10 @@ describe('welcomeWindowChecker', () => {
   describe('rejected URLs', () => {
     test.each([
       ['another page (window)', 'http://localhost:4321/window?theme=cupcake'],
-      [
-        'another page (settings) via file://',
-        'file:///Users/me/app/dist-electron/renderer/settings/index.html?theme=cupcake',
-      ],
+      ['another page (settings) via the UI protocol', 'awesomeb-ui://app/settings/?theme=cupcake'],
       ['welcome as prefix of longer word (dev)', 'http://localhost:4321/welcome-page?x=1'],
       ['welcome as suffix of longer word (dev)', 'http://localhost:4321/foo-welcome?x=1'],
-      [
-        'welcome as prefix of longer word (file://)',
-        'file:///Users/me/app/dist-electron/renderer/welcome-fake/index.html',
-      ],
+      ['welcome as prefix of longer word (UI protocol)', 'awesomeb-ui://app/welcome-fake/'],
       ['chrome://settings (unrelated scheme)', 'chrome://settings/'],
       ['about:blank', 'about:blank'],
       ['empty path', 'http://localhost:4321'],
@@ -79,7 +72,7 @@ describe('welcomeWindowChecker', () => {
     test('rejects when no welcome window has been set', () => {
       const result = welcomeWindowChecker(
         browser,
-        makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 42),
+        makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 42),
         {},
       );
       expect(result).toBeNull();
@@ -89,7 +82,7 @@ describe('welcomeWindowChecker', () => {
       browser.setWelcomeWindow(fakeWelcomeWindow(42));
       const result = welcomeWindowChecker(
         browser,
-        makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 99),
+        makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 99),
         {},
       );
       expect(result).toBeNull();
@@ -108,7 +101,7 @@ describe('welcomeWindowChecker', () => {
     test('URL check happens first - good URL with no welcome window still rejects', () => {
       const result = welcomeWindowChecker(
         browser,
-        makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 42),
+        makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 42),
         {},
       );
       expect(result).toBeNull();
@@ -147,5 +140,56 @@ describe('createHandler logging', () => {
     expect(logged).toContain('[test:channel] received');
     expect(logged).not.toContain('token=abc');
     expect(logged).not.toContain('example.com');
+  });
+});
+
+describe('sender session checks', () => {
+  let browser: Browser;
+
+  function senderEvent(id: number, session: unknown): IpcMainInvokeEvent {
+    return { sender: { id, session, getURL: () => '' } } as unknown as IpcMainInvokeEvent;
+  }
+
+  beforeEach(() => {
+    browser = new Browser();
+    partitions.init();
+    browser.createWindow(1).createDefaultDesktops();
+  });
+
+  test('windowChecker accepts a sender from the internal session', () => {
+    const result = windowChecker(browser, senderEvent(5, partitions.internal.ses), { winId: 1 });
+
+    expect(result?.win.id).toBe(1);
+  });
+
+  test.each(['default', 'private'] as const)(
+    'windowChecker rejects a sender from the %s session',
+    (name) => {
+      const event = senderEvent(5, partitions[name].ses);
+
+      expect(windowChecker(browser, event, { winId: 1 })).toBeNull();
+    },
+  );
+
+  test('internalSenderChecker rejects a sender from a website session', () => {
+    expect(internalSenderChecker(browser, senderEvent(5, partitions.default.ses), {})).toBeNull();
+    expect(internalSenderChecker(browser, senderEvent(5, partitions.internal.ses), {})).toEqual({});
+  });
+
+  test('tabChecker does not let a tab act on another tab', async () => {
+    const own = (await browser.openURL('https://own.example.com'))!;
+    const other = (await browser.openURL('https://other.example.com'))!;
+    vi.spyOn(other.tab, 'webContentsId', 'get').mockReturnValue(own.tab.webContentsId + 1000);
+    const event = senderEvent(own.tab.webContentsId, partitions.default.ses);
+
+    expect(tabChecker(browser, event, { tabId: other.tab.id })).toBeNull();
+    expect(tabChecker(browser, event, { tabId: own.tab.id })?.tab.tab.id).toBe(own.tab.id);
+  });
+
+  test('tabChecker lets the internal UI name any tab', async () => {
+    const other = (await browser.openURL('https://other.example.com'))!;
+    const event = senderEvent(77, partitions.internal.ses);
+
+    expect(tabChecker(browser, event, { tabId: other.tab.id })?.tab.tab.id).toBe(other.tab.id);
   });
 });

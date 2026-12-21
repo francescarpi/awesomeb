@@ -6,6 +6,7 @@ import {
   viewChecker,
   multiConditional,
   internalPageChecker,
+  internalSenderChecker,
 } from '@/utils';
 import { INTERNAL_PROTOCOL } from '~/constants';
 
@@ -105,7 +106,7 @@ export function setupDownloadsIPC(browser: Browser) {
   );
 
   //--------------------------------------------------------------------------------------
-  createHandler('downloads:clear-completed', 'on', browser, [], async () => {
+  createHandler('downloads:clear-completed', 'on', browser, [internalSenderChecker], async () => {
     browser.downloads.clearCompleted();
   });
 }

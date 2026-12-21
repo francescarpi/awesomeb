@@ -263,7 +263,7 @@ contextBridge.executeInMainWorld({
   args: [
     process.type === 'service-worker' ||
       location.href.startsWith('chrome-extension://') ||
-      location.href.includes('/extension-popup-failed?'),
+      /\/extension-popup-failed\/?\?/.test(location.href),
     (width: number, height: number) => {
       return ipcRenderer.send('extensions:ini-popup', {
         width,

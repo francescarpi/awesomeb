@@ -7,6 +7,7 @@ import Layout from '#/layouts/Base.astro';
 </Layout>
 
 <script>
+  import { escapeHtml } from '~/utils/html';
   import { getSearchParams, Renderer, h } from '#/scripts';
   import alert from '#/icons/alert.svg?raw';
 
@@ -17,7 +18,10 @@ import Layout from '#/layouts/Base.astro';
 
   const t = await abI18n.t({ winId }, [
     { key: 'pages:tabCertificateError.title' },
-    { key: 'pages:tabCertificateError.message', params: { url, error } },
+    {
+      key: 'pages:tabCertificateError.message',
+      params: { url: escapeHtml(url), error: escapeHtml(error) },
+    },
     { key: 'pages:tabCertificateError.button' },
   ]);
 

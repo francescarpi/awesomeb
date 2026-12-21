@@ -1,10 +1,9 @@
 import { WebContents } from 'electron';
-import path from 'path';
-import { RENDERER_FOLDER } from '@/paths';
 import { config } from '@/core/config';
 import { DEFAULT_UI_THEME } from '~/constants';
 import { currentLocale, getRendererBundleHash } from '~/i18n/i18n';
 import log from 'electron-log';
+import { uiPageUrl } from '@/core/browser/protocols';
 
 const scopeLog = log.scope('UIHelpers');
 
@@ -23,9 +22,7 @@ export async function loadPage(wc: WebContents, page: string, query: Record<stri
     scopeLog.debug(`Loading page: ${finalUrl}`);
     await wc.loadURL(finalUrl).catch(() => {});
   } else {
-    await wc
-      .loadFile(path.join(RENDERER_FOLDER, page, 'index.html'), { query: finalQuery })
-      .catch(() => {});
+    await wc.loadURL(uiPageUrl(page, finalQuery)).catch(() => {});
   }
 }
 

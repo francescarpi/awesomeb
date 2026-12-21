@@ -20,6 +20,8 @@ import type {
 import log from 'electron-log';
 import { CertificateError } from '@/core/tab/certificate-error';
 import { SafeBrowsingWarning } from '@/core/tab/safe-browsing-warning';
+import { isWebUrl } from '@/core/tab/helpers';
+import { DISPLAY_CAPTURE_PERMISSION } from '@/core/permissions/constants';
 
 const scopeLog = log.scope('TabIPC');
 
@@ -235,7 +237,9 @@ export function setupTabIPC(browser: Browser) {
       const callback = request[3];
 
       callback(value);
-      permissions.set(host, permission, value);
+      if (permission !== DISPLAY_CAPTURE_PERMISSION) {
+        permissions.set(host, permission, value);
+      }
       tab.tab.resolvePermissionRequest();
       win.modal.close();
 
@@ -262,6 +266,11 @@ export function setupTabIPC(browser: Browser) {
     browser,
     [tabChecker],
     async ({ tab, url }) => {
+      if (!isWebUrl(url)) {
+        scopeLog.warn(`Refused to open a tab preview for ${String(url)}`);
+        return;
+      }
+
       if (tab.window.floatingTabContentShown?.tab === tab.tab) {
         await browser.openURL(url, {
           targetId: `desktop-${tab.desktop.id}`,

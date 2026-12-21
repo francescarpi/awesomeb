@@ -9,6 +9,7 @@ import Title from '#/components/common/Title.astro';
 </Modal>
 
 <script>
+  import { escapeHtml } from '~/utils/html';
   import { Renderer, h, getSearchParams, confirmButtons, modalFooter } from '#/scripts';
   const { winId, searchParams } = getSearchParams();
   const tabId = parseInt(searchParams.get('tabId') as string, 10);
@@ -20,7 +21,7 @@ import Title from '#/components/common/Title.astro';
   });
 
   const t = await abI18n.t({ winId }, [
-    { key: 'pages:clientCertificate.message', params: { url } },
+    { key: 'pages:clientCertificate.message', params: { url: escapeHtml(url) } },
   ]);
 
   const { vnode: btns, registerEvents: registerBtnsEvents } = await confirmButtons({

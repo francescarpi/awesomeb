@@ -113,11 +113,36 @@ export function internalPageChecker(
 }
 
 //--------------------------------------------------------------------------------
+export function isInternalSender(browser: Browser, event: IpcMainInvokeEvent): boolean {
+  return browser.isInternalSession(event.sender?.session);
+}
+
+//--------------------------------------------------------------------------------
+export function internalSenderChecker(
+  browser: Browser,
+  event: IpcMainInvokeEvent,
+  _args: Record<string, unknown>,
+): Record<string, never> | null {
+  if (!isInternalSender(browser, event)) {
+    scopeLog.warn(`[InternalSenderChecker] Rejected sender ${event.sender?.id}`);
+    return null;
+  }
+  return {};
+}
+
+//--------------------------------------------------------------------------------
 export function windowChecker(
   browser: Browser,
-  _event: IpcMainInvokeEvent,
+  event: IpcMainInvokeEvent,
   args: Record<string, unknown>,
 ): { win: Window } | null {
+  if (!isInternalSender(browser, event)) {
+    scopeLog.warn(
+      `[WindowChecker] Rejected sender ${event.sender?.id} outside the internal session`,
+    );
+    return null;
+  }
+
   const { winId } = args as { winId?: TWindowId };
   if (!winId) {
     scopeLog.warn(`[WindowChecker] Missing window ID`);
@@ -264,6 +289,10 @@ export function tabChecker(
 
   if (args.tabId) {
     tab = browser.getTab(args.tabId as TTabId);
+    if (tab && !isInternalSender(browser, event) && tab.tab.webContentsId !== event.sender.id) {
+      scopeLog.warn(`[TabChecker] WebContents ${event.sender.id} cannot act on Tab ${tab.tab.id}`);
+      return null;
+    }
   } else {
     tab = browser.getTabByWebContentsId(event.sender.id);
   }
@@ -411,12 +440,11 @@ export function multiConditional(
 // Suffixes that mark a URL as the welcome page. The pathname of the welcome
 // webContents can legitimately end in any of these depending on how it was
 // loaded:
-//   /welcome             -> dev, Astro returns a path without trailing slash
-//                           (e.g. http://localhost:4321/welcome?theme=...)
-//   /welcome/            -> dev, hypothetical trailing-slash form
-//   /welcome/index.html  -> production, loadFile() builds a file:// URL
-//                           with the full path on disk
-const WELCOME_PATH_SUFFIXES = ['/welcome', '/welcome/', '/welcome/index.html'] as const;
+//   /welcome   -> dev, Astro returns a path without trailing slash
+//                 (e.g. http://localhost:4321/welcome?theme=...)
+//   /welcome/  -> production, served by the UI protocol
+//                 (e.g. awesomeb-ui://app/welcome/?theme=...)
+const WELCOME_PATH_SUFFIXES = ['/welcome', '/welcome/'] as const;
 
 export function welcomeWindowChecker(
   browser: Browser,

@@ -12,7 +12,14 @@ type OnListener = (event: IpcMainEvent, ...args: unknown[]) => void;
 const handlers = new Map<string, InvokeHandler>();
 const onHandlers = new Map<string, OnListener>();
 
-const fakeEvent = { sender: { id: 1 } } as unknown as IpcMainInvokeEvent;
+const fakeEvent = {
+  sender: {
+    id: 1,
+    get session() {
+      return partitions.internal.ses;
+    },
+  },
+} as unknown as IpcMainInvokeEvent;
 
 function makeUrlBookmark(overrides: Partial<IBookmark> = {}): IBookmark {
   return {

@@ -54,7 +54,7 @@ describe('Welcome IPC', () => {
     test('shows the window when the URL is the welcome page and the id matches', async () => {
       const handler = handlers.get('welcome:ready')!;
       await new Promise<void>((resolve) => {
-        handler(makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 7), {});
+        handler(makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 7), {});
         resolve();
       });
 
@@ -74,7 +74,7 @@ describe('Welcome IPC', () => {
     test('does not show the window when the webContents id does not match', async () => {
       const handler = handlers.get('welcome:ready')!;
       await new Promise<void>((resolve) => {
-        handler(makeEvent('file:///path/to/welcome/index.html', 999), {});
+        handler(makeEvent('awesomeb-ui://app/welcome/', 999), {});
         resolve();
       });
 
@@ -85,7 +85,7 @@ describe('Welcome IPC', () => {
       browser.setWelcomeWindow(null);
       const handler = handlers.get('welcome:ready')!;
       await new Promise<void>((resolve) => {
-        handler(makeEvent('file:///path/to/welcome/index.html', 7), {});
+        handler(makeEvent('awesomeb-ui://app/welcome/', 7), {});
         resolve();
       });
 
