@@ -577,12 +577,15 @@ for i in $(seq 1 20); do
   if [ "$PAGES" = "1" ]; then READY=1; break; fi
 done
 
-# 4. Confirm the page belongs to THIS build, not a leftover bundle.
-TARGET_URL=$(curl -s --max-time 3 "http://127.0.0.1:$PORT/json/list" 2>/dev/null \
-  | jq -r '.[] | select(.type == "page") | .url' 2>/dev/null)
+# 4. Confirm the DevTools port belongs to THIS build, not another instance.
+VERSION=$(node -p "require('./package.json').version")
+LISTENER=$(lsof -nP -iTCP:$PORT -sTCP:LISTEN -t 2>/dev/null)
+USER_AGENT=$(curl -s --max-time 3 "http://127.0.0.1:$PORT/json/version" 2>/dev/null \
+  | jq -r '."User-Agent"' 2>/dev/null)
 
 if [ "$READY" = "1" ] && ps -p $PID > /dev/null 2>&1 \
-   && echo "$TARGET_URL" | grep -q "release/mac-arm64"; then
+   && [ "$LISTENER" = "$PID" ] \
+   && echo "$USER_AGENT" | grep -qF "AwesomeB/$VERSION"; then
   echo "APP LAUNCHED OK"
 else
   echo "APP FAILED TO LAUNCH"
@@ -609,8 +612,13 @@ rm -rf "$HOME/.awesomeb-$TAG" "/tmp/ab-$TAG" "/tmp/ab-$TAG.log"
   operator's real `~/.awesomeb` store open to the test.
 - **Do NOT skip `rm -rf release`** — an interrupted build can leave a
   runnable but stale bundle that the launch check would happily validate.
-- The `url` of the page target must contain `release/mac-arm64` — that is what
-  proves the app that launched is the bundle you just built.
+- **Do NOT check the page target's `url` for `release/mac-arm64`.** The
+  views are served from the `awesomeb-ui://app/...` protocol, so the URL never
+  contains the bundle path and the check always fails on a healthy app. The
+  proof that the bundle you just built answered is that the process listening
+  on the DevTools port is the `$PID` you launched from `release/mac-arm64`,
+  and that `/json/version` reports `AwesomeB/<package.json version>` in its
+  `User-Agent`.
 
 If the app fails to launch, check the log for `Could not load the "<module>"
 module using the <platform> runtime`. That is a missing packaged dependency —
@@ -811,7 +819,8 @@ Never auto-resolve. Never bypass hooks.
   `page` target instead.
 - **Validating a stale bundle** — an interrupted build can leave a runnable
   but outdated `release/` artifact. `rm -rf release` before building, and
-  assert the page target's `url` contains `release/mac-arm64`.
+  assert that the DevTools port listener is the launched `$PID` and that the
+  `User-Agent` of `/json/version` contains `AwesomeB/<new-version>`.
 - **Bumping `typescript` alone** — bump `@astrojs/ts-content-mapper` with it
   and run `pnpm tscheck`; a mismatch breaks `.astro` type checking.
 - **Basing the branch on the wrong base** — always `git checkout main` first.

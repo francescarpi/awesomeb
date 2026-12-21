@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.28.0-alpha - 2026-12-21
+
 - Clear the cookies, storage and cache of a website from the command palette or the lock icon in the address bar.
 - Fix private tabs granting camera, microphone, location and other permissions to websites without asking.
 - Fix websites opening local files or other non-web addresses as a tab preview without an Alt-click.
