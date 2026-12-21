@@ -504,12 +504,21 @@
   "certificateInfo": {
     "title": "Informació del certificat",
     "commonName": "Nom comú",
-    "issuerCountry": "País emissor",
-    "issuerOrganization": "Organització emissora",
-    "issuerCommonName": "Nom comú de l'emissor",
     "validFrom": "Vàlid des de",
     "validTo": "Vàlid fins",
-    "failed": "No s'ha pogut obtenir la informació del certificat."
+    "failed": "No s'ha pogut obtenir la informació del certificat.",
+    "issuedTo": "Emès per a",
+    "issuedBy": "Emès per",
+    "validity": "Validesa",
+    "organization": "Organització",
+    "country": "País",
+    "fingerprint": "Empremta SHA-256",
+    "copyFingerprint": "Copia l'empremta",
+    "expiresIn_one": "Caduca d'aquí a {{count}} dia",
+    "expiresIn_other": "Caduca d'aquí a {{count}} dies",
+    "expiresToday": "Caduca avui",
+    "expired": "Caducat",
+    "notYetValid": "Encara no és vàlid"
   },
   "tabContainers": {
     "collapsedTabs_one": "({{count}} pestanya col·lapsada)",

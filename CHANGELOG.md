@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- The certificate information dialog keeps its size while loading and shows who issued the certificate, when it expires and its SHA-256 fingerprint.
+
 ## 0.28.0-alpha - 2026-12-21
 
 - Clear the cookies, storage and cache of a website from the command palette or the lock icon in the address bar.

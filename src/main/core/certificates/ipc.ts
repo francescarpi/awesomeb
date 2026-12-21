@@ -1,4 +1,4 @@
-import { Browser, getPeerCertificate, Window } from '@/core';
+import { Browser, getPeerCertificate, toCertificateInfo, Window } from '@/core';
 import { createHandler, windowChecker, modalChecker } from '@/utils';
 import log from 'electron-log';
 
@@ -19,8 +19,8 @@ export function setupCertificatesIPC(browser: Browser) {
       }
 
       try {
-        const info = await getPeerCertificate(tabData.tab.url);
-        return info;
+        const cert = await getPeerCertificate(tabData.tab.url);
+        return toCertificateInfo(cert);
       } catch (error) {
         scopeLog.error(`Error fetching certificate info for URL ${tabData.tab.url}:`, error);
         return null;

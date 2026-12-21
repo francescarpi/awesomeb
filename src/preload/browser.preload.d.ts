@@ -1,5 +1,6 @@
 import type {
   TWindowId,
+  ICertificateInfo,
   TSplitDividerId,
   TEntityType,
   IEntity,
@@ -219,7 +220,7 @@ declare global {
 
   //--------------------------------------------------------------------------------------
   const abCertificates: {
-    info: (winId: TWindowId) => Promise<IPeerCertificate>;
+    info: (winId: TWindowId) => Promise<ICertificateInfo | null>;
   };
 
   //--------------------------------------------------------------------------------------
