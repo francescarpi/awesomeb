@@ -1,4 +1,6 @@
 export const INTERNAL_PROTOCOL = 'awesomeb';
+export const UI_PROTOCOL = 'awesomeb-ui';
+export const UI_HOST = 'app';
 
 export const ALLOWED_PAGES: string[] = [
   'bookmarks',

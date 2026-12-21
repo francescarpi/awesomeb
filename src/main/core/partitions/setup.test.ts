@@ -13,6 +13,7 @@ function fakeSession() {
     setPermissionCheckHandler: vi.fn(),
     on: vi.fn(),
     webRequest: { onBeforeSendHeaders: vi.fn() },
+    protocol: { isProtocolHandled: vi.fn(() => false), handle: vi.fn() },
     serviceWorkers: {
       on: vi.fn(),
       getWorkerFromVersionID: vi.fn(),
@@ -182,5 +183,18 @@ describe('syncPartitions', () => {
 
     expect(partitions.private.ses.setPermissionRequestHandler).toHaveBeenCalledTimes(1);
     expect(partitions.private.ses.serviceWorkers.on).not.toHaveBeenCalled();
+  });
+
+  test('serves only the extension popup failure page of the UI to a profile session', async () => {
+    await syncPartitions(browser, [
+      { name: 'Work', color: '#ff0000' },
+      { name: 'Popup Test', color: '#00ff00' },
+    ]);
+    const ses = partitions.get('persist:popup-test')!.ses;
+
+    const [scheme, handler] = vi.mocked(ses.protocol.handle).mock.calls[0];
+    expect(scheme).toBe('awesomeb-ui');
+    const response = await handler(new Request('awesomeb-ui://app/window/'));
+    expect(response.status).toBe(404);
   });
 });

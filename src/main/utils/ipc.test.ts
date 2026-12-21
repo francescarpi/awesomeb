@@ -26,20 +26,13 @@ describe('welcomeWindowChecker', () => {
   });
 
   describe('accepted welcome URLs', () => {
-    // Production loads the welcome page via loadFile, which yields a file:// URL
-    // pointing at the absolute path on disk. The pathname always ends with
-    // /welcome/index.html.
+    // Production loads the welcome page through the UI protocol, whose pathname
+    // is /welcome/.
     // Dev (Astro) returns http://localhost:4321/welcome?theme=... with no
     // trailing slash on the path; the pathname is just /welcome.
     test.each([
-      [
-        'production: file:// with full path and query',
-        'file:///Users/me/app/dist-electron/renderer/welcome/index.html?theme=cupcake',
-      ],
-      [
-        'production: file:// with full path, no query',
-        'file:///Users/me/app/dist-electron/renderer/welcome/index.html',
-      ],
+      ['production: UI protocol with query', 'awesomeb-ui://app/welcome/?theme=cupcake'],
+      ['production: UI protocol, no query', 'awesomeb-ui://app/welcome/'],
       ['dev: http with no trailing slash and query', 'http://localhost:4321/welcome?theme=cupcake'],
       ['dev: http with trailing slash and query', 'http://localhost:4321/welcome/?theme=cupcake'],
       ['dev: http with trailing slash, no query', 'http://localhost:4321/welcome/'],
@@ -58,16 +51,10 @@ describe('welcomeWindowChecker', () => {
   describe('rejected URLs', () => {
     test.each([
       ['another page (window)', 'http://localhost:4321/window?theme=cupcake'],
-      [
-        'another page (settings) via file://',
-        'file:///Users/me/app/dist-electron/renderer/settings/index.html?theme=cupcake',
-      ],
+      ['another page (settings) via the UI protocol', 'awesomeb-ui://app/settings/?theme=cupcake'],
       ['welcome as prefix of longer word (dev)', 'http://localhost:4321/welcome-page?x=1'],
       ['welcome as suffix of longer word (dev)', 'http://localhost:4321/foo-welcome?x=1'],
-      [
-        'welcome as prefix of longer word (file://)',
-        'file:///Users/me/app/dist-electron/renderer/welcome-fake/index.html',
-      ],
+      ['welcome as prefix of longer word (UI protocol)', 'awesomeb-ui://app/welcome-fake/'],
       ['chrome://settings (unrelated scheme)', 'chrome://settings/'],
       ['about:blank', 'about:blank'],
       ['empty path', 'http://localhost:4321'],
@@ -85,7 +72,7 @@ describe('welcomeWindowChecker', () => {
     test('rejects when no welcome window has been set', () => {
       const result = welcomeWindowChecker(
         browser,
-        makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 42),
+        makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 42),
         {},
       );
       expect(result).toBeNull();
@@ -95,7 +82,7 @@ describe('welcomeWindowChecker', () => {
       browser.setWelcomeWindow(fakeWelcomeWindow(42));
       const result = welcomeWindowChecker(
         browser,
-        makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 99),
+        makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 99),
         {},
       );
       expect(result).toBeNull();
@@ -114,7 +101,7 @@ describe('welcomeWindowChecker', () => {
     test('URL check happens first - good URL with no welcome window still rejects', () => {
       const result = welcomeWindowChecker(
         browser,
-        makeEvent('file:///path/to/welcome/index.html?theme=cupcake', 42),
+        makeEvent('awesomeb-ui://app/welcome/?theme=cupcake', 42),
         {},
       );
       expect(result).toBeNull();

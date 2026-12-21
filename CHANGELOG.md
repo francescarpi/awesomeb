@@ -21,6 +21,7 @@ GitHub release and of the update dialog in the app.
 - Keep permissions you grant to a secure website from applying to its insecure version, and ask before giving embedded content access to its storage.
 - Hide the address and title of your tabs from extensions without permission to see them, and keep extensions away from private tabs.
 - Fix passkeys letting a site use the credentials of a shared hosting domain such as github.io.
+- Stop local HTML files you open in AwesomeB from reading other files on your computer.
 
 ## 0.27.5-alpha - 2026-12-20
 

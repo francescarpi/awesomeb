@@ -440,12 +440,11 @@ export function multiConditional(
 // Suffixes that mark a URL as the welcome page. The pathname of the welcome
 // webContents can legitimately end in any of these depending on how it was
 // loaded:
-//   /welcome             -> dev, Astro returns a path without trailing slash
-//                           (e.g. http://localhost:4321/welcome?theme=...)
-//   /welcome/            -> dev, hypothetical trailing-slash form
-//   /welcome/index.html  -> production, loadFile() builds a file:// URL
-//                           with the full path on disk
-const WELCOME_PATH_SUFFIXES = ['/welcome', '/welcome/', '/welcome/index.html'] as const;
+//   /welcome   -> dev, Astro returns a path without trailing slash
+//                 (e.g. http://localhost:4321/welcome?theme=...)
+//   /welcome/  -> production, served by the UI protocol
+//                 (e.g. awesomeb-ui://app/welcome/?theme=...)
+const WELCOME_PATH_SUFFIXES = ['/welcome', '/welcome/'] as const;
 
 export function welcomeWindowChecker(
   browser: Browser,
