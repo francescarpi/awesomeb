@@ -358,7 +358,8 @@
         "title": "Ubicació de les baixades",
         "desc": "Estableix la ubicació per defecte on es baixaran els fitxers.",
         "location": "Ubicació",
-        "change": "Canvia"
+        "change": "Canvia",
+        "ask": "Pregunta on desar cada fitxer abans de baixar-lo"
       },
       "language": {
         "title": "Idioma",

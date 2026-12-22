@@ -358,7 +358,8 @@
         "title": "Download Location",
         "desc": "Set the default download location for files.",
         "location": "Location",
-        "change": "Change"
+        "change": "Change",
+        "ask": "Ask where to save each file before downloading"
       },
       "language": {
         "title": "Language",

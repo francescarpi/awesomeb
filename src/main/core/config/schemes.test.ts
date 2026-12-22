@@ -23,6 +23,7 @@ const validConfig = {
   uiTheme: 'cupcake',
   adBlockEnabled: true,
   safeBrowsingEnabled: true,
+  askBeforeDownload: true,
   aggressiveShortcuts: false,
 };
 
@@ -161,6 +162,12 @@ describe('ConfigScheme', () => {
     const config = { ...validConfig };
     delete (config as Record<string, unknown>).safeBrowsingEnabled;
     expect(ConfigScheme.parse(config).safeBrowsingEnabled).toBe(true);
+  });
+
+  test('missing askBeforeDownload is valid and defaults to true', () => {
+    const config = { ...validConfig };
+    delete (config as Record<string, unknown>).askBeforeDownload;
+    expect(ConfigScheme.parse(config).askBeforeDownload).toBe(true);
   });
 
   test('missing aggressiveShortcuts is valid and defaults to false', () => {

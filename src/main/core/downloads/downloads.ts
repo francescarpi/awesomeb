@@ -8,9 +8,11 @@ export class Downloads {
 
   constructor(private readonly _browser: Browser) {}
 
-  add(item: DownloadItem) {
-    this._downloads.set(item.getSavePath(), new Download(this._browser, item));
+  add(item: DownloadItem, savePath = item.getSavePath()): Download {
+    const download = new Download(this._browser, item, savePath);
+    this._downloads.set(savePath, download);
     this._browser.eventsChannel.emit('downloads:updated');
+    return download;
   }
 
   get(savePath: string): Download | null {

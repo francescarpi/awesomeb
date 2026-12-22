@@ -7,7 +7,7 @@ import {
 import { Actions } from 'electron-context-menu';
 import { EIcon, getIcon } from './utils';
 import { createColorImage } from '@/utils';
-import { Browser, partitions } from '@/core';
+import { Browser, config, partitions } from '@/core';
 import type { IWinDesConTab } from '~/types';
 import { MAX_SPLIT_TABS } from '~/constants';
 import { t } from '~/i18n';
@@ -32,7 +32,7 @@ export function tabWebContentsMenu(
     actions.separator(),
     actions.copyImage({}),
     actions.copyImageAddress({}),
-    actions.saveImage({}),
+    config.askBeforeDownload ? actions.saveImageAs({}) : actions.saveImage({}),
     actions.separator(),
     actions.learnSpelling(),
     actions.separator(),

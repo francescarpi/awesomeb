@@ -16,6 +16,7 @@ export class Download {
   constructor(
     private readonly _browser: Browser,
     private readonly _item: DownloadItem,
+    private readonly _savePath = _item.getSavePath(),
   ) {
     this._emitUpdate = debounce(
       () => this._browser.eventsChannel.emit('downloads:updated'),
@@ -76,7 +77,7 @@ export class Download {
   }
 
   get savePath(): string {
-    return this._item.getSavePath();
+    return this._savePath;
   }
 
   get fileName(): string {

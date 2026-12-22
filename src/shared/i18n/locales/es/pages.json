@@ -358,7 +358,8 @@
         "title": "Ubicación de las descargas",
         "desc": "Establece la ubicación predeterminada donde se descargarán los archivos.",
         "location": "Ubicación",
-        "change": "Cambiar"
+        "change": "Cambiar",
+        "ask": "Preguntar dónde guardar cada archivo antes de descargarlo"
       },
       "language": {
         "title": "Idioma",

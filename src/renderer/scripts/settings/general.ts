@@ -28,6 +28,7 @@ const KEYS = [
   'pages:settings.general.downloads.desc',
   'pages:settings.general.downloads.location',
   'pages:settings.general.downloads.change',
+  'pages:settings.general.downloads.ask',
   'pages:settings.general.language.title',
   'pages:settings.general.language.desc',
   'pages:settings.general.language.restartNote',
@@ -297,6 +298,17 @@ function renderDownloadLocation(
         t['pages:settings.general.downloads.change'],
       ),
     ),
+    h(
+      'label',
+      { class: 'flex items-center gap-2 cursor-pointer mt-3' },
+      h('input', {
+        id: 'ask-before-download',
+        type: 'checkbox',
+        class: 'toggle toggle-primary',
+        checked: config.askBeforeDownload ?? true,
+      }),
+      h('span', { class: 'text-sm' }, t['pages:settings.general.downloads.ask']),
+    ),
   );
 }
 
@@ -475,6 +487,10 @@ async function saveChanges(config: IConfig) {
   const safeBrowsingCheckbox = document.getElementById('safe-browsing-enabled') as HTMLInputElement;
   const safeBrowsingEnabled = safeBrowsingCheckbox.checked;
 
+  // Downloads
+  const askCheckbox = document.getElementById('ask-before-download') as HTMLInputElement;
+  const askBeforeDownload = askCheckbox.checked;
+
   const newConfig = {
     ...config,
     searchEngines,
@@ -484,6 +500,7 @@ async function saveChanges(config: IConfig) {
     locale,
     adBlockEnabled,
     safeBrowsingEnabled,
+    askBeforeDownload,
   };
   await abConfig.save(newConfig);
 }

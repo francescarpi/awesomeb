@@ -14,17 +14,136 @@ import { EDownloadStatus } from '~/types';
 import {
   desktopCapturer,
   webContents,
+  type BrowserWindow,
   type DisplayMediaRequestHandlerHandlerRequest,
+  type DownloadItem,
   type Session,
   type Streams,
 } from 'electron';
+import type { Download } from '@/core/downloads/download';
+import {
+  askWhereToSave,
+  canAskWhereToSave,
+  createTemporaryPath,
+  moveTemporaryFile,
+  removeTemporaryFile,
+  unusedPath,
+} from '@/core/downloads/save-questions';
 import { DISPLAY_CAPTURE_PERMISSION } from '@/core/permissions/constants';
 import type { IWinDesConTab } from '~/types';
 import log from 'electron-log';
-import path from 'path';
-import fs from 'fs';
 
 const scopeLog = log.scope('SessionEvents');
+
+function downloadHost(...urls: (string | undefined)[]): string {
+  for (const url of urls) {
+    try {
+      const { host, origin } = new URL(url?.replace(/^blob:/, '') ?? '');
+      if (host) return host;
+      if (origin !== 'null') return origin;
+    } catch {
+      continue;
+    }
+  }
+  return 'AwesomeB';
+}
+
+const DONE_STATUS = {
+  completed: EDownloadStatus.Completed,
+  interrupted: EDownloadStatus.Interrupted,
+  cancelled: EDownloadStatus.Cancelled,
+};
+
+function updateDownload(
+  download: Download,
+  item: DownloadItem,
+  state: 'progressing' | 'interrupted',
+) {
+  if (download.status === EDownloadStatus.Paused && !item.isPaused()) {
+    scopeLog.info(`Download resumed: ${item.getFilename()}`);
+    download.setStatus(EDownloadStatus.InProgress);
+  }
+
+  if (download.status === EDownloadStatus.Idle) {
+    download.setStatus(EDownloadStatus.InProgress);
+  }
+
+  if (state === 'interrupted') {
+    scopeLog.warn(`Download interrupted: ${item.getFilename()}`);
+    download.setStatus(EDownloadStatus.Interrupted);
+    return;
+  }
+
+  if (item.isPaused()) {
+    scopeLog.info(`Download paused: ${item.getFilename()}`);
+    download.setStatus(EDownloadStatus.Paused);
+    return;
+  }
+
+  download.setReceivedBytes(item.getReceivedBytes());
+}
+
+async function downloadAfterAsking(
+  browser: Browser,
+  item: DownloadItem,
+  { folder, host, window }: { folder: string; host: string; window: BrowserWindow | null },
+) {
+  const fileName = item.getFilename();
+  const temporaryPath = createTemporaryPath(folder);
+  item.setSavePath(temporaryPath);
+
+  let download: Download | null = null;
+  let finished: keyof typeof DONE_STATUS | null = null;
+
+  const finish = async () => {
+    if (!finished) return;
+    if (!download) {
+      if (finished !== 'completed') await removeTemporaryFile(temporaryPath);
+      return;
+    }
+    if (finished !== 'completed') {
+      await removeTemporaryFile(temporaryPath);
+      download.setStatus(DONE_STATUS[finished]);
+      return;
+    }
+    try {
+      await moveTemporaryFile(temporaryPath, download.savePath);
+      download.setReceivedBytes(item.getReceivedBytes());
+      download.setStatus(EDownloadStatus.Completed);
+    } catch (error) {
+      scopeLog.error(`Could not save ${fileName} to ${download.savePath}: ${error}`);
+      await removeTemporaryFile(temporaryPath);
+      download.setStatus(EDownloadStatus.Interrupted);
+    }
+  };
+
+  item.on('updated', (_event, state) => {
+    if (download) updateDownload(download, item, state);
+  });
+  item.on('done', (_event, state) => {
+    finished = state;
+    void finish();
+  });
+
+  const message = t('notifications:saveDownload.message', { host, fileName });
+  const target = await askWhereToSave({
+    window,
+    options: () => ({ defaultPath: unusedPath(folder, fileName), title: message, message }),
+    isNeeded: () => finished === null || finished === 'completed',
+  }).catch((error) => {
+    scopeLog.error(`Could not ask where to save ${fileName}: ${error}`);
+    return null;
+  });
+
+  if (!target) {
+    if (!finished) item.cancel();
+    await removeTemporaryFile(temporaryPath);
+    return;
+  }
+
+  download = browser.downloads.add(item, target);
+  await finish();
+}
 
 export function registerSessionEvents(browser: Browser, ses: Session) {
   // ----------------------------------------------------------------------------------------------- //
@@ -54,76 +173,29 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
     }
 
     const downloadsFolder = config.getProperty('downloadsFolder');
-    const filePath = path.join(downloadsFolder, item.getFilename());
 
-    // Check if file already exists and modify the filename if necessary adding a number suffix
-    let savePath = filePath;
-    let fileIndex = 1;
-    const fileExtension = path.extname(item.getFilename());
-    const fileNameWithoutExt = path.basename(item.getFilename(), fileExtension);
-
-    while (fs.existsSync(savePath)) {
-      savePath = path.join(downloadsFolder, `${fileNameWithoutExt} (${fileIndex})${fileExtension}`);
-      fileIndex++;
+    if (!config.askBeforeDownload) {
+      item.setSavePath(unusedPath(downloadsFolder, item.getFilename()));
+      const download = browser.downloads.add(item);
+      item.on('updated', (_event, state) => updateDownload(download, item, state));
+      item.on('done', (_event, state) => download.setStatus(DONE_STATUS[state]));
+      return;
     }
 
-    item.setSavePath(savePath);
+    if (!canAskWhereToSave()) {
+      scopeLog.warn(`Cancelled download of ${item.getFilename()}: too many pending questions`);
+      item.cancel();
+      notification(
+        t('notifications:downloadsTooMany.title'),
+        t('notifications:downloadsTooMany.body', { fileName: item.getFilename() }),
+      );
+      return;
+    }
 
-    browser.downloads.add(item);
-
-    item.on('updated', (_event, state) => {
-      const download = browser.downloads.get(savePath);
-      if (!download) {
-        scopeLog.error(
-          `FromSessionEvents: Download not found in browser for path ${savePath} during update.`,
-        );
-        return;
-      }
-
-      if (download.status === EDownloadStatus.Paused && !item.isPaused()) {
-        scopeLog.info(`Download resumed: ${item.getFilename()}`);
-        download.setStatus(EDownloadStatus.InProgress);
-      }
-
-      if (download.status === EDownloadStatus.Idle) {
-        download.setStatus(EDownloadStatus.InProgress);
-      }
-
-      if (state === 'interrupted') {
-        scopeLog.warn(`Download interrupted: ${item.getFilename()}`);
-        download.setStatus(EDownloadStatus.Interrupted);
-        return;
-      }
-
-      if (item.isPaused()) {
-        scopeLog.info(`Download paused: ${item.getFilename()}`);
-        download.setStatus(EDownloadStatus.Paused);
-        return;
-      }
-
-      download.setReceivedBytes(item.getReceivedBytes());
-    });
-
-    item.on('done', (_event, state) => {
-      const download = browser.downloads.get(savePath);
-      if (!download) {
-        scopeLog.error(
-          `FromSessionEvents: Download not found in browser for path ${savePath} during update.`,
-        );
-        return;
-      }
-
-      switch (state) {
-        case 'completed':
-          download.setStatus(EDownloadStatus.Completed);
-          return;
-        case 'interrupted':
-          download.setStatus(EDownloadStatus.Interrupted);
-          return;
-        case 'cancelled':
-          download.setStatus(EDownloadStatus.Cancelled);
-          return;
-      }
+    await downloadAfterAsking(browser, item, {
+      folder: downloadsFolder,
+      host: downloadHost(item.getURL(), wc?.getURL()),
+      window: tabData?.window.bw ?? null,
     });
   });
 

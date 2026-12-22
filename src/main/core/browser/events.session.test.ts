@@ -1,10 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import * as electron from 'electron';
-import type { DisplayMediaRequestHandlerHandlerRequest, Session, WebContents } from 'electron';
-import { Browser, config, partitions, permissions, Window } from '@/core';
+import type {
+  DisplayMediaRequestHandlerHandlerRequest,
+  SaveDialogReturnValue,
+  Session,
+  WebContents,
+} from 'electron';
+import { adblocker, Browser, config, partitions, permissions, Window } from '@/core';
 import { safeBrowsing } from '@/core/safe-browsing';
 import { handleDisplayMediaRequest, registerSessionEvents } from '@/core/browser/events.session';
-import type { IWinDesConTab } from '~/types';
+import { EDownloadStatus, type IWinDesConTab } from '~/types';
 
 type TCheckHandler = (
   webContents: unknown,
@@ -25,6 +33,11 @@ function registerCheckHandler(): TCheckHandler {
   registerSessionEvents(new Browser(), ses);
   return checkHandler!;
 }
+
+beforeEach(() => {
+  vi.spyOn(adblocker, 'enable').mockResolvedValue();
+  vi.spyOn(adblocker, 'init').mockResolvedValue();
+});
 
 describe('Session permission check handler', () => {
   afterEach(() => {
@@ -303,17 +316,33 @@ describe('Session download handler', () => {
   let onDownload: (event: unknown, item: unknown, wc: unknown) => Promise<void>;
 
   function downloadItem(chain: string[]) {
+    let savePath = '';
+    const listeners = new Map<string, (event: unknown, state: string) => void>();
     return {
       getFilename: () => 'invoice.pdf.exe',
       getURL: () => chain[chain.length - 1],
       getURLChain: () => chain,
       cancel: vi.fn(),
-      setSavePath: vi.fn(),
-      on: vi.fn(),
+      setSavePath: vi.fn((value: string) => {
+        savePath = value;
+      }),
+      getSavePath: () => savePath,
+      setSaveDialogOptions: vi.fn(),
+      getTotalBytes: () => 10,
+      getReceivedBytes: () => 10,
+      isPaused: () => false,
+      on: (name: string, fn: (event: unknown, state: string) => void) => listeners.set(name, fn),
+      once: vi.fn(),
+      emit: (name: string, state: string) => listeners.get(name)?.({}, state),
     };
   }
 
+  function askBeforeDownload(ask: boolean) {
+    vi.spyOn(config, 'askBeforeDownload', 'get').mockReturnValue(ask);
+  }
+
   beforeEach(async () => {
+    askBeforeDownload(false);
     browser = new Browser();
     partitions.init();
     browser.createWindow(1).createDefaultDesktops();
@@ -374,5 +403,107 @@ describe('Session download handler', () => {
 
     expect(item.cancel).not.toHaveBeenCalled();
     expect(item.setSavePath).toHaveBeenCalled();
+  });
+
+  describe('when asking where to save', () => {
+    let folder: string;
+    let answers: ((filePath: string | null) => void)[];
+
+    beforeEach(() => {
+      folder = fs.mkdtempSync(path.join(os.tmpdir(), 'awesomeb-downloads-'));
+      answers = [];
+      askBeforeDownload(true);
+      const getProperty = config.getProperty.bind(config);
+      vi.spyOn(config, 'getProperty').mockImplementation(((key: 'downloadsFolder') =>
+        key === 'downloadsFolder' ? folder : getProperty(key)) as never);
+      vi.spyOn(safeBrowsing, 'check').mockReturnValue(null);
+      electron.dialog.showSaveDialog = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            answers.push((filePath) =>
+              resolve({ canceled: !filePath, filePath: filePath ?? '' } as SaveDialogReturnValue),
+            );
+          }),
+      ) as never;
+    });
+
+    afterEach(() => {
+      fs.rmSync(folder, { recursive: true, force: true });
+    });
+
+    function start() {
+      const item = downloadItem(['https://cdn.example.com/file']);
+      const settled = onDownload({}, item, undefined);
+      return { item, settled };
+    }
+
+    function finish(item: ReturnType<typeof downloadItem>) {
+      fs.writeFileSync(item.getSavePath(), 'content');
+      item.emit('done', 'completed');
+    }
+
+    test('downloads to a temporary file and moves it to the chosen path', async () => {
+      const { item, settled } = start();
+      expect(item.getSavePath()).toMatch(/\.awdownload$/);
+      finish(item);
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      expect(browser.downloads.all).toHaveLength(0);
+
+      const target = path.join(folder, 'chosen.exe');
+      answers[0](target);
+      await settled;
+
+      expect(fs.readdirSync(folder)).toEqual(['chosen.exe']);
+      expect(browser.downloads.get(target)?.status).toBe(EDownloadStatus.Completed);
+    });
+
+    test('moves the file when it finishes after the answer', async () => {
+      const { item, settled } = start();
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      const target = path.join(folder, 'chosen.exe');
+      answers[0](target);
+      await settled;
+      expect(browser.downloads.get(target)?.status).toBe(EDownloadStatus.Idle);
+
+      finish(item);
+      await vi.waitFor(() =>
+        expect(browser.downloads.get(target)?.status).toBe(EDownloadStatus.Completed),
+      );
+      expect(fs.readdirSync(folder)).toEqual(['chosen.exe']);
+    });
+
+    test('leaves nothing behind when the question is cancelled', async () => {
+      const finished = start();
+      finish(finished.item);
+      const running = start();
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      answers[0](null);
+      await vi.waitFor(() => expect(answers).toHaveLength(2));
+      answers[1](null);
+      await Promise.all([finished.settled, running.settled]);
+
+      expect(running.item.cancel).toHaveBeenCalled();
+      expect(fs.readdirSync(folder)).toEqual([]);
+      expect(browser.downloads.all).toHaveLength(0);
+    });
+
+    test('asks one question at a time and limits how many can wait', async () => {
+      const started = Array.from({ length: 11 }, start);
+      await vi.waitFor(() => expect(answers).toHaveLength(1));
+      expect(started[9].item.cancel).not.toHaveBeenCalled();
+      expect(started[10].item.cancel).toHaveBeenCalled();
+
+      for (let index = 0; index < 10; index++) {
+        await vi.waitFor(() => expect(answers).toHaveLength(index + 1));
+        answers[index](null);
+      }
+      await Promise.all(started.map(({ settled }) => settled));
+
+      const next = start();
+      await vi.waitFor(() => expect(answers).toHaveLength(11));
+      expect(next.item.cancel).not.toHaveBeenCalled();
+      answers[10](null);
+      await next.settled;
+    });
   });
 });

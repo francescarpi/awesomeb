@@ -48,6 +48,13 @@
     "title": "Descarga completada",
     "body": "El archivo \"{{fileName}}\" se ha descargado correctamente."
   },
+  "downloadsTooMany": {
+    "title": "Demasiadas descargas",
+    "body": "No se ha descargado \"{{fileName}}\". Responde antes a las ventanas de descarga pendientes."
+  },
+  "saveDownload": {
+    "message": "{{host}} quiere descargar \"{{fileName}}\""
+  },
   "downloadBlocked": {
     "title": "Descarga bloqueada",
     "body": "No se ha descargado \"{{fileName}}\" porque viene de una web peligrosa."
