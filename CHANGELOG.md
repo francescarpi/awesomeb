@@ -11,6 +11,14 @@ GitHub release and of the update dialog in the app.
 
 - Themes have their own section on the extensions page, separate from the other extensions.
 - Open the extensions page from the new Tools menu.
+- Fix a website being able to run code in the browser interface through its page title, when hovering its tab or listing the tab marks.
+- Show the address bar as not secure on `http` pages and on pages whose invalid certificate you accepted.
+- Fix websites reading your installed fonts or knowing when you are away from the computer without permission.
+- Ask for permission for each external application a website wants to open, instead of once for all of them.
+- Check downloads started from pop-up windows against Safe Browsing and show them in the downloads list.
+- Block websites from opening AwesomeB's internal pages, private extension pages and `data:` pages in a new tab.
+- Permission requests can no longer be accepted by accident with a key press right as they appear.
+- Ignore oversized website icons.
 
 ## 0.28.1-alpha - 2026-12-21
 

@@ -183,9 +183,8 @@ export function setupTabIPC(browser: Browser) {
     'on',
     browser,
     [tabChecker, certificateErrorChecker],
-    async ({ certificateError, tab }) => {
-      certificateError.callback(true);
-      tab.tab.cleanCertificateError();
+    async ({ tab }) => {
+      tab.tab.trustCertificateError();
     },
   );
 

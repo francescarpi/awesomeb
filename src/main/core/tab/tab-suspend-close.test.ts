@@ -135,7 +135,6 @@ describe('Tab suspend and close cleanup', () => {
 
     expect(callback).toHaveBeenCalledWith(false);
     expect(tab.certificateError).toBeNull();
-    expect(tab.safe).toBe(true);
   });
 
   test('suspending cancels pending auth, certificate and permission requests', async () => {

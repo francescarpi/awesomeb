@@ -99,6 +99,30 @@ describe('Session permission check handler for prompted permissions', () => {
   );
 });
 
+describe('Session permission check handler defaults', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test.each([
+    'local-fonts',
+    'idle-detection',
+    'local-network-access',
+    'loopback-network',
+    'hid',
+    'serial',
+    'usb',
+    'some-future-permission',
+  ])('denies %s until the user grants it', (name) => {
+    const get = vi.spyOn(permissions, 'get').mockReturnValue(null);
+    const check = registerCheckHandler();
+
+    expect(check(null, name, 'https://evil.example.com')).toBe(false);
+    get.mockReturnValue(true);
+    expect(check(null, name, 'https://evil.example.com')).toBe(true);
+  });
+});
+
 describe('Session permission check handler keys', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -145,6 +169,53 @@ describe('Session permission request handler', () => {
     );
 
     expect(callback).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('External protocol requests', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('a grant for one protocol does not open another one', async () => {
+    const browser = new Browser();
+    partitions.init();
+    const window = browser.createWindow(1);
+    window.createDefaultDesktops();
+    const { tab } = (await browser.openURL('https://shop.example.com', { selectTab: true }))!;
+    vi.spyOn(permissions, 'get').mockImplementation((_host, name) =>
+      name === 'openExternal:mailto' || name === 'openExternal' ? true : null,
+    );
+    const open = vi.spyOn(window.modal, 'open');
+    let handler: ((...args: unknown[]) => Promise<void>) | null = null;
+    registerSessionEvents(browser, {
+      setDisplayMediaRequestHandler: () => undefined,
+      on: () => undefined,
+      setPermissionRequestHandler: (fn: (...args: unknown[]) => Promise<void>) => {
+        handler = fn;
+      },
+      setPermissionCheckHandler: () => undefined,
+    } as unknown as Session);
+    const wc = { id: tab.webContentsId, getURL: () => 'https://shop.example.com/' };
+    const request = (externalURL: string, callback: (granted: boolean) => void) =>
+      handler!(wc, 'openExternal', callback, {
+        externalURL,
+        requestingUrl: 'https://shop.example.com/',
+      });
+
+    const mail = vi.fn();
+    await request('mailto:a@example.com', mail);
+    expect(mail).toHaveBeenCalledWith(true);
+
+    const other = vi.fn();
+    await request('Ms-Danger:run', other);
+    expect(other).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(
+      'request-permission',
+      expect.objectContaining({
+        query: expect.objectContaining({ permission: 'openExternal:ms-danger' }),
+      }),
+    );
   });
 });
 
@@ -275,6 +346,23 @@ describe('Session download handler', () => {
     expect(item.setSavePath).not.toHaveBeenCalled();
     expect(add).not.toHaveBeenCalled();
   });
+
+  test.each([{ id: 999999 }, undefined])(
+    'checks and lists downloads that do not come from a tab',
+    async (wc) => {
+      const check = vi.spyOn(safeBrowsing, 'check').mockReturnValue('blocklist');
+      const add = vi.spyOn(browser.downloads, 'add').mockImplementation(() => undefined as never);
+      const blocked = downloadItem(['https://evil.example.com/get']);
+
+      await onDownload({}, blocked, wc);
+      expect(blocked.cancel).toHaveBeenCalled();
+
+      check.mockReturnValue(null);
+      const allowed = downloadItem(['https://cdn.example.com/file']);
+      await onDownload({}, allowed, wc);
+      expect(add).toHaveBeenCalledWith(allowed);
+    },
+  );
 
   test('saves a download from a safe URL', async () => {
     const tab = (await browser.openURL('https://shop.example.com'))!;

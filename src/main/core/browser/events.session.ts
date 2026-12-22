@@ -1,4 +1,11 @@
-import { ALLOWED_PERMISSIONS, Browser, config, permissionKey, permissions } from '@/core';
+import {
+  ALLOWED_PERMISSIONS,
+  Browser,
+  config,
+  HARMLESS_CHECK_PERMISSIONS,
+  permissionKey,
+  permissions,
+} from '@/core';
 import { withSystemLocationAccess } from '@/core/geolocation/system-location';
 import { safeBrowsing } from '@/core/safe-browsing';
 import { notification } from '@/core/browser/helpers';
@@ -30,13 +37,8 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
 
   // ----------------------------------------------------------------------------------------------- //
   ses.on('will-download', async (_event, item, wc) => {
-    const tabData = browser.getTabByWebContentsId(wc.id);
-    if (!tabData) {
-      scopeLog.error(`Tab not found for WebContents ID ${wc.id} during will-download.`);
-      return;
-    }
-
-    scopeLog.info(`Download: ${item.getFilename()} from tab: ${tabData.tab.id}`);
+    const tabData = wc ? browser.getTabByWebContentsId(wc.id) : null;
+    scopeLog.info(`Download: ${item.getFilename()} from tab: ${tabData?.tab.id ?? 'none'}`);
 
     const threat = [...item.getURLChain(), item.getURL()]
       .map((url) => safeBrowsing.check(url))
@@ -126,7 +128,8 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
   });
 
   // ----------------------------------------------------------------------------------------------- //
-  ses.setPermissionRequestHandler(async (webContents, permission, requestCallback, details) => {
+  ses.setPermissionRequestHandler(async (webContents, requested, requestCallback, details) => {
+    const permission = storedPermissionName(requested, details);
     const callback =
       permission === 'geolocation' ? withSystemLocationAccess(requestCallback) : requestCallback;
 
@@ -183,22 +186,26 @@ export function registerSessionEvents(browser: Browser, ses: Session) {
 
   // ----------------------------------------------------------------------------------------------- //
   ses.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => {
-    const decide = STORED_CHECK_PERMISSIONS[permission];
-    if (!decide) {
-      return permission !== 'deprecated-sync-clipboard-read';
+    if (HARMLESS_CHECK_PERMISSIONS.has(permission)) {
+      return true;
+    }
+
+    if (permission === 'deprecated-sync-clipboard-read') {
+      return false;
     }
 
     const host = permissionKey(requestingOrigin);
-    return decide(host ? permissions.get(host, permission) : null);
+    const stored = host ? permissions.get(host, permission) : null;
+    return permission === 'geolocation' ? stored !== false : stored === true;
   });
 }
 
-const STORED_CHECK_PERMISSIONS: Record<string, (stored: boolean | null) => boolean> = {
-  geolocation: (stored) => stored !== false,
-  'clipboard-read': (stored) => stored === true,
-  media: (stored) => stored === true,
-  notifications: (stored) => stored === true,
-};
+function storedPermissionName(permission: string, details: unknown): string {
+  if (permission !== 'openExternal') return permission;
+  const { externalURL } = (details ?? {}) as { externalURL?: string };
+  const scheme = /^([a-z][a-z\d+.-]*):/i.exec(externalURL ?? '')?.[1];
+  return scheme ? `openExternal:${scheme.toLowerCase()}` : permission;
+}
 
 function promptTabPermission(
   browser: Browser,

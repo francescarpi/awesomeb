@@ -152,10 +152,12 @@ import Base from '#/layouts/Base.astro';
     for (const mark of marks) {
       const markElement = document.createElement('div');
       markElement.className = 'flex items-center gap-2';
-      markElement.innerHTML = `
-        <span class="text-primary">${mark.trigger}</span>
-        <p>${mark.title}</p>
-      `;
+      const trigger = document.createElement('span');
+      trigger.className = 'text-primary';
+      trigger.textContent = mark.trigger;
+      const title = document.createElement('p');
+      title.textContent = mark.title;
+      markElement.append(trigger, title);
       marksContainer.appendChild(markElement);
     }
   }

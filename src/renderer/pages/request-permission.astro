@@ -25,6 +25,7 @@ import Title from '#/components/common/Title.astro';
 
   const { vnode: btns, registerEvents: registerBtnsEvents } = await confirmButtons({
     winId,
+    confirmDelayMs: 500,
     onConfirm: () => {
       abTabs.grantPermission(winId, tabId, true);
     },

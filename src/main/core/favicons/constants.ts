@@ -10,3 +10,6 @@ export const FAVICON_DAYS_EXPIRATION = 90 * 24 * 60 * 60 * 1000;
 export const ICO_MIME_TYPES = new Set(['image/x-icon', 'image/vnd.microsoft.icon', 'image/ico']);
 
 export const NORMALIZED_SIZE = 32;
+
+export const MAX_FAVICON_BYTES = 5 * 1024 * 1024;
+export const MAX_FAVICON_PIXELS = 4096 * 4096;

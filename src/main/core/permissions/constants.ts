@@ -18,6 +18,23 @@ export const ALLOWED_PERMISSIONS: string[] = [
   'background-fetch',
 ];
 
+export const HARMLESS_CHECK_PERMISSIONS: ReadonlySet<string> = new Set([
+  ...ALLOWED_PERMISSIONS,
+  'automatic-fullscreen',
+  'display-capture',
+  'fileSystem',
+  'keyboardLock',
+  'mediaKeySystem',
+  'periodic-background-sync',
+  'persistent-storage',
+  'pointerLock',
+  'screen-wake-lock',
+  'speaker-selection',
+  'storage-access',
+  'system-wake-lock',
+  'top-level-storage-access',
+]);
+
 export const DISPLAY_CAPTURE_PERMISSION = 'display-capture';
 
 export function permissionKey(url: string): string | null {

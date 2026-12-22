@@ -182,11 +182,11 @@ function renderTab(winId: TWindowId, t: ITab): VNode {
 }
 
 function buildTabVNode(winId: TWindowId, t: ITab): VNode {
-  let tooltip = `<b>${t.title}</b>`;
+  let tooltip = t.title.replace(/\s+/g, ' ');
   if (t.url) {
     try {
       const parsed = new URL(t.url);
-      tooltip += `<span>${parsed.hostname}</span>`;
+      tooltip += `\n${parsed.hostname}`;
     } catch {
       // Nothing
     }

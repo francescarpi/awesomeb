@@ -5,7 +5,7 @@ import { Window } from '@/core';
 export class CertificateError extends UIPageView {
   constructor(
     private readonly tab: Tab,
-    url: string,
+    public readonly url: string,
     error: string,
     public readonly callback: (isTrusted: boolean) => void,
   ) {

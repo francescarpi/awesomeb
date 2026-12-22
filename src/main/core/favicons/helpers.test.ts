@@ -459,4 +459,26 @@ describe('bufferToDataUrl', () => {
     expect(url.startsWith('data:image/svg+xml;base64,')).toBe(true);
     expect(url).toBe(`data:image/svg+xml;base64,${buffer.toString('base64')}`);
   });
+
+  test.each(['file:///etc/hosts', 'data:image/png;base64,AA', 'awesomeb://settings/'])(
+    'does not request %s',
+    async (url) => {
+      const spy = vi.spyOn(net, 'request').mockClear();
+
+      await expect(fetchFaviconUsingNet(url)).rejects.toThrow('Unsupported favicon URL');
+      expect(spy).not.toHaveBeenCalled();
+    },
+  );
+
+  test('aborts a favicon that is too large', async () => {
+    const response = makeFakeResponse({ 'content-type': 'image/png' });
+    const request = Object.assign(makeFakeRequest(response), { abort: vi.fn() });
+    vi.spyOn(net, 'request').mockReturnValue(request as never);
+
+    const promise = fetchFaviconUsingNet('https://example.com/huge.png');
+    response.emit('data', Buffer.alloc(6 * 1024 * 1024));
+
+    await expect(promise).rejects.toThrow('Favicon is too large');
+    expect(request.abort).toHaveBeenCalled();
+  });
 });

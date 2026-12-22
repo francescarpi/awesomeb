@@ -2,7 +2,13 @@ import { net } from 'electron';
 import sharp, { type Raw } from 'sharp';
 import decodeIco from 'decode-ico';
 import log from 'electron-log';
-import { ICO_MIME_TYPES, NORMALIZED_SIZE } from './constants';
+import { isWebUrl } from '@/core/tab/helpers';
+import {
+  ICO_MIME_TYPES,
+  MAX_FAVICON_BYTES,
+  MAX_FAVICON_PIXELS,
+  NORMALIZED_SIZE,
+} from './constants';
 
 const scopeLog = log.scope('FaviconsHelpers');
 
@@ -29,7 +35,7 @@ const RESIZE_OPTIONS = {
 };
 
 async function rasterizeToPng(buffer: Buffer, raw?: Raw): Promise<string> {
-  const png = await sharp(buffer, raw ? { raw } : undefined)
+  const png = await sharp(buffer, { limitInputPixels: MAX_FAVICON_PIXELS, ...(raw && { raw }) })
     .resize(NORMALIZED_SIZE, NORMALIZED_SIZE, RESIZE_OPTIONS)
     .png()
     .toBuffer();
@@ -64,9 +70,14 @@ export async function normalizeToPng(contentType: string, buffer: Buffer): Promi
 }
 
 export async function fetchFaviconUsingNet(url: string): Promise<string> {
+  if (!isWebUrl(url)) {
+    throw new Error('Unsupported favicon URL');
+  }
+
   return new Promise((resolve, reject) => {
     const request = net.request(url);
     const chunks: Buffer[] = [];
+    let receivedBytes = 0;
 
     request.on('response', (response) => {
       const contentType = (response.headers['content-type'] as string) || 'image/png';
@@ -77,6 +88,13 @@ export async function fetchFaviconUsingNet(url: string): Promise<string> {
       }
 
       response.on('data', (chunk) => {
+        receivedBytes += chunk.length;
+        if (receivedBytes > MAX_FAVICON_BYTES) {
+          chunks.length = 0;
+          reject(new Error('Favicon is too large'));
+          request.abort();
+          return;
+        }
         chunks.push(chunk);
       });
 

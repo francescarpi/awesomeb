@@ -38,7 +38,7 @@ export function renderCall(winId: TWindowId, renderer: Renderer, call: ICall | n
         'div',
         {
           class: 'flex cursor-pointer hover:opacity-70',
-          'data-tooltip': call.title,
+          'data-tooltip': call.title.replace(/\s+/g, ' '),
           'data-tooltip-position': 'sidebar-end',
           onclick: () => abCommands.perform(winId, 'select-tab', { tabId }),
         },
