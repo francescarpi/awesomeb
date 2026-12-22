@@ -12,6 +12,7 @@ export enum EIcon {
   Down = 'down.png',
   Edit = 'edit.png',
   Emoji = 'emoji.png',
+  Extension = 'extension.png',
   File = 'file.png',
   Folder = 'folder.png',
   Forward = 'forward.png',

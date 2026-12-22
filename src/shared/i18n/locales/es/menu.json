@@ -59,6 +59,10 @@
     "manage": "Gestionar marcadores",
     "open": "Abrir marcador"
   },
+  "tools": {
+    "label": "Herramientas",
+    "extensions": "Extensiones"
+  },
   "split": {
     "swapTabs": "Intercambiar pestañas",
     "unsplitTabs": "Desdividir pestañas",

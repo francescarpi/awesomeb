@@ -1,30 +1,17 @@
 import path from 'path';
 import { INTERNAL_PROTOCOL } from '~/constants';
-import type { IExtension, IExtensionManifest, IChromeTheme } from '~/types';
+import { manifestTheme } from '~/utils/extension-theme';
+import type { IExtension, IChromeTheme } from '~/types';
+
+export { isThemeExtension } from '~/utils/extension-theme';
 
 export const CHROME_THEME_HOST = 'chrome-theme';
 
 type TRgb = [number, number, number] | [number, number, number, number];
 
-interface IManifestTheme {
-  images?: Record<string, unknown>;
-  colors?: Record<string, unknown>;
-  properties?: Record<string, unknown>;
-}
-
 const BACKGROUND_IMAGES = ['theme_ntp_background', 'theme_frame'] as const;
 
 const ALIGNMENTS = new Set(['top', 'bottom', 'left', 'right', 'center']);
-
-function manifestTheme(manifest: IExtensionManifest): IManifestTheme | null {
-  const theme = (manifest as Record<string, unknown>).theme;
-  if (!theme || typeof theme !== 'object' || Array.isArray(theme)) return null;
-  return theme as IManifestTheme;
-}
-
-export function isThemeExtension(extension: Pick<IExtension, 'manifest'>): boolean {
-  return manifestTheme(extension.manifest) !== null;
-}
 
 function isRgb(value: unknown): value is TRgb {
   return (

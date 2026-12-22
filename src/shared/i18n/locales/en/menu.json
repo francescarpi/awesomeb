@@ -59,6 +59,10 @@
     "manage": "Manage bookmarks",
     "open": "Open bookmark"
   },
+  "tools": {
+    "label": "Tools",
+    "extensions": "Extensions"
+  },
   "split": {
     "swapTabs": "Swap tabs",
     "unsplitTabs": "Unsplit tabs",

@@ -175,6 +175,39 @@ describe('appMenu check for updates', () => {
   });
 });
 
+describe('Tools menu', () => {
+  test('renders the extensions item in every locale', async () => {
+    const expected: Record<string, [string, string]> = {
+      en: ['Tools', 'Extensions'],
+      es: ['Herramientas', 'Extensiones'],
+      ca: ['Eines', 'Extensions'],
+    };
+
+    for (const [lng, [menuLabel, itemLabel]] of Object.entries(expected)) {
+      await i18next.changeLanguage(lng);
+      const tools = findLabel(await buildTemplate(), menuLabel);
+      expect(findLabel(tools?.submenu, itemLabel), `missing item for "${lng}"`).toBeDefined();
+    }
+  });
+
+  test('performs the manage-extensions command when clicked', async () => {
+    await i18next.changeLanguage('en');
+    const template = await buildTemplate();
+    const window = browser.activeWindow!;
+    const performSpy = vi.spyOn(browser, 'performCommand').mockResolvedValue(undefined);
+
+    const tools = findLabel(template, 'Tools');
+    const extensions = findLabel(tools!.submenu, 'Extensions') as TemplateItem & {
+      click: () => Promise<void>;
+    };
+    expect(extensions.enabled).toBe(true);
+
+    await extensions.click();
+
+    expect(performSpy).toHaveBeenCalledWith(window, 'manage-extensions');
+  });
+});
+
 describe('File menu Open File item (issue #596)', () => {
   test('performs the tab-open-file command when clicked', async () => {
     await i18next.changeLanguage('en');
