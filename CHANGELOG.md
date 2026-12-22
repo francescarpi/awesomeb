@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.29.0-alpha - 2026-12-22
+
 - Themes have their own section on the extensions page, separate from the other extensions.
 - Open the extensions page from the new Tools menu.
 - Fix a website being able to run code in the browser interface through its page title, when hovering its tab or listing the tab marks.
