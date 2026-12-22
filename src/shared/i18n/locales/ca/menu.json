@@ -59,6 +59,10 @@
     "manage": "Gestiona les adreces d'interès",
     "open": "Obre una adreça d'interès"
   },
+  "tools": {
+    "label": "Eines",
+    "extensions": "Extensions"
+  },
   "split": {
     "swapTabs": "Intercanvia les pestanyes",
     "unsplitTabs": "Treu la divisió",

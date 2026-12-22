@@ -9,6 +9,9 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Themes have their own section on the extensions page, separate from the other extensions.
+- Open the extensions page from the new Tools menu.
+
 ## 0.28.1-alpha - 2026-12-21
 
 - The certificate information dialog keeps its size while loading and shows who issued the certificate, when it expires and its SHA-256 fingerprint.

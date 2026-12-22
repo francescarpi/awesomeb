@@ -25,6 +25,7 @@ export async function mainMenu(browser: Browser, showRootIcon: boolean) {
     desktopsMenu(browser, showRootIcon, window),
     tabsMenu(browser, showRootIcon, window, tab),
     await bookmarksMenu(browser, showRootIcon, window),
+    toolsMenu(browser, showRootIcon, window),
   ]);
 
   return menu;
@@ -651,6 +652,29 @@ async function bookmarksMenu(
       },
       { type: 'separator' },
       ...(await browser.getBookmarksSubMenu(window)),
+    ],
+  };
+}
+
+function toolsMenu(
+  browser: Browser,
+  showRootIcon: boolean,
+  window: Window | null,
+): MenuItemConstructorOptions {
+  return {
+    label: t('menu:tools.label'),
+    icon: showRootIcon ? getIcon(EIcon.Command) : undefined,
+    submenu: [
+      {
+        label: t('menu:tools.extensions'),
+        icon: getIcon(EIcon.Extension),
+        enabled: !!window,
+        click: async () => {
+          if (window) {
+            await browser.performCommand(window, 'manage-extensions');
+          }
+        },
+      },
     ],
   };
 }

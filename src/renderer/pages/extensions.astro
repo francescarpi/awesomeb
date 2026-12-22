@@ -14,8 +14,9 @@ import InternalPage from '#/layouts/InternalPage.astro';
 </InternalPage>
 
 <script>
-  import { h, c, Renderer, card, emptyState } from '#/scripts';
+  import { h, c, Renderer, card, emptyState, pageSection } from '#/scripts';
   import { IExtension } from '~/types';
+  import { isThemeExtension } from '~/utils/extension-theme';
   import ExtensionIcon from '#/icons/extension.svg?raw';
 
   // Initial loading state...
@@ -27,6 +28,8 @@ import InternalPage from '#/layouts/InternalPage.astro';
 
   const t = await abI18n.t({}, [
     { key: 'pages:extensions.intro', params: { path: resp.path } },
+    { key: 'pages:extensions.title' },
+    { key: 'pages:extensions.themes' },
     { key: 'pages:extensions.refresh' },
     { key: 'pages:extensions.noExtensions' },
     { key: 'pages:extensions.noDescription' },
@@ -140,6 +143,82 @@ import InternalPage from '#/layouts/InternalPage.astro';
     );
   }
 
+  function renderSection(key: string, title: string, extensions: IExtension[]) {
+    if (extensions.length === 0) return [];
+    return [
+      h(
+        'div',
+        { key },
+        pageSection(
+          { title },
+          h(
+            'div',
+            { class: 'grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4' },
+            ...extensions.map(renderExtension),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  function renderExtension(ext: IExtension) {
+    const header = h(
+      'div',
+      { class: 'flex items-start gap-3' },
+      ext.icon
+        ? h('img', { src: ext.icon, alt: '', class: 'w-10 h-10 shrink-0 rounded-lg' })
+        : h('div', {
+            class:
+              'w-10 h-10 shrink-0 rounded-lg bg-base-300 text-base-content/60 p-2 [&>svg]:w-full [&>svg]:h-full',
+            innerHTML: ExtensionIcon,
+          }),
+      h(
+        'div',
+        { class: 'flex-1 min-w-0' },
+        h('h3', { class: 'text-sm font-semibold truncate' }, ext.manifest.name),
+        h(
+          'span',
+          { class: 'text-xs text-base-content/60' },
+          `${t['pages:extensions.version']} ${ext.manifest.version}`,
+        ),
+      ),
+      h('input', {
+        type: 'checkbox',
+        checked: ext.enabled,
+        class: 'toggle toggle-sm toggle-primary shrink-0',
+        'aria-label': `${t['pages:extensions.enable']} ${ext.manifest.name}`,
+        onchange: (event: Event) => toggle(ext, event.target as HTMLInputElement),
+      }),
+    );
+
+    const descp = h(
+      'p',
+      { class: 'flex-1 text-[13px] leading-normal text-base-content/60' },
+      ext.manifest.description || t['pages:extensions.noDescription'],
+    );
+
+    const footer = h(
+      'div',
+      { class: 'flex flex-wrap items-center gap-2 pt-3 border-t border-base-content/10' },
+      h(
+        'code',
+        {
+          class: 'flex-1 min-w-0 truncate font-mono text-[11px] text-base-content/50',
+          title: `${t['pages:extensions.id']}: ${ext.id}`,
+        },
+        ext.id,
+      ),
+      uninstallActions(ext),
+    );
+
+    return card(
+      { key: ext.id, class: c('p-4 flex flex-col gap-3', !ext.enabled && 'opacity-70') },
+      header,
+      descp,
+      footer,
+    );
+  }
+
   function renderExtensions(extensions: IExtension[]) {
     current = extensions;
     if (extensions.length === 0) {
@@ -149,68 +228,16 @@ import InternalPage from '#/layouts/InternalPage.astro';
       return;
     }
 
-    const container = h(
-      'div',
-      { class: 'grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4' },
-      ...extensions.map((ext) => {
-        const header = h(
-          'div',
-          { class: 'flex items-start gap-3' },
-          ext.icon
-            ? h('img', { src: ext.icon, alt: '', class: 'w-10 h-10 shrink-0 rounded-lg' })
-            : h('div', {
-                class:
-                  'w-10 h-10 shrink-0 rounded-lg bg-base-300 text-base-content/60 p-2 [&>svg]:w-full [&>svg]:h-full',
-                innerHTML: ExtensionIcon,
-              }),
-          h(
-            'div',
-            { class: 'flex-1 min-w-0' },
-            h('h2', { class: 'text-sm font-semibold truncate' }, ext.manifest.name),
-            h(
-              'span',
-              { class: 'text-xs text-base-content/60' },
-              `${t['pages:extensions.version']} ${ext.manifest.version}`,
-            ),
-          ),
-          h('input', {
-            type: 'checkbox',
-            checked: ext.enabled,
-            class: 'toggle toggle-sm toggle-primary shrink-0',
-            'aria-label': `${t['pages:extensions.enable']} ${ext.manifest.name}`,
-            onchange: (event: Event) => toggle(ext, event.target as HTMLInputElement),
-          }),
-        );
+    const themes = extensions.filter(isThemeExtension);
+    const others = extensions.filter((ext) => !isThemeExtension(ext));
 
-        const descp = h(
-          'p',
-          { class: 'flex-1 text-[13px] leading-normal text-base-content/60' },
-          ext.manifest.description || t['pages:extensions.noDescription'],
-        );
-
-        const footer = h(
-          'div',
-          { class: 'flex flex-wrap items-center gap-2 pt-3 border-t border-base-content/10' },
-          h(
-            'code',
-            {
-              class: 'flex-1 min-w-0 truncate font-mono text-[11px] text-base-content/50',
-              title: `${t['pages:extensions.id']}: ${ext.id}`,
-            },
-            ext.id,
-          ),
-          uninstallActions(ext),
-        );
-
-        return card(
-          { key: ext.id, class: c('p-4 flex flex-col gap-3', !ext.enabled && 'opacity-70') },
-          header,
-          descp,
-          footer,
-        );
-      }),
+    extensionsRenderer.update(
+      h(
+        'div',
+        { class: 'flex flex-col gap-8' },
+        ...renderSection('extensions', t['pages:extensions.title'], others),
+        ...renderSection('themes', t['pages:extensions.themes'], themes),
+      ),
     );
-
-    extensionsRenderer.update(container);
   }
 </script>

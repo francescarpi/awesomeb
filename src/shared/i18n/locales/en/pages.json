@@ -126,6 +126,7 @@
   "extensions": {
     "title": "Extensions",
     "intro": "AwesomeB offers limited support for Chrome extensions. Install them from the Chrome Web Store with the Add to Chrome button. You can also install them manually: place your extensions in the following directory (<i>{{path}}</i>) and then click the Refresh Extensions button.",
+    "themes": "Themes",
     "refresh": "Refresh Extensions",
     "noExtensions": "No extensions found",
     "noDescription": "No description",
