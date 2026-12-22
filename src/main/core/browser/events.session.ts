@@ -279,7 +279,7 @@ function storedPermissionName(permission: string, details: unknown): string {
   return scheme ? `openExternal:${scheme.toLowerCase()}` : permission;
 }
 
-function promptTabPermission(
+export function promptTabPermission(
   browser: Browser,
   tabResult: IWinDesConTab,
   permission: string,

@@ -13,3 +13,4 @@ export const NORMALIZED_SIZE = 32;
 
 export const MAX_FAVICON_BYTES = 5 * 1024 * 1024;
 export const MAX_FAVICON_PIXELS = 4096 * 4096;
+export const MAX_FAVICON_REDIRECTS = 5;

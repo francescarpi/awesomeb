@@ -20,6 +20,7 @@ GitHub release and of the update dialog in the app.
 - Permission requests can no longer be accepted by accident with a key press right as they appear.
 - Ignore oversized website icons.
 - Harden the browser interface so that it never runs injected scripts.
+- Ask for permission before a website connects to your computer or to other devices on your local network.
 - Ask where to save each file before downloading it. You can turn this off in the general settings to save files without asking.
 
 ## 0.28.1-alpha - 2026-12-21

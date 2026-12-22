@@ -1,3 +1,4 @@
+import { canFetchForPage } from '@/core/requests/request-filter';
 import { tabWebContentsMenu } from '@/menu';
 import { Tab } from './tab';
 import { canWebPageOpen, isInternalUrl } from './helpers';
@@ -168,7 +169,10 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
         tab.id,
         favicons[0],
         tab.url as string,
-        { persist: !tab.partition.private },
+        {
+          persist: !tab.partition.private,
+          canFetch: (url) => canFetchForPage(tab.partition.ses, tab.url as string, url),
+        },
       );
 
       if (!faviconData) {

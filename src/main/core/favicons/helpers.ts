@@ -7,6 +7,7 @@ import {
   ICO_MIME_TYPES,
   MAX_FAVICON_BYTES,
   MAX_FAVICON_PIXELS,
+  MAX_FAVICON_REDIRECTS,
   NORMALIZED_SIZE,
 } from './constants';
 
@@ -69,15 +70,30 @@ export async function normalizeToPng(contentType: string, buffer: Buffer): Promi
   return rasterizeToPng(buffer);
 }
 
-export async function fetchFaviconUsingNet(url: string): Promise<string> {
+export async function fetchFaviconUsingNet(
+  url: string,
+  canFetch?: (url: string) => Promise<boolean>,
+  redirects = 0,
+): Promise<string> {
   if (!isWebUrl(url)) {
     throw new Error('Unsupported favicon URL');
   }
+  if (redirects > MAX_FAVICON_REDIRECTS) {
+    throw new Error('Too many favicon redirects');
+  }
+  if (canFetch && !(await canFetch(url))) {
+    throw new Error('The favicon is in the local network');
+  }
 
   return new Promise((resolve, reject) => {
-    const request = net.request(url);
+    const request = net.request({ url, redirect: 'manual' });
     const chunks: Buffer[] = [];
     let receivedBytes = 0;
+
+    request.on('redirect', (_statusCode, _method, redirectUrl) => {
+      request.abort();
+      fetchFaviconUsingNet(redirectUrl, canFetch, redirects + 1).then(resolve, reject);
+    });
 
     request.on('response', (response) => {
       const contentType = (response.headers['content-type'] as string) || 'image/png';

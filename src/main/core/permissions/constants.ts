@@ -36,6 +36,7 @@ export const HARMLESS_CHECK_PERMISSIONS: ReadonlySet<string> = new Set([
 ]);
 
 export const DISPLAY_CAPTURE_PERMISSION = 'display-capture';
+export const LOCAL_NETWORK_PERMISSION = 'local-network';
 
 export function permissionKey(url: string): string | null {
   let parsed: URL;

@@ -45,7 +45,7 @@ export class Favicons extends Store<TFaviconsStore> {
     tabId: TTabId,
     faviconUrl: string,
     tabUrl: string,
-    opts?: { persist?: boolean },
+    opts?: { persist?: boolean; canFetch?: (url: string) => Promise<boolean> },
   ): Promise<TFaviconData | null> {
     const persist = opts?.persist ?? true;
     const token = ++this.requestSequence;
@@ -61,7 +61,7 @@ export class Favicons extends Store<TFaviconsStore> {
       faviconImgData = favicon.imgData;
     } else {
       try {
-        faviconImgData = await fetchFaviconUsingNet(faviconUrl);
+        faviconImgData = await fetchFaviconUsingNet(faviconUrl, opts?.canFetch);
       } catch (err) {
         scopeLog.warn(`Failed to fetch favicon from ${faviconUrl}:`, err);
         return null;

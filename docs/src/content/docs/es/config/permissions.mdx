@@ -29,6 +29,12 @@ Actualmente hay dos niveles de seguridad:
 
 Cuando una web quiera abrir otra aplicación, como tu cliente de correo, te pedirá permiso por separado para cada tipo de enlace (por ejemplo, `openExternal:mailto`).
 
+## Red local
+
+Cuando una web intente conectarse a tu propio ordenador o a otros dispositivos de tu red (el router, una impresora, un servidor de desarrollo...), **AwesomeB** te preguntará antes. Acepta solo si lo esperabas, por ejemplo cuando la web de un dispositivo necesita encontrarlo. Tu respuesta se guardará para esa web como el permiso `local-network`.
+
+No te preguntará cuando escribas tú una dirección local, cuando una página local se conecte a su propia red ni cuando la petición la haga una extensión.
+
 ## Gestionar permisos
 
 Desde este apartado podrás modificar el valor de cualquier permiso de un sitio web o, incluso, borrarlos todos.

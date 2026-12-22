@@ -332,6 +332,31 @@ describe('fetchFaviconUsingNet', () => {
     decodeIcoMockState.shouldThrow = false;
   });
 
+  test('does not request a favicon the page cannot reach', async () => {
+    const spy = vi.spyOn(net, 'request');
+    spy.mockClear();
+
+    await expect(
+      fetchFaviconUsingNet('http://192.168.1.1/favicon.ico', async () => false),
+    ).rejects.toThrow('local network');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  test('checks where a favicon redirects to before following it', async () => {
+    const request = Object.assign(new EventEmitter(), { abort: vi.fn(), end: vi.fn() });
+    const spy = vi.spyOn(net, 'request').mockReturnValue(request as never);
+    spy.mockClear();
+    const canFetch = vi.fn(async (url: string) => !url.includes('192.168'));
+
+    const promise = fetchFaviconUsingNet('https://example.com/favicon.ico', canFetch);
+    await vi.waitFor(() => expect(request.end).toHaveBeenCalled());
+    request.emit('redirect', 302, 'GET', 'http://192.168.1.1/favicon.ico');
+
+    await expect(promise).rejects.toThrow('local network');
+    expect(request.abort).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   test('converts ICO response into 32x32 PNG via decode-ico + sharp', async () => {
     decodeIcoMockState.images = [bmpImage(32, 32)];
 
@@ -345,7 +370,10 @@ describe('fetchFaviconUsingNet', () => {
     fakeResponse.emit('end');
 
     const url = await promise;
-    expect(spy).toHaveBeenCalledWith('https://example.com/favicon.ico');
+    expect(spy).toHaveBeenCalledWith({
+      url: 'https://example.com/favicon.ico',
+      redirect: 'manual',
+    });
     expect(decodeIcoMockState.callCount).toBe(1);
     expect(sharpMockState.resizeCalls).toBe(1);
     expect(sharpMockState.lastResizeArgs?.width).toBe(32);

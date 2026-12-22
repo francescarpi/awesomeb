@@ -12,7 +12,7 @@ function fakeSession() {
     setPermissionRequestHandler: vi.fn(),
     setPermissionCheckHandler: vi.fn(),
     on: vi.fn(),
-    webRequest: { onBeforeSendHeaders: vi.fn() },
+    webRequest: { onBeforeRequest: vi.fn(), onBeforeSendHeaders: vi.fn() },
     protocol: { isProtocolHandled: vi.fn(() => false), handle: vi.fn() },
     serviceWorkers: {
       on: vi.fn(),
