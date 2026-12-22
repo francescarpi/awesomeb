@@ -841,6 +841,8 @@ const { title, theme = 'light' } = Astro.props;
 </html>
 ```
 
+The real `Base.astro` CSP uses `script-src 'self'`, so inline scripts never run. Put page code in a normal Astro `<script>` (bundled to a file) and never use `is:inline` without `src`. `astro build` fails if a page ends up with an inline script.
+
 ### Styling with Tailwind + DaisyUI
 
 #### Configuration

@@ -19,6 +19,7 @@ GitHub release and of the update dialog in the app.
 - Block websites from opening AwesomeB's internal pages, private extension pages and `data:` pages in a new tab.
 - Permission requests can no longer be accepted by accident with a key press right as they appear.
 - Ignore oversized website icons.
+- Harden the browser interface so that it never runs injected scripts.
 - Ask where to save each file before downloading it. You can turn this off in the general settings to save files without asking.
 
 ## 0.28.1-alpha - 2026-12-21
