@@ -8,7 +8,6 @@ onlyBuiltDependencies:
   - electron
   - electron-winstaller
   - esbuild
-  - sharp
 
 overrides:
   '@xmldom/xmldom@>=0.7.0 <=0.8.13': '>=0.8.14'

@@ -18,7 +18,7 @@ GitHub release and of the update dialog in the app.
 - Check downloads started from pop-up windows against Safe Browsing and show them in the downloads list.
 - Block websites from opening AwesomeB's internal pages, private extension pages and `data:` pages in a new tab.
 - Permission requests can no longer be accepted by accident with a key press right as they appear.
-- Ignore oversized website icons.
+- Ignore oversized website icons, and decode them in an isolated process.
 - Harden the browser interface so that it never runs injected scripts.
 - Ask for permission before a website connects to your computer or to other devices on your local network.
 - Ask where to save each file before downloading it. You can turn this off in the general settings to save files without asking.

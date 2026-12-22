@@ -101,3 +101,7 @@ Passkeys for arbitrary web domains require the `com.apple.developer.web-browser.
 ## Request filter
 
 `src/main/core/requests/` owns the only `session.webRequest.onBeforeRequest` listener of each tab session: `installRequestFilter()` runs the ad blocker first (registered with `setContentBlocker()`, never `enableBlockingInSession()`, which would replace the listener) and then the local network rule. That rule asks for the `local-network` permission when `initiatorOrigin` is in a more public address space (public < local < loopback) than the target. Names are resolved with `session.resolveHost()`, and each host keeps the most public space it was ever loaded from, so DNS rebinding cannot upgrade it. Main-frame navigations, extensions and requests without an initiator are allowed. Favicons are fetched from the main process and check `canFetchForPage()` instead.
+
+## Favicon decoding
+
+The main process never parses favicon images. `src/main/core/favicons/decoder.ts` sends the bytes to a hidden sandboxed page (own session, no preload, no network) that draws them on a 32×32 canvas and returns raw RGBA. The main process only checks the length and writes the PNG itself (`png.ts`). The page closes after 30 s idle. It is never painted, so APIs that wait for a frame, such as `image.decode()` or `requestAnimationFrame()`, hang there.

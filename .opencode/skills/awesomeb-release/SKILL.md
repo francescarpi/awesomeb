@@ -261,9 +261,8 @@ Classify each package before bumping:
 | `dependencies` | Imported anywhere under `src/main/` or `src/preload/` (runtime code) |
 | `devDependencies` | Build tooling, bundlers, linters, formatters, test tooling |
 
-Known runtime deps in this repo: `sharp` (imported at top level by
-`src/main/core/favicons/helpers.ts` in the Electron **main** process — it MUST
-stay in `dependencies`).
+Known runtime deps in this repo: `electron-store` (imported at top level in the
+Electron **main** process — it MUST stay in `dependencies`).
 
 Bump each package in its own section:
 
@@ -283,7 +282,7 @@ After bumping, verify no package changed section:
 
 ```bash
 git diff package.json | grep -E '^[+-]\s+"' # review every moved key
-node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
+node -e "const p=require('./package.json');console.log('electron-store dep:',p.dependencies['electron-store'],'dev:',p.devDependencies['electron-store'])"
 ```
 
 If `pnpm outdated` returned no packages, skip this step
@@ -626,7 +625,7 @@ almost always a package that was wrongly moved into `devDependencies` (see
 Step 4). Confirm and fix:
 
 ```bash
-node -e "const p=require('./package.json');console.log('sharp dep:',p.dependencies.sharp,'dev:',p.devDependencies.sharp)"
+node -e "const p=require('./package.json');console.log('electron-store dep:',p.dependencies['electron-store'],'dev:',p.devDependencies['electron-store'])"
 ```
 
 For **native** modules, listing the asar is not enough — it only proves the
@@ -639,7 +638,7 @@ npx asar extract release/mac-arm64/AwesomeB.app/Contents/Resources/app.asar /tmp
 ```
 
 electron-builder prints `platform-specific optional dependencies not bundled`
-for sharp's `@img/*` binaries. That message is expected and benign — the
+for native modules with per-platform binaries. That message is expected and benign — the
 platform-correct variants are unpacked into `app.asar.unpacked` with their
 native binaries.
 
