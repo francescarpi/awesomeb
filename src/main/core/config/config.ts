@@ -32,6 +32,7 @@ export class Config extends Store<IConfig> {
       locale: undefined,
       adBlockEnabled: true,
       safeBrowsingEnabled: true,
+      askBeforeDownload: true,
       aggressiveShortcuts: false,
     };
 
@@ -82,6 +83,10 @@ export class Config extends Store<IConfig> {
 
   get safeBrowsingEnabled() {
     return this.getProperty('safeBrowsingEnabled');
+  }
+
+  get askBeforeDownload() {
+    return this.getProperty('askBeforeDownload');
   }
 
   get config(): IConfig {

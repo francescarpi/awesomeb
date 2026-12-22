@@ -225,7 +225,8 @@
   },
   "requestPermission": {
     "title": "Atorga permís",
-    "message": "El lloc <b>{{host}}</b> sol·licita permís per a <b>{{permission}}</b>."
+    "message": "El lloc <b>{{host}}</b> sol·licita permís per a <b>{{permission}}</b>.",
+    "localNetworkMessage": "El lloc <b>{{host}}</b> vol connectar-se a aquest ordinador o a altres dispositius de la teva xarxa local, com l'encaminador o una impressora. Accepta-ho només si t'ho esperaves."
   },
   "webstoreInstall": {
     "title": "Vols afegir \"{{name}}\"?",
@@ -358,7 +359,8 @@
         "title": "Ubicació de les baixades",
         "desc": "Estableix la ubicació per defecte on es baixaran els fitxers.",
         "location": "Ubicació",
-        "change": "Canvia"
+        "change": "Canvia",
+        "ask": "Pregunta on desar cada fitxer abans de baixar-lo"
       },
       "language": {
         "title": "Idioma",

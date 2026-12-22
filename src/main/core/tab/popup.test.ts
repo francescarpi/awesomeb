@@ -75,6 +75,12 @@ describe('guardPopup', () => {
     expect(openURL).toHaveBeenCalledWith('https://ads.example.com/', { selectTab: true });
   });
 
+  test('does not open internal pages from a popup', () => {
+    popup.webContents.openHandler!({ url: 'awesomeb://settings/' });
+
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
   test('closes the popup and opens a dangerous URL as a tab to show the warning', () => {
     vi.spyOn(safeBrowsing, 'check').mockReturnValue('blocklist');
     const event = navigationEvent();

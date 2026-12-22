@@ -22,7 +22,17 @@ import Base from '../layouts/Base.astro';
   const { searchParams } = getSearchParams();
   const el = document.getElementById('tooltip') as HTMLDivElement;
   const text = document.getElementById('tooltip-text') as HTMLDivElement;
-  text.innerHTML = searchParams.get('tooltip') || 'No tooltip';
+  const [title, ...details] = (searchParams.get('tooltip') || 'No tooltip').split('\n');
+  const titleEl = document.createElement('b');
+  titleEl.textContent = title;
+  text.append(
+    titleEl,
+    ...details.map((detail) => {
+      const detailEl = document.createElement('span');
+      detailEl.textContent = detail;
+      return detailEl;
+    }),
+  );
   el.classList.replace('hidden', 'block');
   requestAnimationFrame(() => el.classList.add('tooltip-content-visible'));
 </script>

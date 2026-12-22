@@ -27,6 +27,14 @@ Currently there are two security levels:
   * Auto-play a video
 * **Strict**: Strict mode will ask you for authorization for all permissions.
 
+Opening another application from a website, such as your email client, asks for permission separately for each type of link (for example `openExternal:mailto`).
+
+## Local network
+
+When a website tries to connect to your own computer or to other devices on your network (your router, a printer, a development server...), **AwesomeB** will ask you first. Accept only if you expected it, for example when the website of a device needs to find it. Your answer is saved for that website as the `local-network` permission.
+
+You won't be asked when you type a local address yourself, when a local page connects to its own network, or when an extension makes the request.
+
 ## Manage permissions
 
 From this section you can change the value of any permission for a website or even delete them all.

@@ -9,6 +9,7 @@ import {
   setupExtensionsServiceWorkerIPC,
 } from '@/core';
 import { registerWebStoreSession } from '@/core/webstore/session';
+import { installRequestFilter } from '@/core/requests/request-filter';
 import { registerUiProtocol } from '@/core/browser/protocols';
 
 const EXTENSION_POPUP_UI_PAGES = ['extension-popup-failed'];
@@ -25,6 +26,7 @@ export function setupPartitionSession(browser: Browser, partition: Partition): P
   if (!preparedSessions.has(partition.ses)) {
     preparedSessions.add(partition.ses);
     registerSessionEvents(browser, partition.ses);
+    installRequestFilter(browser, partition.ses);
     setupExtensionsServiceWorkerIPC(browser, partition.ses);
     registerWebStoreSession(partition.ses);
     registerUiProtocol(partition.ses, EXTENSION_POPUP_UI_PAGES);
@@ -39,6 +41,7 @@ export function setupPrivateSession(browser: Browser, partition: Partition): voi
   if (preparedSessions.has(partition.ses)) return;
   preparedSessions.add(partition.ses);
   registerSessionEvents(browser, partition.ses);
+  installRequestFilter(browser, partition.ses);
 }
 
 let syncQueue: Promise<unknown> = Promise.resolve();

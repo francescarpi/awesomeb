@@ -2,6 +2,7 @@ import type { BrowserWindow, Event } from 'electron';
 import log from 'electron-log';
 import type { Browser } from '@/core';
 import { safeBrowsing } from '@/core/safe-browsing';
+import { canWebPageOpen } from './helpers';
 
 const scopeLog = log.scope('Popup');
 
@@ -29,7 +30,12 @@ export function guardPopup(browser: Browser, popup: BrowserWindow): void {
   };
 
   wc.setWindowOpenHandler((details) => {
-    void browser.openURL(details.url, { selectTab: true });
+    const canOpen = canWebPageOpen(
+      wc.getURL(),
+      details.url,
+      (id) => browser.extensions.getExtension(id)?.manifest,
+    );
+    if (canOpen) void browser.openURL(details.url, { selectTab: true });
     return { action: 'deny' };
   });
 

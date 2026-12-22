@@ -392,7 +392,7 @@ export class BrowserRenderer {
     }
 
     return {
-      safe: true,
+      safe: tabData.tab.safe,
       url: tabData.tab.url || '',
       loading: tabData.tab.loading,
       tabId: tabData.tab.id,

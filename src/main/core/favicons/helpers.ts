@@ -1,8 +1,9 @@
 import { net } from 'electron';
-import sharp, { type Raw } from 'sharp';
-import decodeIco from 'decode-ico';
 import log from 'electron-log';
-import { ICO_MIME_TYPES, NORMALIZED_SIZE } from './constants';
+import { isWebUrl } from '@/core/tab/helpers';
+import { MAX_FAVICON_BYTES, MAX_FAVICON_REDIRECTS, NORMALIZED_SIZE } from './constants';
+import { faviconDecoder } from './decoder';
+import { encodePng } from './png';
 
 const scopeLog = log.scope('FaviconsHelpers');
 
@@ -10,63 +11,35 @@ export function bufferToDataUrl(contentType: string, buffer: Buffer): string {
   return `data:${contentType};base64,${buffer.toString('base64')}`;
 }
 
-function pickLargestImage<T extends { width: number; height: number }>(images: T[]): T {
-  let best = images[0];
-  let bestArea = best.width * best.height;
-  for (const img of images) {
-    const area = img.width * img.height;
-    if (area > bestArea) {
-      best = img;
-      bestArea = area;
-    }
-  }
-  return best;
+export async function normalizeToPng(buffer: Buffer): Promise<string> {
+  const pixels = await faviconDecoder.decode(buffer);
+  return bufferToDataUrl('image/png', encodePng(pixels, NORMALIZED_SIZE));
 }
 
-const RESIZE_OPTIONS = {
-  fit: 'contain' as const,
-  background: { r: 0, g: 0, b: 0, alpha: 0 },
-};
-
-async function rasterizeToPng(buffer: Buffer, raw?: Raw): Promise<string> {
-  const png = await sharp(buffer, raw ? { raw } : undefined)
-    .resize(NORMALIZED_SIZE, NORMALIZED_SIZE, RESIZE_OPTIONS)
-    .png()
-    .toBuffer();
-  return bufferToDataUrl('image/png', png);
-}
-
-async function decodeIcoToPng(buffer: Buffer): Promise<string> {
-  const images = decodeIco(buffer);
-  if (!images.length) {
-    throw new Error('ICO contains no images');
+export async function fetchFaviconUsingNet(
+  url: string,
+  canFetch?: (url: string) => Promise<boolean>,
+  redirects = 0,
+): Promise<string> {
+  if (!isWebUrl(url)) {
+    throw new Error('Unsupported favicon URL');
+  }
+  if (redirects > MAX_FAVICON_REDIRECTS) {
+    throw new Error('Too many favicon redirects');
+  }
+  if (canFetch && !(await canFetch(url))) {
+    throw new Error('The favicon is in the local network');
   }
 
-  const largest = pickLargestImage(images);
-  const data = Buffer.from(largest.data);
-
-  if (largest.type === 'png') {
-    return rasterizeToPng(data);
-  }
-
-  return rasterizeToPng(data, {
-    width: largest.width,
-    height: largest.height,
-    channels: 4,
-  });
-}
-
-export async function normalizeToPng(contentType: string, buffer: Buffer): Promise<string> {
-  if (ICO_MIME_TYPES.has(contentType)) {
-    return decodeIcoToPng(buffer);
-  }
-  return rasterizeToPng(buffer);
-}
-
-export async function fetchFaviconUsingNet(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const request = net.request(url);
+    const request = net.request({ url, redirect: 'manual' });
     const chunks: Buffer[] = [];
+    let receivedBytes = 0;
+
+    request.on('redirect', (_statusCode, _method, redirectUrl) => {
+      request.abort();
+      fetchFaviconUsingNet(redirectUrl, canFetch, redirects + 1).then(resolve, reject);
+    });
 
     request.on('response', (response) => {
       const contentType = (response.headers['content-type'] as string) || 'image/png';
@@ -77,13 +50,20 @@ export async function fetchFaviconUsingNet(url: string): Promise<string> {
       }
 
       response.on('data', (chunk) => {
+        receivedBytes += chunk.length;
+        if (receivedBytes > MAX_FAVICON_BYTES) {
+          chunks.length = 0;
+          reject(new Error('Favicon is too large'));
+          request.abort();
+          return;
+        }
         chunks.push(chunk);
       });
 
       response.on('end', async () => {
         try {
           const buffer = Buffer.concat(chunks);
-          const dataUrl = await normalizeToPng(contentType, buffer);
+          const dataUrl = await normalizeToPng(buffer);
           resolve(dataUrl);
         } catch (err) {
           scopeLog.warn(`Failed to normalize favicon from ${url}:`, err);

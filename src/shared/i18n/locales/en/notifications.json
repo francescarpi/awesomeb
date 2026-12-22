@@ -48,6 +48,13 @@
     "title": "Download Completed",
     "body": "File \"{{fileName}}\" has been downloaded successfully."
   },
+  "downloadsTooMany": {
+    "title": "Too many downloads",
+    "body": "\"{{fileName}}\" was not downloaded. Answer the pending download windows first."
+  },
+  "saveDownload": {
+    "message": "{{host}} wants to download \"{{fileName}}\""
+  },
   "downloadBlocked": {
     "title": "Download blocked",
     "body": "\"{{fileName}}\" was not downloaded because it comes from a dangerous website."

@@ -225,7 +225,8 @@
   },
   "requestPermission": {
     "title": "Grant permission",
-    "message": "The site <b>{{host}}</b> is requesting permission for <b>{{permission}}</b>."
+    "message": "The site <b>{{host}}</b> is requesting permission for <b>{{permission}}</b>.",
+    "localNetworkMessage": "The site <b>{{host}}</b> wants to connect to this computer or to other devices on your local network, such as your router or a printer. Accept only if you expected it."
   },
   "webstoreInstall": {
     "title": "Add \"{{name}}\"?",
@@ -358,7 +359,8 @@
         "title": "Download Location",
         "desc": "Set the default download location for files.",
         "location": "Location",
-        "change": "Change"
+        "change": "Change",
+        "ask": "Ask where to save each file before downloading"
       },
       "language": {
         "title": "Language",

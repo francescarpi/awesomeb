@@ -51,10 +51,13 @@ vi.mock('fs', () => ({
 
 import { AdBlocker } from './adblocker';
 
+vi.mock('@/core/requests/content-blockers', () => ({
+  setContentBlocker: (session: unknown, blocker: unknown) =>
+    blocker ? enableBlockingInSession(session) : disableBlockingInSession(session),
+}));
+
 function makeEngine(): unknown {
   return {
-    enableBlockingInSession: (...args: unknown[]) => enableBlockingInSession(...args),
-    disableBlockingInSession: (...args: unknown[]) => disableBlockingInSession(...args),
     getCosmeticsFilters: (...args: unknown[]) => getCosmeticsFilters(...args),
     config: { enableMutationObserver: true },
   };

@@ -225,7 +225,8 @@
   },
   "requestPermission": {
     "title": "Conceder permiso",
-    "message": "El sitio <b>{{host}}</b> solicita permiso para <b>{{permission}}</b>."
+    "message": "El sitio <b>{{host}}</b> solicita permiso para <b>{{permission}}</b>.",
+    "localNetworkMessage": "El sitio <b>{{host}}</b> quiere conectarse a este ordenador o a otros dispositivos de tu red local, como el router o una impresora. Acepta solo si lo esperabas."
   },
   "webstoreInstall": {
     "title": "¿Añadir \"{{name}}\"?",
@@ -358,7 +359,8 @@
         "title": "Ubicación de las descargas",
         "desc": "Establece la ubicación predeterminada donde se descargarán los archivos.",
         "location": "Ubicación",
-        "change": "Cambiar"
+        "change": "Cambiar",
+        "ask": "Preguntar dónde guardar cada archivo antes de descargarlo"
       },
       "language": {
         "title": "Idioma",

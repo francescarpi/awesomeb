@@ -48,6 +48,13 @@
     "title": "Baixada completada",
     "body": "El fitxer \"{{fileName}}\" s'ha baixat correctament."
   },
+  "downloadsTooMany": {
+    "title": "Massa baixades",
+    "body": "No s'ha baixat \"{{fileName}}\". Respon abans les finestres de baixada pendents."
+  },
+  "saveDownload": {
+    "message": "{{host}} vol baixar \"{{fileName}}\""
+  },
   "downloadBlocked": {
     "title": "Descàrrega bloquejada",
     "body": "No s'ha baixat \"{{fileName}}\" perquè ve d'un web perillós."

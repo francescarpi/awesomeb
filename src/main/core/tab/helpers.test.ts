@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { Session } from 'electron';
-import { clearSiteData, isWebUrl, siteDataOrigin } from './helpers';
+import {
+  canWebPageOpen,
+  clearSiteData,
+  isSecurePageUrl,
+  isWebUrl,
+  siteDataOrigin,
+} from './helpers';
 
 describe('isWebUrl', () => {
   test.each(['http://example.com/', 'https://example.com/path?q=1'])('accepts %s', (url) => {
@@ -55,4 +61,61 @@ describe('clearSiteData', () => {
     await expect(clearSiteData(ses, 'awesomeb://settings/')).resolves.toBe(false);
     expect(clearData).not.toHaveBeenCalled();
   });
+});
+
+describe('canWebPageOpen', () => {
+  const opener = 'https://evil.example.com/';
+  const id = 'abcdefghijklmnopabcdefghijklmnop';
+  const page = (path: string) => `chrome-extension://${id}/${path}`;
+  const none = () => undefined;
+
+  test.each([
+    'awesomeb://settings/',
+    'awesomeb-ui://app/window/?winId=1',
+    'data:text/html,<title>Bank</title>',
+    'javascript:alert(1)',
+    'not a url',
+  ])('refuses %s', (url) => {
+    expect(canWebPageOpen(opener, url, none)).toBe(false);
+  });
+
+  test.each(['https://example.com/', 'about:blank', 'mailto:a@example.com'])('allows %s', (url) => {
+    expect(canWebPageOpen(opener, url, none)).toBe(true);
+  });
+
+  test('only allows the web accessible pages of an extension', () => {
+    const manifest = () => ({
+      web_accessible_resources: [
+        { resources: ['public/*.html'], matches: ['https://*.example.com/*'] },
+      ],
+    });
+
+    expect(canWebPageOpen(opener, page('public/a.html?x=1'), manifest)).toBe(true);
+    expect(canWebPageOpen(opener, page('options.html'), manifest)).toBe(false);
+    expect(canWebPageOpen('https://other.test/', page('public/a.html'), manifest)).toBe(false);
+    expect(canWebPageOpen(opener, page('public/a.html'), none)).toBe(false);
+  });
+
+  test('supports the manifest v2 list and the pages of the extension itself', () => {
+    const manifest = () => ({ web_accessible_resources: ['/public.html'] });
+
+    expect(canWebPageOpen(opener, page('public.html'), manifest)).toBe(true);
+    expect(canWebPageOpen(page('popup.html'), page('options.html'), none)).toBe(true);
+  });
+});
+
+describe('isSecurePageUrl', () => {
+  test.each(['https://example.com/', 'http://localhost:4321/', 'http://127.0.0.1/', null])(
+    'treats %s as secure',
+    (url) => {
+      expect(isSecurePageUrl(url)).toBe(true);
+    },
+  );
+
+  test.each(['http://example.com/', 'http://127.0.0.1.evil.com/', 'http://localhost.evil.com/'])(
+    'treats %s as not secure',
+    (url) => {
+      expect(isSecurePageUrl(url)).toBe(false);
+    },
+  );
 });

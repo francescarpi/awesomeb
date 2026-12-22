@@ -106,7 +106,7 @@ describe('page-favicon-updated handler', () => {
       7,
       'https://example.com/favicon.ico',
       'https://example.com/page',
-      { persist: false },
+      { persist: false, canFetch: expect.any(Function) },
     );
   });
 
@@ -117,7 +117,7 @@ describe('page-favicon-updated handler', () => {
       7,
       'https://example.com/favicon.ico',
       'https://example.com/page',
-      { persist: true },
+      { persist: true, canFetch: expect.any(Function) },
     );
   });
 });

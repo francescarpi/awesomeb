@@ -239,7 +239,7 @@ describe('Favicons.parseFavicon', () => {
     const result = await favicons.parseFavicon(tabId, faviconUrl, tabUrl);
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).toHaveBeenCalledWith(faviconUrl);
+    expect(fetchSpy).toHaveBeenCalledWith(faviconUrl, undefined);
     expect(result).toBe(FAKE_FETCH_RESULT);
 
     const stored = favicons.get(`favicons.${faviconHash}`) as { created: number; imgData: string };
@@ -460,7 +460,7 @@ describe('Favicons.parseFavicon without persistence', () => {
 
     const result = await favicons.parseFavicon(1, faviconUrl, pageUrl, { persist: false });
 
-    expect(fetchSpy).toHaveBeenCalledWith(faviconUrl);
+    expect(fetchSpy).toHaveBeenCalledWith(faviconUrl, undefined);
     expect(result).toBe(FETCHED);
     expect(favicons.store).toEqual(before);
     expect(onByUrlChange).not.toHaveBeenCalled();
@@ -474,7 +474,7 @@ describe('Favicons.parseFavicon without persistence', () => {
 
     const result = await favicons.parseFavicon(1, faviconUrl, pageUrl, { persist: false });
 
-    expect(fetchSpy).toHaveBeenCalledWith(faviconUrl);
+    expect(fetchSpy).toHaveBeenCalledWith(faviconUrl, undefined);
     expect(result).toBe(FETCHED);
     expect(favicons.store).toEqual(before);
     expect(onByUrlChange).not.toHaveBeenCalled();

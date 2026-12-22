@@ -13,7 +13,7 @@ import { safeBrowsing } from '@/core/safe-browsing';
 import { TabPreview } from './tab-preview';
 import { UIView, type IViewBoundsOptions } from '@/ui';
 import { FIND_IN_PAGE_VIEW_HEIGHT } from './constants';
-import { isInternalUrl, isViewSourceUrl } from './helpers';
+import { hostOf, isInternalUrl, isSecurePageUrl, isViewSourceUrl } from './helpers';
 import { appendHistoryEntry, historyVisits, navigationEntries } from '@/core/history/helpers';
 import { config } from '@/core/config';
 import { uiThemeBackgroundColor } from '@/core/themes/ui-theme';
@@ -42,7 +42,7 @@ export class Tab extends UIView {
   private _failLoad: FailLoad | null = null;
   private _basicAuthCallback: TBasicAuthCallback | null = null;
   private _clientCertificatesAndCallback: [Certificate[], TCertificateCallback] | null = null;
-  private _safe: boolean = true;
+  private readonly _untrustedCertificateHosts = new Set<string>();
   private _certificateError: CertificateError | null = null;
   private _safeBrowsingWarning: SafeBrowsingWarning | null = null;
   private readonly _permissionRequests: TPermissionRequest[] = [];
@@ -559,7 +559,9 @@ export class Tab extends UIView {
   }
 
   get safe(): boolean {
-    return this._safe;
+    if (this.isInternal) return true;
+    if (this._certificateError) return false;
+    return isSecurePageUrl(this._url) && !this._untrustedCertificateHosts.has(hostOf(this._url));
   }
 
   setCertificateError(url: string, error: string, callback: (isTrusted: boolean) => void) {
@@ -567,7 +569,6 @@ export class Tab extends UIView {
       return;
     }
 
-    this._safe = false;
     this._certificateError = new CertificateError(this, url, error, callback);
     this.browser.eventsChannel.emit('tab:certificate-error-did-change', this, true);
   }
@@ -576,12 +577,22 @@ export class Tab extends UIView {
     return this._certificateError;
   }
 
+  trustCertificateError() {
+    const certificateError = this._certificateError;
+    if (!certificateError) {
+      return;
+    }
+
+    this._untrustedCertificateHosts.add(hostOf(certificateError.url));
+    certificateError.callback(true);
+    this.cleanCertificateError();
+  }
+
   cleanCertificateError() {
     if (!this._certificateError) {
       return;
     }
 
-    this._safe = true;
     this._certificateError = null;
     this.browser.eventsChannel.emit('tab:certificate-error-did-change', this, false);
   }

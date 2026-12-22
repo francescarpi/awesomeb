@@ -1,6 +1,7 @@
+import { canFetchForPage } from '@/core/requests/request-filter';
 import { tabWebContentsMenu } from '@/menu';
 import { Tab } from './tab';
-import { isInternalUrl } from './helpers';
+import { canWebPageOpen, isInternalUrl } from './helpers';
 import { guardPopup } from './popup';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log';
@@ -168,7 +169,10 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
         tab.id,
         favicons[0],
         tab.url as string,
-        { persist: !tab.partition.private },
+        {
+          persist: !tab.partition.private,
+          canFetch: (url) => canFetchForPage(tab.partition.ses, tab.url as string, url),
+        },
       );
 
       if (!faviconData) {
@@ -320,6 +324,15 @@ export function registerTabEvents(browser: Browser, tab: Tab) {
     if (tab.isInternal) {
       scopeLog.info(`Window open for ${details.url} from internal Tab ${tab.id} opened as a tab`);
       browser.openURL(details.url, { selectTab: true, parentTabContainer });
+      return { action: 'deny' };
+    }
+    const canOpen = canWebPageOpen(
+      tab.webContents.getURL(),
+      details.url,
+      (id) => browser.extensions.getExtension(id)?.manifest,
+    );
+    if (!canOpen) {
+      scopeLog.warn(`Window open for ${details.url} from Tab ${tab.id} denied`);
       return { action: 'deny' };
     }
     return windowOpenHadler(browser, details, parentTabContainer);

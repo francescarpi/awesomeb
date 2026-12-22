@@ -6,6 +6,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import log from 'electron-log';
 import { userDataPath } from '@/paths';
+import { setContentBlocker } from '@/core/requests/content-blockers';
 
 const scopeLog = log.scope('AdBlocker');
 
@@ -135,7 +136,7 @@ export class AdBlocker {
       if (this._sessions.includes(session)) {
         continue;
       }
-      this._networkBlocker.enableBlockingInSession(session);
+      setContentBlocker(session, this._networkBlocker);
       this._sessions.push(session);
     }
   }
@@ -144,17 +145,15 @@ export class AdBlocker {
     if (!this._sessions.includes(session)) {
       return;
     }
-    this._networkBlocker?.disableBlockingInSession(session);
+    setContentBlocker(session, null);
     this._sessions = this._sessions.filter((s) => s !== session);
   }
 
   async disable(): Promise<void> {
     this._requested = false;
 
-    if (this._networkBlocker) {
-      for (const session of this._sessions) {
-        this._networkBlocker.disableBlockingInSession(session);
-      }
+    for (const session of this._sessions) {
+      setContentBlocker(session, null);
     }
     this._sessions = [];
   }

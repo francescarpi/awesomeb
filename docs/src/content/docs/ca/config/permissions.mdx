@@ -27,6 +27,14 @@ Actualment hi ha dos nivells de seguretat:
   * Auto-reproduir un vídeo
 * **Estricte**: El mode estricte et demanarà autorització per a tots els permisos.
 
+Quan una web vulgui obrir una altra aplicació, com el teu client de correu, et demanarà permís per separat per a cada tipus d'enllaç (per exemple, `openExternal:mailto`).
+
+## Xarxa local
+
+Quan un web intenti connectar-se al teu propi ordinador o a altres dispositius de la teva xarxa (l'encaminador, una impressora, un servidor de desenvolupament...), **AwesomeB** t'ho preguntarà abans. Accepta-ho només si t'ho esperaves, com ara quan el web d'un dispositiu necessita trobar-lo. La teva resposta es desarà per a aquell web com el permís `local-network`.
+
+No t'ho preguntarà quan escriguis tu una adreça local, quan una pàgina local es connecti a la seva pròpia xarxa ni quan la petició la faci una extensió.
+
 ## Gestionar permisos
 
 Des d'aquest apartat podràs modificar el valor de qualsevol permís d'un lloc web o, fins i tot, esborrar-los tots.

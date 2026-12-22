@@ -1,5 +1,6 @@
 ---
 import '../assets/app.css';
+import themeInitUrl from '../scripts/theme-init.js?url';
 
 interface Props {
   backgroundColor?: string;
@@ -8,28 +9,33 @@ interface Props {
 }
 
 const { backgroundColor, borderRadius, noDrag } = Astro.props;
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "script-src-attr 'none'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' awesomeb: data: https:",
+  `connect-src 'self' blob:${import.meta.env.DEV ? ' ws:' : ''}`,
+  "worker-src 'none'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
 ---
 
 <!doctype html>
 <html lang="en" data-theme="cupcake">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' awesomeb: data: https:; connect-src 'self' ws: blob:; worker-src blob:;"
-    />
+    <meta http-equiv="Content-Security-Policy" content={contentSecurityPolicy} />
     <meta name="viewport" content="initial-scale=1, width=device-width" />
     <meta http-equiv="Expires" content="0" />
     <meta http-equiv="Last-Modified" content="0" />
     <meta http-equiv="Cache-Control" content="no-cache, mustrevalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
-    <script is:inline>
-      (function () {
-        const params = new URLSearchParams(window.location.search);
-        const theme = params.get('theme');
-        if (theme) document.documentElement.setAttribute('data-theme', theme);
-      })();
-    </script>
+    <script is:inline src={themeInitUrl}></script>
   </head>
   <body style={noDrag ? 'app-region: no-drag' : ''}>
     <div class="rootContainer fixed inset-0 text-white">
