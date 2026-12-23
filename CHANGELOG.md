@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- New History menu with the last pages you visited, the recently closed tabs and the full history, which you can also open with `Cmd+Y` on macOS or `Ctrl+H` on Windows and Linux.
+
 ## 0.29.0-alpha - 2026-12-22
 
 - Themes have their own section on the extensions page, separate from the other extensions.

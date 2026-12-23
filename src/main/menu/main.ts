@@ -1,4 +1,4 @@
-import { Browser, Tab, Window, getShortcut } from '@/core';
+import { Browser, Tab, Window, getShortcut, visitHistory } from '@/core';
 import { truncate } from '@/utils';
 import { MenuItemConstructorOptions, Menu, app } from 'electron';
 import log from 'electron-log';
@@ -8,6 +8,8 @@ import { INTERNAL_PROTOCOL } from '~/constants';
 import { t } from '~/i18n';
 
 const scopeLog = log.scope('MainMenu');
+
+const MAX_HISTORY_ITEMS = 10;
 
 export async function mainMenu(browser: Browser, showRootIcon: boolean) {
   scopeLog.info('Setting up main menu');
@@ -24,6 +26,7 @@ export async function mainMenu(browser: Browser, showRootIcon: boolean) {
     windowMenu(browser, showRootIcon, window),
     desktopsMenu(browser, showRootIcon, window),
     tabsMenu(browser, showRootIcon, window, tab),
+    historyMenu(browser, showRootIcon, window),
     await bookmarksMenu(browser, showRootIcon, window),
     toolsMenu(browser, showRootIcon, window),
   ]);
@@ -617,6 +620,67 @@ function tabsMenu(
       },
     ],
   };
+}
+
+function pageLabel(text: string): string {
+  return truncate(text.replace(/\s+/g, ' ').trim()).replaceAll('&', '&&');
+}
+
+function historyMenu(
+  browser: Browser,
+  showRootIcon: boolean,
+  window: Window | null,
+): MenuItemConstructorOptions {
+  const openHistory = getShortcut('openHistory');
+  const closedTabs = browser.recentlyClosedTabs.slice(0, MAX_HISTORY_ITEMS);
+  const canOpenHistory = !!window && window.isCommandAllowed('manage-history');
+  const recentPages = canOpenHistory ? browser.getHistoryMenuItems() : [];
+
+  return {
+    label: t('menu:history.label'),
+    icon: showRootIcon ? getIcon(EIcon.History) : undefined,
+    submenu: [
+      {
+        label: openHistory.label,
+        accelerator: openHistory.key,
+        icon: getIcon(EIcon.History),
+        enabled: canOpenHistory,
+        click: async () => {
+          if (window) {
+            await browser.performCommand(window, 'manage-history');
+          }
+        },
+      },
+      {
+        label: t('menu:history.recentlyClosed'),
+        icon: getIcon(EIcon.Tab),
+        enabled: !!window && closedTabs.length > 0,
+        submenu: closedTabs.map(({ tab }) => ({
+          label: pageLabel(tab.title),
+          icon: browser.favicons.getFaviconByUrl(tab.url ?? ''),
+          click: async () => {
+            if (window) {
+              await browser.performCommand(window, 'open-closed', { id: tab.id });
+            }
+          },
+        })),
+      },
+      ...(recentPages.length > 0 ? [{ type: 'separator' as const }, ...recentPages] : []),
+    ],
+  };
+}
+
+export function recentHistoryItems(browser: Browser): MenuItemConstructorOptions[] {
+  return visitHistory
+    .getAll()
+    .slice(0, MAX_HISTORY_ITEMS)
+    .map(({ url, title }) => ({
+      label: pageLabel(title || url),
+      icon: browser.favicons.getFaviconByUrl(url),
+      click: () => {
+        browser.openURL(url, { selectTab: true });
+      },
+    }));
 }
 
 async function bookmarksMenu(

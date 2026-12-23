@@ -54,6 +54,11 @@
     "closeTabPreview": "Tanca la previsualització de la pestanya",
     "acceptTabPreview": "Accepta la previsualització de la pestanya"
   },
+  "history": {
+    "label": "Historial",
+    "open": "Mostra l'historial complet",
+    "recentlyClosed": "Pestanyes tancades recentment"
+  },
   "bookmarks": {
     "label": "Adreces d'interès",
     "manage": "Gestiona les adreces d'interès",

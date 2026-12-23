@@ -159,6 +159,8 @@ export function registerBrowserEvents(browser: Browser) {
           win.modal.close();
         }
       }
+
+      browser.refreshMainMenu();
     },
   );
 

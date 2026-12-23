@@ -4,6 +4,7 @@ import path from 'node:path';
 interface ShortcutEntry {
   map: string;
   shortcut: string;
+  winShortcut?: string;
 }
 
 export async function getShortcutEntry(shortcutId: string): Promise<ShortcutEntry[]> {
@@ -19,11 +20,15 @@ export async function getShortcutEntry(shortcutId: string): Promise<ShortcutEntr
     const nameMatch = content.match(/name:\s*['"]([^'"]+)['"]/);
     if (!nameMatch) continue;
 
-    const shortcutRegex = new RegExp(`\\b${shortcutId}:\\s*\\{\\s*\\n\\s*key:\\s*(['"])(.*?)\\1`, 'g');
+    const shortcutRegex = new RegExp(`\\b${shortcutId}:\\s*\\{\\s*\\n\\s*key:\\s*(?:process\\.platform === 'darwin'\\s*\\?\\s*(['"])(.*?)\\1\\s*:\\s*)?(['"])(.*?)\\3`);
     const match = shortcutRegex.exec(content);
 
     if (match) {
-      result.push({ map: nameMatch[1], shortcut: match[2] });
+      result.push({
+        map: nameMatch[1],
+        shortcut: match[2] ?? match[4],
+        winShortcut: match[2] ? match[4] : undefined,
+      });
     }
   }
 

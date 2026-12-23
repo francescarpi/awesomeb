@@ -1,7 +1,7 @@
 import { Menu } from 'electron';
 import i18next from 'i18next';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { Browser, partitions } from '@/core';
+import { Browser, partitions, visitHistory } from '@/core';
 import { mainMenu } from './main';
 import { initI18n } from '~/i18n';
 
@@ -172,6 +172,129 @@ describe('appMenu check for updates', () => {
     const checkingItem = findLabel(checkingAppMenu!.submenu, 'Check for Updates');
     expect(checkingItem, 'check for updates item should exist').toBeDefined();
     expect(checkingItem!.enabled, 'item should be disabled while checking').toBe(false);
+  });
+});
+
+describe('History menu', () => {
+  type ClickableItem = TemplateItem & { type?: string; click: () => Promise<void> };
+
+  const historyMenu = async (label = 'History') =>
+    findLabel(await buildTemplate(), label)!.submenu as ClickableItem[];
+  const recentLabels = (items: ClickableItem[]) => {
+    const separator = items.findIndex((item) => item.type === 'separator');
+    return separator === -1 ? [] : items.slice(separator + 1).map((item) => item.label);
+  };
+
+  beforeEach(async () => {
+    await i18next.changeLanguage('en');
+    visitHistory.deleteAll();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    visitHistory.deleteAll();
+  });
+
+  test('renders the fixed items in every locale', async () => {
+    const expected: Record<string, [string, string, string]> = {
+      en: ['History', 'Show full history', 'Recently closed tabs'],
+      es: ['Historial', 'Mostrar historial completo', 'Pestañas cerradas recientemente'],
+      ca: ['Historial', "Mostra l'historial complet", 'Pestanyes tancades recentment'],
+    };
+
+    for (const [lng, [menu, full, closed]] of Object.entries(expected)) {
+      await i18next.changeLanguage(lng);
+      const items = await historyMenu(menu);
+      expect(items.map((item) => item.label)).toEqual([full, closed]);
+      expect(items[0].accelerator).toBe(
+        process.platform === 'darwin' ? 'CmdOrCtrl+Y' : 'CmdOrCtrl+H',
+      );
+    }
+  });
+
+  test.each([
+    ['darwin', 'CmdOrCtrl+Y'],
+    ['win32', 'CmdOrCtrl+H'],
+    ['linux', 'CmdOrCtrl+H'],
+  ])('uses a free shortcut on %s', async (platform, accelerator) => {
+    const original = process.platform;
+    Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+    try {
+      const template = await buildTemplate();
+      const accelerators = template.flatMap((menu) => menu.submenu ?? []).map((i) => i.accelerator);
+      expect((await historyMenu())[0].accelerator).toBe(accelerator);
+      expect(accelerators.filter((key) => key === accelerator)).toHaveLength(1);
+    } finally {
+      Object.defineProperty(process, 'platform', { value: original, configurable: true });
+    }
+  });
+
+  test('opens the full history', async () => {
+    const [full] = await historyMenu();
+    const performSpy = vi.spyOn(browser, 'performCommand').mockResolvedValue(undefined);
+
+    await full.click();
+
+    expect(performSpy).toHaveBeenCalledWith(browser.activeWindow, 'manage-history');
+  });
+
+  test('lists the last ten pages, newest first, and opens them', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (let i = 1; i <= 12; i++) {
+      vi.setSystemTime(1_800_000_000_000 + i * 1000);
+      visitHistory.addUrl({ url: `https://site${i}.com/`, title: `Site ${i}` });
+    }
+
+    const items = await historyMenu();
+    expect(recentLabels(items)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((i) => `Site ${i}`));
+
+    const openSpy = vi.spyOn(browser, 'openURL').mockResolvedValue(null);
+    await (findLabel(items, 'Site 12') as ClickableItem).click();
+    expect(openSpy).toHaveBeenCalledWith('https://site12.com/', { selectTab: true });
+  });
+
+  test('reflects visits added and deleted after the menu was built', async () => {
+    visitHistory.addUrl({ url: 'https://a.com/', title: 'A' });
+    expect(recentLabels(await historyMenu())).toEqual(['A']);
+
+    visitHistory.deleteUrls(['https://a.com/']);
+    expect(recentLabels(await historyMenu())).toEqual([]);
+  });
+
+  test('escapes ampersands and line breaks, and falls back to the url', async () => {
+    visitHistory.addUrl({ url: 'https://a.com/', title: 'Tom &\n Jerry' });
+    expect(recentLabels(await historyMenu())).toEqual(['Tom && Jerry']);
+
+    visitHistory.deleteAll();
+    visitHistory.addUrl({ url: 'https://b.com/', title: '' });
+    expect(recentLabels(await historyMenu())).toEqual(['https://b.com/']);
+  });
+
+  test('hides the visited pages while the desktop is locked', async () => {
+    visitHistory.addUrl({ url: 'https://a.com/', title: 'A' });
+    vi.spyOn(browser.activeWindow!, 'isSelectedDesktopLocked', 'get').mockReturnValue(true);
+
+    const items = await historyMenu();
+
+    expect(recentLabels(items)).toEqual([]);
+    expect(items[0].enabled).toBe(false);
+  });
+
+  test('lists the recently closed tabs and reopens the chosen one', async () => {
+    expect((await historyMenu())[1].enabled).toBe(false);
+
+    const opened = await browser.openURL('https://closed.com/', { selectTab: true });
+    vi.spyOn(browser, 'accessibleClosedTabs', 'get').mockReturnValue([opened!]);
+
+    const closed = (await historyMenu())[1];
+    expect(closed.enabled).toBe(true);
+    expect(closed.submenu).toHaveLength(1);
+
+    const performSpy = vi.spyOn(browser, 'performCommand').mockResolvedValue(undefined);
+    await (closed.submenu![0] as ClickableItem).click();
+    expect(performSpy).toHaveBeenCalledWith(browser.activeWindow, 'open-closed', {
+      id: opened!.tab.id,
+    });
   });
 });
 

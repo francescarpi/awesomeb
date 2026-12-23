@@ -54,6 +54,11 @@
     "closeTabPreview": "Close tab preview",
     "acceptTabPreview": "Accept tab preview"
   },
+  "history": {
+    "label": "History",
+    "open": "Show full history",
+    "recentlyClosed": "Recently closed tabs"
+  },
   "bookmarks": {
     "label": "Bookmarks",
     "manage": "Manage bookmarks",

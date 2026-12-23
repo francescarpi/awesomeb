@@ -16,6 +16,7 @@ export enum EIcon {
   File = 'file.png',
   Folder = 'folder.png',
   Forward = 'forward.png',
+  History = 'history.png',
   Horizontal = 'horizontal.png',
   Info = 'info.png',
   Lock = 'lock.png',
