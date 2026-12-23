@@ -27,6 +27,16 @@ jobs:
           [[ -s notes.md ]] || { echo "::error file=CHANGELOG.md::CHANGELOG.md has no section for $version"; exit 1; }
           cat notes.md
 
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi
+
   release:
     needs: notes
     runs-on: ${{ matrix.os }}
@@ -119,20 +129,3 @@ jobs:
             release/*.yml
             release/*.blockmap
             release/*.flatpak
-
-  release-notes:
-    needs: release
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref }}
-
-      - name: Write release notes from CHANGELOG.md
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          scripts/release-notes.sh "$version" > notes.md
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

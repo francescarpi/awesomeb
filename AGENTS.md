@@ -86,7 +86,7 @@ Common mistakes to avoid:
 
 ### Changelog
 
-`CHANGELOG.md` is the source of the release notes: the `release-notes` job in `.github/workflows/build-and-release.yml` writes the section of the released version into the GitHub release, and the app shows that text in its update dialog.
+`CHANGELOG.md` is the source of the release notes: the `notes` job in `.github/workflows/build-and-release.yml` writes the section of the released version into the GitHub release, and the app shows that text in its update dialog.
 
 - Every feature or fix PR adds one line per user-visible change under `## Unreleased`, never under a released version. Write it for the people who use the browser, in English, as a sentence that ends with a period: `- Show the visit time of each entry in the tab history menu.`
 - Do not mention PR numbers, authors, file names or internal refactors.

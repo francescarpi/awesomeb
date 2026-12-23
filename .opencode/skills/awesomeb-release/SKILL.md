@@ -59,7 +59,7 @@ allowed-tools: Bash, Read, Edit, Glob, Grep, question
    release may make to `pnpm.overrides` is adding the new entries `--fix`
    proposes. See "Restore every pre-existing override" under Step 5.
 10. **NEVER** release with an empty `## Unreleased` section in `CHANGELOG.md`.
-    Its text becomes the notes of the GitHub release (the `release-notes` job
+    Its text becomes the notes of the GitHub release (the `notes` job
     in `.github/workflows/build-and-release.yml`) and of the update dialog in
     the app, and the `notes` job fails the release when the version has no
     section. Do not invent entries: if it is empty, STOP and ask the user.
