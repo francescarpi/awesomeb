@@ -4,7 +4,9 @@ title: History
 
 import FeatureAccess from '../../components/FeatureAccess.astro'
 
-<FeatureAccess entity="history" command="manageHistory" />
+<FeatureAccess entity="history" shortcut="openHistory" command="manageHistory" menu="history.open" />
+
+The **History** menu also lists the last ten pages you visited and the [recently closed tabs](/tabs/closed/), so you can open them again with a single click. If the current [desktop is locked](/desktops/protect/), the visited pages are not shown.
 
 ![History](../../assets/history.png)
 

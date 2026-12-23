@@ -32,7 +32,7 @@ import {
   TTabId,
   TWindowId,
 } from '~/types';
-import { mainMenu, minimumMenu, bookmarkSubMenu } from '@/menu';
+import { mainMenu, minimumMenu, bookmarkSubMenu, recentHistoryItems } from '@/menu';
 import { Menu, BrowserWindow, type MenuItemConstructorOptions } from 'electron';
 import EventEmitter from 'events';
 import { registerBrowserEvents } from './events';
@@ -60,6 +60,7 @@ export class Browser {
   private _menuRefreshScheduled = false;
   private _closedTabsTrim: Promise<void> | null = null;
   private _bookmarksMenuCache: MenuItemConstructorOptions[] | null = null;
+  private _historyMenuCache: MenuItemConstructorOptions[] | null = null;
 
   public readonly eventsChannel = new EventEmitter();
   public readonly renderer = new BrowserRenderer(this);
@@ -71,7 +72,10 @@ export class Browser {
   public readonly appUpdater = new AppUpdater(this);
   public readonly bookmarks = new Bookmarks(this);
   public readonly favicons = new Favicons({
-    onByUrlChange: () => this.invalidateBookmarksMenuCache(),
+    onByUrlChange: () => {
+      this.invalidateBookmarksMenuCache();
+      this.invalidateHistoryMenuCache();
+    },
   });
   public readonly tabTags = tabTags;
 
@@ -226,6 +230,19 @@ export class Browser {
     }
     const items = await bookmarkSubMenu(this, window, this.bookmarks.all);
     this._bookmarksMenuCache = items;
+    return items;
+  }
+
+  invalidateHistoryMenuCache(): void {
+    this._historyMenuCache = null;
+  }
+
+  getHistoryMenuItems(): MenuItemConstructorOptions[] {
+    if (this._historyMenuCache !== null) {
+      return this._historyMenuCache;
+    }
+    const items = recentHistoryItems(this);
+    this._historyMenuCache = items;
     return items;
   }
 
@@ -921,19 +938,12 @@ export class Browser {
     return this.tabs.some((t) => t.tab.isClosed && this.isTabAccessible(t));
   }
 
+  get recentlyClosedTabs(): IWinDesConTab[] {
+    return this.accessibleClosedTabs.sort((a, b) => (b.tab.closedAt || 0) - (a.tab.closedAt || 0));
+  }
+
   get mostRecentlyClosedTab(): IWinDesConTab | null {
-    const closedTabs = this.accessibleClosedTabs;
-    if (closedTabs.length === 0) {
-      return null;
-    }
-
-    closedTabs.sort((a, b) => {
-      const aClosedAt = a.tab.closedAt || 0;
-      const bClosedAt = b.tab.closedAt || 0;
-      return bClosedAt - aClosedAt;
-    });
-
-    return closedTabs[0];
+    return this.recentlyClosedTabs[0] ?? null;
   }
 
   scheduleTrimClosedTabs(): Promise<void> {

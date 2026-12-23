@@ -20,6 +20,7 @@ import { validateStore } from '@/core/validation';
 
 export class VisitHistory {
   private readonly _store: Store<IVisitHistory>;
+  private _onChange: (() => void) | null = null;
 
   constructor(cwd: string = userDataPath()) {
     const defaults: IVisitHistory = { history: [] };
@@ -55,6 +56,16 @@ export class VisitHistory {
       return [];
     }
     return data;
+  }
+
+  onChange(listener: () => void): void {
+    this._onChange = listener;
+  }
+
+  private save(history: IHistoryItem[]): void {
+    VisitHistoryStoreScheme.parse({ history });
+    this._store.set('history', history);
+    this._onChange?.();
   }
 
   addUrl(details: AddUrlDetails): void {
@@ -98,9 +109,7 @@ export class VisitHistory {
       updatedHistory = [...history, newItem];
     }
 
-    // Validate before persisting
-    VisitHistoryStoreScheme.parse({ history: updatedHistory });
-    this._store.set('history', updatedHistory);
+    this.save(updatedHistory);
   }
 
   cleanupOldEntries(retentionDays: number): void {
@@ -110,8 +119,7 @@ export class VisitHistory {
     const updatedHistory = history.filter((item) => item.lastVisitTime >= cutoff);
 
     if (updatedHistory.length !== history.length) {
-      VisitHistoryStoreScheme.parse({ history: updatedHistory });
-      this._store.set('history', updatedHistory);
+      this.save(updatedHistory);
     }
   }
 
@@ -154,9 +162,7 @@ export class VisitHistory {
     const history = this.all;
     const updatedHistory = history.filter((item) => item.url !== details.url);
 
-    // Validate before persisting
-    VisitHistoryStoreScheme.parse({ history: updatedHistory });
-    this._store.set('history', updatedHistory);
+    this.save(updatedHistory);
   }
 
   deleteUrls(urls: string[]): void {
@@ -164,9 +170,7 @@ export class VisitHistory {
     const history = this.all;
     const updatedHistory = history.filter((item) => !urlSet.has(item.url));
 
-    // Validate before persisting
-    VisitHistoryStoreScheme.parse({ history: updatedHistory });
-    this._store.set('history', updatedHistory);
+    this.save(updatedHistory);
   }
 
   deleteRange(range: DeleteRange): void {
@@ -195,15 +199,11 @@ export class VisitHistory {
       })
       .filter((item): item is IHistoryItem => item !== null);
 
-    // Validate before persisting
-    VisitHistoryStoreScheme.parse({ history: updatedHistory });
-    this._store.set('history', updatedHistory);
+    this.save(updatedHistory);
   }
 
   deleteAll(): void {
-    const empty: IHistoryItem[] = [];
-    VisitHistoryStoreScheme.parse({ history: empty });
-    this._store.set('history', empty);
+    this.save([]);
   }
 
   getAll(): IHistoryItem[] {

@@ -17,7 +17,7 @@ function shouldRecord(tab: Tab): boolean {
 function recordUrl(tab: Tab, transition: TransitionType) {
   visitHistory.addUrl({
     url: tab.url!,
-    title: tab.rawTitle,
+    title: tab.pageTitle ?? undefined,
     transition,
   });
 
@@ -48,6 +48,11 @@ export function flushVisitHistory(): void {
 }
 
 export function registerVisitHistoryHooks(browser: Browser) {
+  visitHistory.onChange(() => {
+    browser.invalidateHistoryMenuCache();
+    browser.refreshMainMenu();
+  });
+
   // Hook 1: All URL changes (did-navigate, did-navigate-in-page)
   browser.eventsChannel.on('tab:url-did-change', (tab: Tab) => {
     if (!shouldRecord(tab)) return;

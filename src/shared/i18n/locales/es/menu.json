@@ -54,6 +54,11 @@
     "closeTabPreview": "Cerrar vista previa de pestaña",
     "acceptTabPreview": "Aceptar vista previa de pestaña"
   },
+  "history": {
+    "label": "Historial",
+    "open": "Mostrar historial completo",
+    "recentlyClosed": "Pestañas cerradas recientemente"
+  },
   "bookmarks": {
     "label": "Marcadores",
     "manage": "Gestionar marcadores",

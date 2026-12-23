@@ -251,6 +251,11 @@ export function getShortcuts(): IShortcutMap {
         label: t('menu:desktops.next'),
         group: EShortcutGroup.Desktops,
       },
+      openHistory: {
+        key: process.platform === 'darwin' ? 'CmdOrCtrl+Y' : 'CmdOrCtrl+H',
+        label: t('menu:history.open'),
+        group: EShortcutGroup.Navigation,
+      },
       openBookmark: {
         key: 'CmdOrCtrl+B',
         label: t('menu:bookmarks.open'),

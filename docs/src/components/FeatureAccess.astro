@@ -96,7 +96,7 @@ const shortcutMaps = shortcut ? await getShortcutEntry(shortcut) : [];
               <span
                 class="shortcut-display"
                 data-mac={acceleratorToDisplay(e.shortcut, 'mac')}
-                data-win={acceleratorToDisplay(e.shortcut, 'win')}
+                data-win={acceleratorToDisplay(e.winShortcut ?? e.shortcut, 'win')}
               >
                 {e.shortcut}
               </span>
