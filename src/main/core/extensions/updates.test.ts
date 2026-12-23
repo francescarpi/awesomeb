@@ -850,6 +850,7 @@ describe('ExtensionUpdater', () => {
       updater.start(1000, 2000);
       await vi.advanceTimersByTimeAsync(1000);
       expect(checks()).toBe(1);
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
 
       updater.stop();
 
