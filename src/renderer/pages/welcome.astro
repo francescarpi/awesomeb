@@ -1,223 +1,564 @@
 ---
 import Layout from '#/layouts/Base.astro';
+import logo from '#/assets/icon.png';
 ---
 
-<Layout>
-  <div id="container"></div>
+<Layout noDrag>
+  <div id="welcome" data-stage="dark">
+    <canvas aria-hidden="true"></canvas>
+    <div class="welcome-drag"></div>
+    <div class="welcome-logo">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true">
+        <path
+          pathLength="1"
+          d="M0 905L240 325Q270 258 358 248L538 688Q562 748 625 748H792C850 748 878 710 878 662C878 615 845 577 792 577H653V675C600 670 564 630 564 580V403H653V488H755C805 488 830 455 830 412C830 370 800 343 745 343H629C590 300 530 262 473 253H765C860 253 920 320 920 410C920 450 908 485 885 517C935 540 967 595 967 660C967 765 890 836 790 836H610C540 836 485 795 462 738L314 377L228 586H327L363 675H193L60 1003Q0 975 0 905Z"
+        ></path>
+      </svg>
+      <img src={logo.src} alt="AwesomeB" />
+    </div>
+    <section class="welcome-panel welcome-hello">
+      <h1>
+        <span id="welcome-title"></span>{' '}
+        <b>
+          AwesomeB<span class="welcome-tail">(rowser)</span>
+        </b>
+      </h1>
+      <p id="welcome-subtitle"></p>
+      <button class="welcome-action" id="welcome-start"></button>
+    </section>
+    <section class="welcome-panel welcome-setup">
+      <h2 id="welcome-engine-title"></h2>
+      <p id="welcome-note"></p>
+      <div id="welcome-engines" role="group" aria-labelledby="welcome-engine-title"></div>
+      <div class="welcome-custom" id="welcome-custom">
+        <div>
+          <input id="searchEngineName" />
+          <input id="searchEngine" type="url" placeholder="https://moogle.com/search?q={query}" />
+        </div>
+      </div>
+      <button class="welcome-action" id="welcome-save" disabled></button>
+    </section>
+    <button id="welcome-skip"></button>
+    <div class="welcome-flash"></div>
+  </div>
 </Layout>
 
 <script>
-  import { Renderer, h, input } from '#/scripts';
-  import logo from '#/assets/icon.png';
+  import { Renderer, h } from '#/scripts';
+  import {
+    createAurora,
+    isValidSearchEngine,
+    SEARCH_ENGINE_PRESETS,
+    type IAuroraLook,
+  } from '#/scripts/welcome';
+
+  type TStage = 'dark' | 'aurora' | 'trace' | 'solid' | 'welcome' | 'setup' | 'done';
+
+  const CUSTOM = 'custom';
+  const CUSTOM_COLOR = '#d9e4f2';
+  const EXIT_DURATION = 1450;
+  const INTRO: [number, TStage][] = [
+    [500, 'aurora'],
+    [3000, 'trace'],
+    [5250, 'solid'],
+    [6500, 'welcome'],
+  ];
+  const LOOKS: Record<TStage, IAuroraLook> = {
+    dark: { power: 0, focus: 0, lift: 0, stars: 0 },
+    aurora: { power: 1, focus: 0, lift: 0, stars: 1 },
+    trace: { power: 1.05, focus: 1, lift: 0, stars: 1 },
+    solid: { power: 1.15, focus: 0.35, lift: 0, stars: 1 },
+    welcome: { power: 0.95, focus: 0, lift: 0.06, stars: 1 },
+    setup: { power: 0.6, focus: 0, lift: 0.16, stars: 0.8 },
+    done: { power: 2.4, focus: 0.6, lift: 0, stars: 1 },
+  };
 
   const t = await abI18n.t({}, [
     { key: 'pages:welcome.title' },
-    { key: 'pages:welcome.initialSetup' },
-    { key: 'pages:welcome.searchEngineMessage' },
-    { key: 'pages:welcome.example' },
-    { key: 'pages:welcome.exampleCode' },
+    { key: 'pages:welcome.subtitle' },
+    { key: 'pages:welcome.start' },
+    { key: 'pages:welcome.skip' },
+    { key: 'pages:welcome.searchEngineTitle' },
+    { key: 'pages:welcome.custom' },
     { key: 'pages:welcome.namePlaceholder' },
     { key: 'pages:welcome.urlPlaceholder' },
     { key: 'pages:welcome.note' },
     { key: 'pages:welcome.save' },
   ]);
 
+  const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const root = byId('welcome');
+  const custom = byId('welcome-custom');
+  const nameInput = byId<HTMLInputElement>('searchEngineName');
+  const urlInput = byId<HTMLInputElement>('searchEngine');
+  const startButton = byId<HTMLButtonElement>('welcome-start');
+  const saveButton = byId<HTMLButtonElement>('welcome-save');
+  const skipButton = byId<HTMLButtonElement>('welcome-skip');
+
+  byId('welcome-title').textContent = t['pages:welcome.title'];
+  byId('welcome-subtitle').textContent = t['pages:welcome.subtitle'];
+  byId('welcome-engine-title').textContent = t['pages:welcome.searchEngineTitle'];
+  byId('welcome-note').textContent = t['pages:welcome.note'];
+  startButton.textContent = t['pages:welcome.start'];
+  saveButton.textContent = t['pages:welcome.save'];
+  skipButton.textContent = t['pages:welcome.skip'];
+  nameInput.placeholder = t['pages:welcome.namePlaceholder'];
+  nameInput.ariaLabel = t['pages:welcome.namePlaceholder'];
+  urlInput.ariaLabel = t['pages:welcome.urlPlaceholder'];
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const aurora = createAurora(root.querySelector('canvas')!, reducedMotion);
+  root.classList.toggle('welcome-no-gl', !aurora);
+
+  let selected: string | null = null;
+  let introTimers: number[] = [];
+
+  const engines = new Renderer(renderEngines()).render('welcome-engines');
+
+  startButton.addEventListener('click', () => setStage('setup'));
+  saveButton.addEventListener('click', save);
+  skipButton.addEventListener('click', skipIntro);
+  custom.addEventListener('input', updateSaveButton);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') skipIntro();
+  });
+
   abWelcome.ready();
 
-  const renderer = new Renderer(
-    h(
-      'div',
-      {
-        class: 'bg-black fixed inset-0 flex flex-col justify-center items-center',
-      },
-      h('div', { class: 'aurora', 'aria-hidden': 'true' }),
-      h('img', { src: logo.src, alt: 'AwesomeB' }),
-      h(
-        'p',
-        { class: 'text-white text-2xl mt-4 absolute font-mono welcome' },
-        t['pages:welcome.title'],
-        ' ',
-        h('b', null, 'AwesomeB(rowser)'),
-      ),
-      h(
-        'button',
-        { class: 'btn btn-sm absolute initial', onclick: handleSetup },
-        t['pages:welcome.initialSetup'],
-      ),
-    ),
-  ).render('container');
+  if (reducedMotion) {
+    setStage('welcome');
+  } else {
+    introTimers = INTRO.map(([delay, stage]) => window.setTimeout(() => setStage(stage), delay));
+  }
 
-  function handleSetup() {
-    renderer.update(
-      h(
-        'div',
-        {
-          class:
-            'bg-black fixed inset-0 text-white flex flex-col justify-center items-center gap-4',
-        },
-        h('div', { class: 'aurora' }),
-        h('p', { class: 'px-4 text-center' }, t['pages:welcome.searchEngineMessage']),
-        h(
-          'div',
-          { class: 'flex flex-col' },
-          h('p', { class: 'px-4 text-center' }, t['pages:welcome.example']),
-          h('code', {
-            class: 'px-4 text-center text-xs',
-            innerHTML: t['pages:welcome.exampleCode'],
-          }),
-        ),
-        h(
-          'div',
-          { class: 'w-100 flex flex-col gap-2' },
-          input('searchEngineName', t['pages:welcome.namePlaceholder'], '', {
-            autofocus: true,
-            required: true,
-            onInput: () => checkInputsValids(),
-          }),
-          input('searchEngine', t['pages:welcome.urlPlaceholder'], '', {
-            required: true,
-            type: 'url',
-            onInput: () => checkInputsValids(),
-          }),
-        ),
-        h('small', { class: 'px-4 text-center' }, t['pages:welcome.note']),
-        h(
-          'button',
-          {
-            class: 'btn btn-sm mt-4',
-            disabled: true,
-            onclick: () => {
-              const nameInput = document.getElementById('searchEngineName') as HTMLInputElement;
-              const urlInput = document.getElementById('searchEngine') as HTMLInputElement;
-              abWelcome.addSearchEnginedAndInitiate(nameInput.value, urlInput.value);
-            },
-          },
-          t['pages:welcome.save'],
-        ),
-      ),
+  function setStage(stage: TStage) {
+    root.dataset.stage = stage;
+    aurora?.setLook(LOOKS[stage]);
+    if (stage === 'solid' || stage === 'done') aurora?.pulse();
+  }
+
+  function skipIntro() {
+    if (['welcome', 'setup', 'done'].includes(root.dataset.stage!)) return;
+    introTimers.forEach(clearTimeout);
+    setStage('welcome');
+  }
+
+  function renderEngines() {
+    return h(
+      'div',
+      { class: 'welcome-grid' },
+      ...SEARCH_ENGINE_PRESETS.map(({ name, color }) => renderCard(name, name, name[0], color)),
+      renderCard(CUSTOM, t['pages:welcome.custom'], '+', CUSTOM_COLOR),
     );
   }
 
-  function checkInputsValids() {
-    const nameInput = document.getElementById('searchEngineName') as HTMLInputElement;
-    const urlInput = document.getElementById('searchEngine') as HTMLInputElement;
-    const saveButton = document.querySelector('button') as HTMLButtonElement;
+  function renderCard(id: string, label: string, mark: string, color: string) {
+    return h(
+      'button',
+      {
+        class: id === CUSTOM ? 'welcome-card welcome-card-wide' : 'welcome-card',
+        style: `--engine-color: ${color}`,
+        'aria-pressed': String(selected === id),
+        onclick: () => selectEngine(id),
+      },
+      h('i', { 'aria-hidden': 'true' }, mark),
+      h('span', null, label),
+    );
+  }
 
-    const isNameValid = nameInput.validity.valid;
-    const isUrlValid = urlInput.validity.valid && urlInput.value.includes('{query}');
+  function selectEngine(id: string) {
+    selected = id;
+    engines.update(renderEngines());
+    custom.classList.toggle('welcome-custom-open', id === CUSTOM);
+    aurora?.setTint(SEARCH_ENGINE_PRESETS.find(({ name }) => name === id)?.color ?? null);
+    updateSaveButton();
+    if (id === CUSTOM) nameInput.focus();
+  }
 
-    saveButton.disabled = !(isNameValid && isUrlValid);
+  function selectedEngine() {
+    if (selected === CUSTOM) return { name: nameInput.value.trim(), url: urlInput.value.trim() };
+    return SEARCH_ENGINE_PRESETS.find(({ name }) => name === selected) ?? null;
+  }
+
+  function updateSaveButton() {
+    const engine = selectedEngine();
+    saveButton.disabled = !engine || !isValidSearchEngine(engine.name, engine.url);
+  }
+
+  function save() {
+    const engine = selectedEngine();
+    if (!engine || root.dataset.stage === 'done') return;
+    setStage('done');
+    setTimeout(
+      () => abWelcome.addSearchEnginedAndInitiate(engine.name, engine.url),
+      reducedMotion ? 0 : EXIT_DURATION,
+    );
   }
 </script>
 
 <style is:global>
-  img {
-    width: 100%;
-    height: auto;
-    animation: imgAnimation 2s ease-in-out forwards;
-  }
-
-  p.welcome {
-    animation: pAnimation 4s ease-in-out forwards;
-  }
-
-  button.initial {
-    animation: btnAnimation 4s ease-in-out forwards;
-  }
-
-  .aurora {
-    position: absolute;
+  #welcome {
+    position: fixed;
     inset: 0;
     overflow: hidden;
+    background: #01030a;
+    color: #fff;
+    user-select: none;
+  }
+
+  #welcome.welcome-no-gl {
+    background:
+      radial-gradient(60% 50% at 30% 35%, #0b6b52, transparent),
+      radial-gradient(60% 50% at 75% 45%, #3b1d86, transparent), #01030a;
+  }
+
+  #welcome canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  #welcome.welcome-no-gl canvas {
+    display: none;
+  }
+
+  #welcome button {
+    cursor: pointer;
+  }
+
+  #welcome :focus-visible {
+    outline: 2px solid #86ffd3;
+    outline-offset: 3px;
+  }
+
+  .welcome-drag {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 36px;
+    app-region: drag;
+  }
+
+  .welcome-logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(44vmin, 340px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    transition:
+      transform 1.3s cubic-bezier(0.7, 0, 0.15, 1),
+      opacity 0.6s;
     pointer-events: none;
   }
 
-  .aurora::before,
-  .aurora::after {
-    content: '';
+  .welcome-logo svg,
+  .welcome-logo img {
     position: absolute;
-    width: 70vmax;
-    height: 70vmax;
-    border-radius: 50%;
-    filter: blur(80px);
-    mix-blend-mode: screen;
-    will-change: transform;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
-  .aurora::before {
-    background: radial-gradient(circle, rgba(0, 255, 157, 0.35), transparent 60%);
-    top: -25%;
-    left: -20%;
-    animation: auroraDrift1 18s ease-in-out infinite;
+  .welcome-logo svg {
+    overflow: visible;
   }
 
-  .aurora::after {
-    background: radial-gradient(circle, rgba(157, 77, 255, 0.3), transparent 60%);
-    bottom: -25%;
-    right: -20%;
-    animation: auroraDrift2 22s ease-in-out infinite;
+  .welcome-logo img {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: brightness(3);
+    transition:
+      opacity 0.5s,
+      transform 1s cubic-bezier(0.2, 1.4, 0.4, 1),
+      filter 1.1s;
   }
 
-  @keyframes auroraDrift1 {
-    0%,
-    100% {
-      transform: translate(0, 0) scale(1);
-    }
-    50% {
-      transform: translate(40vw, 15vh) scale(1.25);
-    }
+  .welcome-logo path {
+    fill: #fff;
+    fill-opacity: 0;
+    stroke: #dffff4;
+    stroke-width: 7;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    filter: drop-shadow(0 0 14px #2bffb0) drop-shadow(0 0 42px #19b8ff);
   }
 
-  @keyframes auroraDrift2 {
-    0%,
-    100% {
-      transform: translate(0, 0) scale(1);
-    }
-    50% {
-      transform: translate(-30vw, -10vh) scale(1.15);
-    }
+  [data-stage='trace'] .welcome-logo path {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    transition:
+      stroke-dashoffset 2s cubic-bezier(0.6, 0, 0.25, 1),
+      opacity 0.2s,
+      fill-opacity 0.45s 1.75s;
   }
 
-  @keyframes imgAnimation {
-    0% {
-      filter: grayscale(1) blur(6px);
-      transform: scale(1);
-    }
-    30% {
-      filter: grayscale(0) blur(0);
-      transform: scale(1);
-    }
-    100% {
-      transform: translate(0, -100px) scale(0.1);
-    }
+  :is([data-stage='solid'], [data-stage='welcome'], [data-stage='setup'], [data-stage='done'])
+    .welcome-logo
+    img {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 
-  @keyframes pAnimation {
-    0% {
-      filter: opacity(0);
-      transform: translateY(0);
-    }
-    55% {
-      filter: opacity(0);
-      transform: translateY(0);
-    }
-    100% {
-      filter: opacity(1);
-      transform: translateY(-50%);
-    }
+  [data-stage='solid'] .welcome-logo path {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    transition: opacity 0.7s 0.25s;
   }
-  @keyframes btnAnimation {
-    0% {
-      filter: opacity(0);
-      transform: translateY(0%);
-    }
-    75% {
-      filter: opacity(0);
-      transform: translateY(0%);
-    }
-    100% {
-      filter: opacity(1);
-      transform: translateY(120%);
+
+  [data-stage='welcome'] .welcome-logo {
+    transform: translate(-50%, calc(-50% - 13vh)) scale(0.5);
+  }
+
+  [data-stage='setup'] .welcome-logo {
+    transform: translate(-50%, calc(-50% - 37vh)) scale(0.2);
+  }
+
+  [data-stage='done'] .welcome-logo {
+    transform: translate(-50%, -50%) scale(5);
+    opacity: 0;
+    transition:
+      transform 1.2s cubic-bezier(0.7, 0, 0.8, 0.4),
+      opacity 0.5s 0.7s;
+  }
+
+  .welcome-panel {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.4s,
+      visibility 0s 0.4s;
+  }
+
+  [data-stage='welcome'] .welcome-hello,
+  [data-stage='setup'] .welcome-setup {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.8s 0.5s,
+      visibility 0s;
+  }
+
+  .welcome-hello {
+    top: 56%;
+    width: calc(100vw - 48px);
+  }
+
+  .welcome-hello h1 {
+    font-size: clamp(28px, 5vmin, 46px);
+    font-weight: 300;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+
+  .welcome-hello h1 b {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .welcome-hello h1,
+  .welcome-hello p {
+    text-shadow:
+      0 1px 14px #01141acc,
+      0 0 3px #01141a99;
+  }
+
+  .welcome-hello p {
+    margin: 12px 0 30px;
+  }
+
+  .welcome-tail {
+    display: inline-block;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: bottom;
+    color: #86ffd3;
+    text-shadow: none;
+    filter: drop-shadow(0 0 3px #01141a99);
+    transition: max-width 1.1s cubic-bezier(0.6, 0, 0.2, 1) 1.4s;
+  }
+
+  [data-stage='welcome'] .welcome-tail {
+    max-width: 6em;
+  }
+
+  .welcome-action {
+    padding: 12px 26px;
+    border-radius: 99px;
+    background: #effff9;
+    color: #04201b;
+    font-weight: 600;
+    box-shadow: 0 0 36px #2bffb066;
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s,
+      opacity 0.2s;
+  }
+
+  .welcome-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 56px #2bffb0aa;
+  }
+
+  #welcome .welcome-action:disabled {
+    opacity: 0.3;
+    box-shadow: none;
+    transform: none;
+    cursor: default;
+  }
+
+  .welcome-setup {
+    top: 25%;
+    width: min(640px, calc(100vw - 48px));
+  }
+
+  .welcome-setup h2 {
+    font-size: 27px;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .welcome-setup > p {
+    margin: 8px 0 24px;
+    color: #c5d5e8;
+    font-size: 14px;
+  }
+
+  .welcome-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .welcome-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border: 1px solid #ffffff24;
+    border-radius: 14px;
+    background: #07101fb8;
+    text-align: left;
+    transition:
+      border-color 0.25s,
+      background 0.25s,
+      transform 0.2s;
+  }
+
+  .welcome-card:hover {
+    transform: translateY(-2px);
+    border-color: #ffffff60;
+  }
+
+  .welcome-card[aria-pressed='true'] {
+    border-color: var(--engine-color);
+    background: color-mix(in srgb, var(--engine-color) 24%, #07101fcc);
+  }
+
+  .welcome-card i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--engine-color);
+    color: #03101a;
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .welcome-card-wide {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .welcome-custom {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.4s,
+      opacity 0.3s,
+      visibility 0s 0.4s;
+  }
+
+  .welcome-custom-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows 0.4s,
+      opacity 0.3s;
+  }
+
+  .welcome-custom > div {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+    overflow: hidden;
+    padding: 0 5px;
+  }
+
+  .welcome-custom input {
+    min-width: 0;
+    margin: 12px 0 5px;
+    padding: 11px 14px;
+    border: 1px solid #ffffff30;
+    border-radius: 12px;
+    background: #07101fcc;
+    user-select: text;
+  }
+
+  .welcome-setup .welcome-action {
+    margin-top: 20px;
+  }
+
+  #welcome-skip {
+    position: absolute;
+    right: 22px;
+    bottom: 18px;
+    padding: 6px;
+    color: #b8c8dc;
+    font-size: 13px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.4s;
+  }
+
+  :is([data-stage='aurora'], [data-stage='trace'], [data-stage='solid']) #welcome-skip {
+    opacity: 0.8;
+    visibility: visible;
+  }
+
+  .welcome-flash {
+    position: absolute;
+    inset: 0;
+    background: #f2fffb;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-stage='done'] .welcome-flash {
+    opacity: 1;
+    transition: opacity 0.6s 0.75s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #welcome,
+    #welcome * {
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
     }
   }
 </style>

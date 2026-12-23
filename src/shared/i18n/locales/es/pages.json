@@ -458,15 +458,16 @@
     }
   },
   "welcome": {
-    "title": "Bienvenido a",
-    "initialSetup": "Configuración inicial",
-    "searchEngineMessage": "Para que AwesomeB funcione correctamente, se debe configurar un motor de búsqueda como requisito mínimo. Por favor, proporciona la URL de tu motor de búsqueda deseado:",
-    "example": "Ejemplo:",
-    "exampleCode": "Name: Moogle<br/>URL: https://www.moogle.com/search?q={query}",
+    "title": "Te damos la bienvenida a",
+    "subtitle": "Solo falta un detalle para empezar a navegar.",
+    "start": "Empezar",
+    "skip": "Saltar intro",
+    "searchEngineTitle": "¿Con qué quieres buscar?",
+    "note": "Podrás cambiarlo o añadir más buscadores en la configuración.",
+    "custom": "Personalizado",
     "namePlaceholder": "Nombre",
     "urlPlaceholder": "URL",
-    "note": "Nota: Los motores de búsqueda pueden modificarse más tarde en la configuración principal.",
-    "save": "Guardar y empezar a usar AwesomeB"
+    "save": "Entrar en AwesomeB"
   },
   "window": {
     "newTabSuffix": "abrir una nueva pestaña",

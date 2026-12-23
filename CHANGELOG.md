@@ -10,6 +10,7 @@ GitHub release and of the update dialog in the app.
 ## Unreleased
 
 - New History menu with the last pages you visited, the recently closed tabs and the full history, which you can also open with `Cmd+Y` on macOS or `Ctrl+H` on Windows and Linux.
+- New animated welcome screen: a living aurora draws the logo, and you can pick your search engine with one click instead of typing its URL.
 
 ## 0.29.0-alpha - 2026-12-22
 

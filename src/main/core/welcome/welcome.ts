@@ -9,7 +9,7 @@ export class WelcomeWindow {
     this.bw = new BrowserWindow({
       title: app.name,
       minWidth: 800,
-      minHeight: 400,
+      minHeight: 600,
       frame: false,
       visualEffectState: 'followWindow',
       transparent: false,
