@@ -1,0 +1,18 @@
+<div class="home-shot-pair"><slot /></div>
+
+<style>
+  .home-shot-pair {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: auto 3.5rem;
+  }
+
+  .home-shot-pair > :global(:first-child) {
+    grid-area: 1 / 1 / 2 / 11;
+  }
+
+  .home-shot-pair > :global(:last-child) {
+    grid-area: 1 / 3 / 3 / 13;
+    align-self: end;
+  }
+</style>

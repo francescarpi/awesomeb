@@ -32,6 +32,7 @@ jobs:
             src/shared/i18n/locales
             src/main/core/shortcuts/maps
             src/shared/utils/*
+            src/renderer/scripts/welcome/aurora.frag.glsl
           sparse-checkout-cone-mode: false
 
       - name: Fetch latest release metadata

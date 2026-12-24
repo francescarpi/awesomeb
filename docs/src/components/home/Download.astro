@@ -1,0 +1,73 @@
+---
+import latestRelease from '../../data/latest-release.json';
+
+const { locale } = Astro.locals.starlightRoute;
+const loc = locale || 'root';
+
+const trans: Record<string, Record<string, string>> = {
+  download: {
+    root: 'Download AwesomeB',
+    ca: 'Descarrega AwesomeB',
+    es: 'Descargar AwesomeB',
+  },
+  downloadFor: {
+    root: 'Download for',
+    ca: 'Descarrega per a',
+    es: 'Descargar para',
+  },
+};
+
+const t = (key: string) => trans[key][loc] || trans[key].root;
+
+const { mac, linux, windows } = latestRelease as Record<string, unknown> as Record<
+  'mac' | 'linux' | 'windows',
+  { url: string } | null
+>;
+---
+
+<a
+  class="home-download"
+  href={`${locale ? `/${locale}` : ''}/install/`}
+  data-label={t('downloadFor')}
+  data-mac={mac?.url}
+  data-linux={linux?.url}
+  data-windows={windows?.url}>{t('download')}</a
+>
+
+<script>
+  import { detectDesktopOS } from '../../scripts/platform';
+
+  const NAMES = { mac: 'macOS', linux: 'Linux', windows: 'Windows' };
+  const os = detectDesktopOS();
+
+  if (os) {
+    document.querySelectorAll<HTMLAnchorElement>('.home-download').forEach((link) => {
+      const url = link.dataset[os];
+      if (!url) return;
+      link.href = url;
+      link.textContent = `${link.dataset.label} ${NAMES[os]}`;
+    });
+  }
+</script>
+
+<style>
+  .home-download {
+    display: inline-block;
+    padding: 0.8rem 1.6rem;
+    border-radius: 999px;
+    background: var(--home-button-bg, var(--sl-color-white));
+    color: var(--home-button-text, var(--sl-color-black));
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .home-download:hover {
+    opacity: 0.88;
+  }
+
+  .home-download:focus-visible {
+    outline: 3px solid #2fe0a0;
+    outline-offset: 3px;
+  }
+</style>

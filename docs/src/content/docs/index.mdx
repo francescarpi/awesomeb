@@ -1,37 +1,63 @@
 ---
-title: Welcome to AwesomeB
-description: A different browser, focused on productivity.
+title: All your accounts. One browser.
+description: A Chromium-based browser with isolated sessions, desktops for your tabs and a command palette.
 template: splash
 hero:
-  tagline: A different browser, focused on productivity!
-  image:
-    file: ../../assets/home.png
+  title: All your accounts.<br />One browser.
+  tagline: A Chromium-based browser with isolated sessions, desktops for your tabs and a command palette.
   actions:
     - text: Read the docs
       link: /overview/
-      icon: right-arrow
 ---
 
-import { CardGrid, Card } from '@astrojs/starlight/components';
+import Closing from '../../components/home/Closing.astro';
+import Feature from '../../components/home/Feature.astro';
+import Safety from '../../components/home/Safety.astro';
+import Shot from '../../components/home/Shot.astro';
+import ShotPair from '../../components/home/ShotPair.astro';
+import commands from '../../assets/commands.png';
+import desktopBlue from '../../assets/desktop-theme-1.jpeg';
+import desktopPurple from '../../assets/desktop-theme-2.jpeg';
+import profiles from '../../assets/config-profiles.png';
+import split from '../../assets/tab-split-1.png';
 
-<CardGrid stagger>
-	<Card title="Desktops to keep things organized" icon="seti:default">
-		Group tabs into independent workspaces. Each desktop has its own theme,
-		its own tabs, and its own context.
-	</Card>
-	<Card title="Natively isolated sessions" icon="seti:lock">
-		AwesomeB was born for this. Partitions with separate cookies, cache, and
-		data so work, personal accounts, and experiments never mix.
-	</Card>
-	<Card title="Command palette" icon="list-format">
-		Over 40 commands to jump between tabs, switch desktops, mute audio, split
-		the screen… without touching the mouse.
-	</Card>
-	<Card title="Tabs that do useful things" icon="puzzle">
-		Split the screen in two, group tabs with dividers, mute the noisy ones,
-		duplicate them to try things without losing the original.
-	</Card>
-</CardGrid>
+<Feature title="Accounts that never mix" href="/config/profiles/" link="How profiles work" layout="wide">
+	Create one profile for work, another for personal use and another for testing. Each one keeps its own cookies, cache and data, so you'll be able to use the same site with several accounts at once.
 
-<div style="text-align: center;">*Made by [Francesc Arpí](/aboutme/).*</div>
+	<Shot slot="media" src={profiles} crop={[0, 278, 2166, 868]} sizes="(min-width: 72rem) 67.5rem, 100vw" alt="Profile settings with two profiles, Personal in blue and Work in green" />
+</Feature>
 
+<Feature title="A desktop for each thing" href="/desktops/general/" link="Get to know desktops" layout="start">
+	Spread your tabs across up to 9 desktops, each with its own theme. You'll be able to suspend the ones you aren't using and protect the private ones with a password.
+
+	<ShotPair slot="media">
+		<Shot src={desktopBlue} crop={[58, 40, 1254, 836]} alt="Desktop 1 with a blue theme and two tabs" />
+		<Shot src={desktopPurple} crop={[58, 40, 1254, 836]} alt="Desktop 2 with a purple theme" />
+	</ShotPair>
+</Feature>
+
+<Feature title="Type what you want to do" href="/commands/" link="See how commands work" layout="end">
+	Press `Cmd+P` on macOS or `Ctrl+P` on Windows and Linux, and type. You'll find more than 80 commands to move tabs, switch desktops or mute a page without touching the mouse.
+
+	<Shot slot="media" src={commands} alt="Command palette with a search box and the list of commands" />
+</Feature>
+
+<Feature title="Up to three pages at a time" href="/tabs/split/" link="How to split tabs" layout="start">
+	Drag one tab onto another to see them side by side or stacked. Then drag the gap between them to give each page the space it needs.
+
+	<Shot slot="media" src={split} crop={[58, 40, 1254, 836]} alt="Two Wikipedia articles side by side in the same window" />
+</Feature>
+
+<Safety
+	title="Protected from the first launch"
+	items={[
+		{ title: "Ad blocking", text: "The ad blocker is on by default. You won't need to install anything." },
+		{ title: "Dangerous sites", text: "You'll see a warning before opening a known phishing or malware page." },
+		{ title: "Your local network", text: "Websites need your permission to connect to your computer or to other devices at home." },
+		{ title: "Encrypted cookies", text: "Your sessions are stored encrypted on disk." },
+	]}
+/>
+
+<Closing title="Try it with your own tabs" github="View the code on GitHub">
+	Made by <a href="/aboutme/">Francesc Arpí</a>.
+</Closing>
