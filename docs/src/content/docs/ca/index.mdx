@@ -15,11 +15,23 @@ import Feature from '../../../components/home/Feature.astro';
 import Safety from '../../../components/home/Safety.astro';
 import Shot from '../../../components/home/Shot.astro';
 import ShotPair from '../../../components/home/ShotPair.astro';
+import ShotRow from '../../../components/home/ShotRow.astro';
 import commands from '../../../assets/commands.png';
 import desktopBlue from '../../../assets/desktop-theme-1.jpeg';
 import desktopPurple from '../../../assets/desktop-theme-2.jpeg';
+import desktopForest from '../../../assets/desktop-theme-4.png';
+import interfaceTheme from '../../../assets/config-themes-2.png';
 import profiles from '../../../assets/config-profiles.png';
 import split from '../../../assets/tab-split-1.png';
+
+<Feature title="Dona-li el teu estil" href="/ca/desktops/theme/" link="Descobreix els temes d'escriptori" layout="wide">
+	Instal·la temes de la Chrome Web Store i posa'n un de diferent a cada escriptori. També podràs triar entre més de 30 temes per a la configuració, l'historial i la resta de pàgines d'AwesomeB.
+
+	<ShotRow slot="media">
+		<Shot src={desktopForest} crop={[32, 23, 1568, 1045]} alt="Escriptori amb el tema Forest environment de la Chrome Web Store" />
+		<Shot src={interfaceTheme} crop={[71, 49, 1529, 1019]} alt="Configuració d'AwesomeB amb el tema rosa valentine i un escriptori de flors de cirerer" />
+	</ShotRow>
+</Feature>
 
 <Feature title="Comptes que no es barregen mai" href="/ca/config/profiles/" link="Com funcionen els perfils" layout="wide">
 	Crea un perfil per a la feina, un altre de personal i un altre per a proves. Cadascun desa les seves galetes, memòria cau i dades, així que podràs fer servir el mateix web amb diversos comptes alhora.
