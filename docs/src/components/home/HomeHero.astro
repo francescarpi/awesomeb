@@ -1,0 +1,180 @@
+---
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import latestRelease from '../../data/latest-release.json';
+import screenshot from '../../assets/tab-all-desktops-1.png';
+import Download from './Download.astro';
+import Shot from './Shot.astro';
+
+const { entry, locale } = Astro.locals.starlightRoute;
+const { title = entry.data.title, tagline, actions = [] } = entry.data.hero ?? {};
+const loc = locale || 'root';
+
+const trans: Record<string, Record<string, string>> = {
+  status: {
+    root: 'is in alpha. I use it every day, but some things may fail. The Linux and Windows versions are less tested.',
+    ca: 'està en fase alfa. La faig servir cada dia, però hi ha coses que poden fallar. Les versions de Linux i Windows estan menys provades.',
+    es: 'está en fase alfa. La uso a diario, pero hay cosas que pueden fallar. Las versiones de Linux y Windows están menos probadas.',
+  },
+  version: { root: 'Version $', ca: 'La versió $', es: 'La versión $' },
+  screenshot: {
+    root: 'AwesomeB with two tabs in the sidebar, the Electron website open and a floating Wikipedia tab',
+    ca: 'AwesomeB amb dues pestanyes a la barra lateral, el web d’Electron obert i una pestanya flotant de la Viquipèdia',
+    es: 'AwesomeB con dos pestañas en la barra lateral, la web de Electron abierta y una pestaña flotante de Wikipedia',
+  },
+};
+
+const t = (key: string) => trans[key][loc] || trans[key].root;
+
+const version = latestRelease.version.replace(/-alpha$/, '');
+const subject = version ? t('version').replace('$', version) : 'AwesomeB';
+
+const shader = await fs.readFile(
+  path.resolve('../src/renderer/scripts/welcome/aurora.frag.glsl'),
+  'utf-8',
+);
+---
+
+<div class="home-hero">
+  <div class="home-sky" aria-hidden="true">
+    <canvas data-shader={shader}></canvas>
+  </div>
+  <div class="home-hero-inner">
+    <h1 id="_top" data-page-title set:html={title} />
+    <p class="home-tagline">{tagline}</p>
+    <div class="home-actions">
+      <Download />
+      {
+        actions.map(({ link, text }) => (
+          <a class="home-secondary" href={link}>
+            {text}
+          </a>
+        ))
+      }
+    </div>
+    <p class="home-status">{subject} {t('status')}</p>
+    <Shot
+      src={screenshot}
+      alt={t('screenshot')}
+      sizes="(min-width: 72rem) 67.5rem, 100vw"
+      eager
+    />
+  </div>
+</div>
+
+<script>
+  import { startAurora } from '../../scripts/aurora';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.home-sky canvas');
+  if (canvas?.dataset.shader) startAurora(canvas, canvas.dataset.shader);
+</script>
+
+<style is:global>
+  body:has(.home-hero) {
+    overflow-x: clip;
+  }
+
+  main:has(.home-hero) {
+    padding-top: 0;
+  }
+
+  main:has(.home-hero) > .content-panel {
+    padding-top: 0;
+  }
+</style>
+
+<style>
+  .home-hero {
+    --home-button-bg: #fff;
+    --home-button-text: #050b24;
+    position: relative;
+    isolation: isolate;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding: clamp(3.5rem, 9vw, 7rem) var(--sl-content-pad-x) 0;
+    color: #fff;
+  }
+
+  .home-sky {
+    position: absolute;
+    inset: 0 0 clamp(5rem, 18vw, 17rem);
+    z-index: -1;
+    overflow: hidden;
+    background: linear-gradient(#030513, #06182f 45%, #0a5a4c 80%, #04122a);
+  }
+
+  .home-sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(3 5 19 / 72%), rgb(3 5 19 / 55%) 35%, transparent 75%);
+  }
+
+  .home-sky canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  .home-sky canvas[data-ready] {
+    opacity: 1;
+  }
+
+  .home-hero-inner {
+    max-width: var(--sl-content-width);
+    margin-inline: auto;
+  }
+
+  h1 {
+    max-width: 18ch;
+    color: #fff;
+    font-size: clamp(2.6rem, 1.2rem + 5.6vw, 5.5rem);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .home-tagline {
+    max-width: 34rem;
+    margin-top: 1.5rem;
+    font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    margin-top: 2rem;
+  }
+
+  .home-secondary {
+    color: #fff;
+    font-weight: 600;
+    text-underline-offset: 0.3em;
+  }
+
+  .home-status {
+    max-width: 34rem;
+    margin-block: 1.5rem clamp(2.5rem, 6vw, 4.5rem);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 50rem) {
+    .home-sky::after {
+      background: rgb(3 5 19 / 50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-sky canvas {
+      transition: none;
+    }
+  }
+</style>

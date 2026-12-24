@@ -1,41 +1,63 @@
 ---
-title: Benvingut a AwesomeB
-description: Un navegador diferent, enfocat a la productivitat.
+title: Tots els teus comptes. Un sol navegador.
+description: Un navegador basat en Chromium amb sessions aïllades, escriptoris per a les teves pestanyes i una paleta de comandes.
 template: splash
 hero:
-  tagline: Un navegador diferent, enfocat en la productivitat!
-  image:
-    file: ../../../assets/home.png
+  title: Tots els teus comptes.<br />Un sol navegador.
+  tagline: Un navegador basat en Chromium amb sessions aïllades, escriptoris per a les teves pestanyes i una paleta de comandes.
   actions:
     - text: Llegir la documentació
       link: /ca/overview/
-      icon: right-arrow
-    - text: Veure a GitHub
-      icon: external
-      variant: minimal
-      link: https://github.com/francescarpi/awesomeb/
 ---
 
-import { CardGrid, Card } from '@astrojs/starlight/components';
+import Closing from '../../../components/home/Closing.astro';
+import Feature from '../../../components/home/Feature.astro';
+import Safety from '../../../components/home/Safety.astro';
+import Shot from '../../../components/home/Shot.astro';
+import ShotPair from '../../../components/home/ShotPair.astro';
+import commands from '../../../assets/commands.png';
+import desktopBlue from '../../../assets/desktop-theme-1.jpeg';
+import desktopPurple from '../../../assets/desktop-theme-2.jpeg';
+import profiles from '../../../assets/config-profiles.png';
+import split from '../../../assets/tab-split-1.png';
 
-<CardGrid stagger>
-	<Card title="Escriptoris per organitzar-te" icon="seti:default">
-		Agrupa les pestanyes en espais de treball independents. Cada escriptori té
-		el seu tema, les seves pestanyes i el seu propi context.
-	</Card>
-	<Card title="Sessions aïllades de forma nativa" icon="seti:lock">
-		AwesomeB va néixer per això. Particions amb galetes, memòria cau i dades
-		separades perquè el treball, el compte personal i les proves no es barregin.
-	</Card>
-	<Card title="Paleta de comandes" icon="list-format">
-		Més de 40 comandes per moure't entre pestanyes, canviar d'escriptori,
-		mutar el so, dividir la pantalla… sense tocar el ratolí.
-	</Card>
-	<Card title="Pestanyes que fan coses útils" icon="puzzle">
-		Divideix la pantalla en dues, agrupa pestanyes amb separadors, muta les
-		que fan soroll, duplica-les per provar coses sense perdre l'original.
-	</Card>
-</CardGrid>
+<Feature title="Comptes que no es barregen mai" href="/ca/config/profiles/" link="Com funcionen els perfils" layout="wide">
+	Crea un perfil per a la feina, un altre de personal i un altre per a proves. Cadascun desa les seves galetes, memòria cau i dades, així que podràs fer servir el mateix web amb diversos comptes alhora.
 
-<div style="text-align: center;">*Fet per [Francesc Arpí](/ca/aboutme/).*</div>
+	<Shot slot="media" src={profiles} crop={[0, 278, 2166, 868]} sizes="(min-width: 72rem) 67.5rem, 100vw" alt="Configuració de perfils amb dos perfils, Personal en blau i Work en verd" />
+</Feature>
 
+<Feature title="Un escriptori per a cada cosa" href="/ca/desktops/general/" link="Coneix els escriptoris" layout="start">
+	Reparteix les pestanyes en fins a 9 escriptoris, cadascun amb el seu tema. Podràs suspendre els que no facis servir i protegir amb contrasenya els privats.
+
+	<ShotPair slot="media">
+		<Shot src={desktopBlue} crop={[58, 40, 1254, 836]} alt="Escriptori 1 amb un tema blau i dues pestanyes" />
+		<Shot src={desktopPurple} crop={[58, 40, 1254, 836]} alt="Escriptori 2 amb un tema lila" />
+	</ShotPair>
+</Feature>
+
+<Feature title="Escriu el que vols fer" href="/ca/commands/" link="Mira com funcionen les comandes" layout="end">
+	Prem `Cmd+P` a macOS o `Ctrl+P` a Windows i Linux, i escriu. Trobaràs més de 80 comandes per a moure pestanyes, canviar d'escriptori o silenciar una pàgina sense tocar el ratolí.
+
+	<Shot slot="media" src={commands} alt="Paleta de comandes amb un cercador i la llista de comandes" />
+</Feature>
+
+<Feature title="Fins a tres pàgines alhora" href="/ca/tabs/split/" link="Com dividir pestanyes" layout="start">
+	Arrossega una pestanya sobre una altra per a veure-les en paral·lel o apilades. Després, arrossega l'espai que les separa per a donar a cada pàgina la mida que necessiti.
+
+	<Shot slot="media" src={split} crop={[58, 40, 1254, 836]} alt="Dos articles de la Viquipèdia en paral·lel a la mateixa finestra" />
+</Feature>
+
+<Safety
+	title="Protecció des de la primera arrencada"
+	items={[
+		{ title: "Bloqueig d'anuncis", text: "El bloquejador ve activat. No hauràs d'instal·lar res." },
+		{ title: "Webs perillosos", text: "Veuràs un avís abans d'obrir una pàgina coneguda de phishing o malware." },
+		{ title: "La teva xarxa local", text: "Els webs necessiten el teu permís per a connectar-se al teu ordinador o a altres dispositius de casa." },
+		{ title: "Galetes xifrades", text: "Les teves sessions es desen xifrades al disc." },
+	]}
+/>
+
+<Closing title="Prova'l amb les teves pestanyes" github="Veure el codi a GitHub">
+	Fet per <a href="/ca/aboutme/">Francesc Arpí</a>.
+</Closing>

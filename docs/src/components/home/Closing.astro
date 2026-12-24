@@ -1,0 +1,58 @@
+---
+import Download from './Download.astro';
+
+interface Props {
+  title: string;
+  github: string;
+}
+
+const { title, github } = Astro.props;
+---
+
+<section class="home-closing not-content">
+  <h2>{title}</h2>
+  <div class="home-closing-actions">
+    <Download />
+    <a class="home-closing-link" href="https://github.com/francescarpi/awesomeb">{github}</a>
+  </div>
+  <div class="home-credit"><slot /></div>
+</section>
+
+<style>
+  .home-closing {
+    margin-top: clamp(5rem, 12vw, 9rem);
+    padding-bottom: 3rem;
+  }
+
+  h2 {
+    max-width: 18ch;
+    color: var(--sl-color-white);
+    font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.75rem);
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .home-closing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    margin-top: 2rem;
+  }
+
+  .home-closing-link,
+  .home-credit :global(a) {
+    color: var(--sl-color-text-accent);
+    text-underline-offset: 0.3em;
+  }
+
+  .home-closing-link {
+    font-weight: 600;
+  }
+
+  .home-credit {
+    margin-top: 3rem;
+  }
+</style>

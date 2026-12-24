@@ -1,37 +1,63 @@
 ---
-title: Bienvenido a AwesomeB
-description: Un navegador diferente, enfocado en la productividad.
+title: Todas tus cuentas. Un solo navegador.
+description: Un navegador basado en Chromium con sesiones aisladas, escritorios para tus pestañas y una paleta de comandos.
 template: splash
 hero:
-  tagline: Un navegador diferente, enfocado en la productividad!
-  image:
-    file: ../../../assets/home.png
+  title: Todas tus cuentas.<br />Un solo navegador.
+  tagline: Un navegador basado en Chromium con sesiones aisladas, escritorios para tus pestañas y una paleta de comandos.
   actions:
     - text: Leer la documentación
       link: /es/overview/
-      icon: right-arrow
 ---
 
-import { CardGrid, Card } from '@astrojs/starlight/components';
+import Closing from '../../../components/home/Closing.astro';
+import Feature from '../../../components/home/Feature.astro';
+import Safety from '../../../components/home/Safety.astro';
+import Shot from '../../../components/home/Shot.astro';
+import ShotPair from '../../../components/home/ShotPair.astro';
+import commands from '../../../assets/commands.png';
+import desktopBlue from '../../../assets/desktop-theme-1.jpeg';
+import desktopPurple from '../../../assets/desktop-theme-2.jpeg';
+import profiles from '../../../assets/config-profiles.png';
+import split from '../../../assets/tab-split-1.png';
 
-<CardGrid stagger>
-	<Card title="Escritorios para organizarte" icon="seti:default">
-		Agrupa las pestañas en espacios de trabajo independientes. Cada escritorio
-		tiene su tema, sus pestañas y su propio contexto.
-	</Card>
-	<Card title="Sesiones aisladas de forma nativa" icon="seti:lock">
-		AwesomeB nació para esto. Particiones con cookies, caché y datos separados
-		para que el trabajo, la cuenta personal y las pruebas no se mezclen.
-	</Card>
-	<Card title="Paleta de comandos" icon="list-format">
-		Más de 40 comandos para moverte entre pestañas, cambiar de escritorio,
-		mutear el sonido, dividir la pantalla… sin tocar el ratón.
-	</Card>
-	<Card title="Pestañas que hacen cosas útiles" icon="puzzle">
-		Divide la pantalla en dos, agrupa pestañas con separadores, mutea las
-		que hacen ruido, duplícalas para probar cosas sin perder el original.
-	</Card>
-</CardGrid>
+<Feature title="Cuentas que nunca se mezclan" href="/es/config/profiles/" link="Cómo funcionan los perfiles" layout="wide">
+	Crea un perfil para el trabajo, otro personal y otro para pruebas. Cada uno guarda sus propias cookies, caché y datos, así que podrás usar la misma web con varias cuentas a la vez.
 
-<div style="text-align: center;">*Hecho por [Francesc Arpí](/es/aboutme/).*</div>
+	<Shot slot="media" src={profiles} crop={[0, 278, 2166, 868]} sizes="(min-width: 72rem) 67.5rem, 100vw" alt="Configuración de perfiles con dos perfiles, Personal en azul y Work en verde" />
+</Feature>
 
+<Feature title="Un escritorio para cada cosa" href="/es/desktops/general/" link="Conoce los escritorios" layout="start">
+	Reparte tus pestañas en hasta 9 escritorios, cada uno con su tema. Podrás suspender los que no estés usando y proteger con contraseña los privados.
+
+	<ShotPair slot="media">
+		<Shot src={desktopBlue} crop={[58, 40, 1254, 836]} alt="Escritorio 1 con un tema azul y dos pestañas" />
+		<Shot src={desktopPurple} crop={[58, 40, 1254, 836]} alt="Escritorio 2 con un tema morado" />
+	</ShotPair>
+</Feature>
+
+<Feature title="Escribe lo que quieres hacer" href="/es/commands/" link="Mira cómo funcionan los comandos" layout="end">
+	Pulsa `Cmd+P` en macOS o `Ctrl+P` en Windows y Linux, y escribe. Encontrarás más de 80 comandos para mover pestañas, cambiar de escritorio o silenciar una página sin tocar el ratón.
+
+	<Shot slot="media" src={commands} alt="Paleta de comandos con un buscador y la lista de comandos" />
+</Feature>
+
+<Feature title="Hasta tres páginas a la vez" href="/es/tabs/split/" link="Cómo dividir pestañas" layout="start">
+	Arrastra una pestaña sobre otra para verlas en paralelo o apiladas. Después, arrastra el espacio que las separa para dar a cada página el tamaño que necesite.
+
+	<Shot slot="media" src={split} crop={[58, 40, 1254, 836]} alt="Dos artículos de Wikipedia en paralelo en la misma ventana" />
+</Feature>
+
+<Safety
+	title="Protección desde el primer arranque"
+	items={[
+		{ title: "Bloqueo de anuncios", text: "El bloqueador viene activado. No tendrás que instalar nada." },
+		{ title: "Webs peligrosas", text: "Verás un aviso antes de abrir una página conocida de phishing o malware." },
+		{ title: "Tu red local", text: "Las webs necesitan tu permiso para conectarse a tu ordenador o a otros dispositivos de casa." },
+		{ title: "Cookies cifradas", text: "Tus sesiones se guardan cifradas en el disco." },
+	]}
+/>
+
+<Closing title="Pruébalo con tus propias pestañas" github="Ver el código en GitHub">
+	Hecho por <a href="/es/aboutme/">Francesc Arpí</a>.
+</Closing>

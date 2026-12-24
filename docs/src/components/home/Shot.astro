@@ -1,0 +1,49 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  crop?: [left: number, top: number, right: number, bottom: number];
+  sizes?: string;
+  eager?: boolean;
+}
+
+const { src, alt, crop, sizes = '(min-width: 50rem) 40rem, 100vw', eager = false } = Astro.props;
+const [left, top, right, bottom] = crop ?? [0, 0, src.width, src.height];
+const width = right - left;
+const height = bottom - top;
+const percent = (value: number, total: number) => `${(value / total) * 100}%`;
+---
+
+<div class="home-shot" style={{ aspectRatio: `${width} / ${height}` }}>
+  <Image
+    src={src}
+    alt={alt}
+    widths={[640, 1080, 1600, src.width].filter((w) => w <= src.width)}
+    sizes={sizes}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    style={{
+      width: percent(src.width, width),
+      left: percent(-left, width),
+      top: percent(-top, height),
+    }}
+  />
+</div>
+
+<style>
+  .home-shot {
+    position: relative;
+    overflow: hidden;
+    border-radius: clamp(0.4rem, 1vw, 0.75rem);
+    box-shadow: 0 1.5rem 3.5rem -1.5rem rgb(4 10 40 / 55%);
+  }
+
+  .home-shot img {
+    position: absolute;
+    max-width: none;
+    height: auto;
+  }
+</style>
