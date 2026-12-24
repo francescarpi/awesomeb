@@ -15,11 +15,23 @@ import Feature from '../../../components/home/Feature.astro';
 import Safety from '../../../components/home/Safety.astro';
 import Shot from '../../../components/home/Shot.astro';
 import ShotPair from '../../../components/home/ShotPair.astro';
+import ShotRow from '../../../components/home/ShotRow.astro';
 import commands from '../../../assets/commands.png';
 import desktopBlue from '../../../assets/desktop-theme-1.jpeg';
 import desktopPurple from '../../../assets/desktop-theme-2.jpeg';
+import desktopForest from '../../../assets/desktop-theme-4.png';
+import interfaceTheme from '../../../assets/config-themes-2.png';
 import profiles from '../../../assets/config-profiles.png';
 import split from '../../../assets/tab-split-1.png';
+
+<Feature title="Dale tu estilo" href="/es/desktops/theme/" link="Descubre los temas de escritorio" layout="wide">
+	Instala temas de la Chrome Web Store y ponle uno distinto a cada escritorio. También podrás elegir entre más de 30 temas para la configuración, el historial y el resto de páginas de AwesomeB.
+
+	<ShotRow slot="media">
+		<Shot src={desktopForest} crop={[32, 23, 1568, 1045]} alt="Escritorio con el tema Forest environment de la Chrome Web Store" />
+		<Shot src={interfaceTheme} crop={[71, 49, 1529, 1019]} alt="Configuración de AwesomeB con el tema rosa valentine y un escritorio de flores de cerezo" />
+	</ShotRow>
+</Feature>
 
 <Feature title="Cuentas que nunca se mezclan" href="/es/config/profiles/" link="Cómo funcionan los perfiles" layout="wide">
 	Crea un perfil para el trabajo, otro personal y otro para pruebas. Cada uno guarda sus propias cookies, caché y datos, así que podrás usar la misma web con varias cuentas a la vez.

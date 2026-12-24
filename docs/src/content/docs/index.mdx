@@ -15,11 +15,23 @@ import Feature from '../../components/home/Feature.astro';
 import Safety from '../../components/home/Safety.astro';
 import Shot from '../../components/home/Shot.astro';
 import ShotPair from '../../components/home/ShotPair.astro';
+import ShotRow from '../../components/home/ShotRow.astro';
 import commands from '../../assets/commands.png';
 import desktopBlue from '../../assets/desktop-theme-1.jpeg';
 import desktopPurple from '../../assets/desktop-theme-2.jpeg';
+import desktopForest from '../../assets/desktop-theme-4.png';
+import interfaceTheme from '../../assets/config-themes-2.png';
 import profiles from '../../assets/config-profiles.png';
 import split from '../../assets/tab-split-1.png';
+
+<Feature title="Make it yours" href="/desktops/theme/" link="Discover desktop themes" layout="wide">
+	Install themes from the Chrome Web Store and give each desktop its own. You'll also be able to choose from more than 30 themes for the settings, the history and the rest of the AwesomeB pages.
+
+	<ShotRow slot="media">
+		<Shot src={desktopForest} crop={[32, 23, 1568, 1045]} alt="Desktop with the Forest environment theme from the Chrome Web Store" />
+		<Shot src={interfaceTheme} crop={[71, 49, 1529, 1019]} alt="AwesomeB settings with the pink valentine theme and a cherry blossom desktop" />
+	</ShotRow>
+</Feature>
 
 <Feature title="Accounts that never mix" href="/config/profiles/" link="How profiles work" layout="wide">
 	Create one profile for work, another for personal use and another for testing. Each one keeps its own cookies, cache and data, so you'll be able to use the same site with several accounts at once.

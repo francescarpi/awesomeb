@@ -1,0 +1,14 @@
+<div class="home-shot-row"><slot /></div>
+
+<style>
+  .home-shot-row {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 50rem) {
+    .home-shot-row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
