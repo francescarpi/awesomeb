@@ -324,6 +324,9 @@ declare global {
   //--------------------------------------------------------------------------------------
   const abSidebar: {
     onChangeDrag: (callback: (event: IpcRendererEvent, isDragable: boolean) => void) => void;
+    openPeek: (winId: TWindowId) => void;
+    peekReady: (winId: TWindowId) => void;
+    setPeekDragging: (winId: TWindowId, dragging: boolean) => void;
   };
 
   //--------------------------------------------------------------------------------------

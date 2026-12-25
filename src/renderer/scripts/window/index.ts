@@ -7,5 +7,7 @@ export * from './sidebar.drag';
 export * from './sidebar.media';
 export * from './sidebar.call';
 export * from './sidebar.resize';
+export * from './sidebar.start';
+export * from './sidebar.peek';
 export * from './split.resize';
 export * from './tooltip';

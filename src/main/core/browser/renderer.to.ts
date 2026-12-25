@@ -179,7 +179,7 @@ export class BrowserToRenderer {
   }
 
   refreshMediaSession(win: Window) {
-    win.webContents.send('media:call-update', this._browser.renderer.call(win));
+    win.sendMessage('media:call-update', this._browser.renderer.call(win));
 
     const selectedTab = win.selectedTab;
     const session = this._browser.mediaManager.lastSession;
@@ -190,14 +190,14 @@ export class BrowserToRenderer {
       (selectedTab && selectedTab.tab.id === session.tabId) ||
       (owner && owner.window.isDesktopLocked(owner.desktop))
     ) {
-      win.webContents.send('media:session-update', null);
+      win.sendMessage('media:session-update', null);
       return;
     }
-    win.webContents.send('media:session-update', this.mediaSessionData(session));
+    win.sendMessage('media:session-update', this.mediaSessionData(session));
   }
 
   refreshVersionAvailable(win: Window, data: IAppUpdaterInfo) {
-    win.webContents.send('appupdater:version-available', data);
+    win.sendMessage('appupdater:version-available', data);
   }
 
   broadcast(channel: string, ...args: unknown[]) {

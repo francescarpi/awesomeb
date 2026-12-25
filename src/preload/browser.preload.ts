@@ -759,6 +759,15 @@ const abSidebar = {
   onChangeDrag: (callback: (event: IpcRendererEvent, isDragable: boolean) => void) => {
     ipcRenderer.on('sidebar:change-drag', callback);
   },
+  openPeek: (winId: TWindowId) => {
+    ipcRenderer.send('sidebar-peek:open', { winId });
+  },
+  peekReady: (winId: TWindowId) => {
+    ipcRenderer.send('sidebar-peek:ready', { winId });
+  },
+  setPeekDragging: (winId: TWindowId, dragging: boolean) => {
+    ipcRenderer.send('sidebar-peek:dragging', { winId, dragging });
+  },
 };
 
 //--------------------------------------------------------------------------------------

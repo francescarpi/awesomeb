@@ -1,17 +1,27 @@
 ---
+interface Props {
+  windowButtons?: boolean;
+}
+
+const { windowButtons = true } = Astro.props;
 ---
 
 <div
   id="sidebar-container"
   class="w-62.5 shrink-0 h-full flex flex-col gap-5 px-1 group/sidebar select-none outline-none dragable [&.collapsed]:gap-1 [&.collapsed]:px-0"
 >
-  <div
-    id="sidebar-window-btns"
-    class="flex items-center gap-1 h-9 shrink-0 -mx-1 group-[.collapsed]/sidebar:hidden"
-  ></div>
+  {windowButtons && (
+    <div
+      id="sidebar-window-btns"
+      class="flex items-center gap-1 h-9 shrink-0 -mx-1 group-[.collapsed]/sidebar:hidden"
+    />
+  )}
   <div
     id="sidebar-actions"
-    class="flex items-center gap-1 -mt-3 -mx-1 group-[.collapsed]/sidebar:mt-0 group-[.collapsed]/sidebar:mx-0 group-[.collapsed]/sidebar:h-9"
+    class:list={[
+      'flex items-center gap-1 -mx-1 group-[.collapsed]/sidebar:mt-0 group-[.collapsed]/sidebar:mx-0 group-[.collapsed]/sidebar:h-9',
+      windowButtons ? '-mt-3' : 'h-9 shrink-0',
+    ]}
   ></div>
   <div id="sidebar-updater" class="has-[>div:empty]:hidden"></div>
   <div class="relative">

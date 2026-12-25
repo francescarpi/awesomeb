@@ -88,6 +88,11 @@ export class BrowserRenderer {
       selectedTabBounds: selectedTab ? selectedTab.tab.targetBounds : null,
       selectedTabPartitionColor: selectedTab ? selectedTab.tab.partition.color : null,
       sidebarWidth: window.sidebarWidth,
+      sidebarPeek: {
+        enabled: window.sidebarPeek.enabled,
+        width: window.expandedSidebarWidth,
+        windowWidth: window.bounds.width,
+      },
       splitDividers: this.splitDividers(window),
       animated: !!options?.animated,
     };

@@ -386,6 +386,10 @@
       "safeBrowsing": {
         "title": "Navegación segura",
         "desc": "Avisa antes de abrir sitios denunciados por phishing o malware, y enlaces que imitan otros dominios. Las listas se descargan de malware-filter y uBlock Origin y se comprueban en tu dispositivo."
+      },
+      "sidebarPeek": {
+        "title": "Expandir el panel izquierdo colapsado al pasar el ratón",
+        "desc": "Cuando el panel izquierdo está colapsado, pasa el ratón por encima para verlo completo sobre el sitio web."
       }
     },
     "profiles": {

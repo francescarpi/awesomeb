@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Move the mouse over the collapsed left panel to show it in full on top of the website, without resizing it. You can turn it off in the general settings.
+
 ## 0.30.0-alpha - 2026-12-23
 
 - New History menu with the last pages you visited, the recently closed tabs and the full history, which you can also open with `Cmd+Y` on macOS or `Ctrl+H` on Windows and Linux.

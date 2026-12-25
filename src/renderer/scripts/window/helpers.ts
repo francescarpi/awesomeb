@@ -94,6 +94,8 @@ export function updateLayout(data: ILayoutData) {
     sidebarContainer.classList.remove('collapsed');
   }
 
+  sidebarContainer.classList.toggle('peekable', data.sidebarCollapsed && data.sidebarPeek.enabled);
+
   sidebarResizer?.classList.toggle('hidden', data.areaMaximized || data.sidebarCollapsed);
 
   if (instant) {

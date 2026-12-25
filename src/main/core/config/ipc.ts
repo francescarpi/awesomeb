@@ -107,11 +107,11 @@ export function setupConfigIPC(browser: Browser) {
       browser.toRenderer.refreshConfig();
       browser.refreshMainMenu();
 
-      if (partitionsChanged) {
-        for (const window of browser.windows) {
+      for (const window of browser.windows) {
+        if (partitionsChanged) {
           browser.toRenderer.refreshTabContainers(window);
-          browser.toRenderer.refreshLayoutData(window);
         }
+        browser.toRenderer.refreshLayoutData(window);
       }
 
       notification(t('notifications:settingsSaved.title'), t('notifications:settingsSaved.body'));
