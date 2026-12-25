@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.31.0-alpha - 2026-12-25
+
 - Move the mouse over the collapsed left panel to show it in full on top of the website, without resizing it. You can turn it off in the general settings.
 
 ## 0.30.0-alpha - 2026-12-23
