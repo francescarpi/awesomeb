@@ -33,6 +33,7 @@ import {
 } from '~/types';
 import log from 'electron-log';
 import { registerWindowEvents } from './events';
+import { SidebarPeek } from './sidebar-peek';
 
 const scopeLog = log.scope('Window');
 
@@ -49,6 +50,7 @@ export class Window extends UIWindow {
   private _fullScreenTabId: TTabId | null = null;
   private _floatingRaised = false;
   public readonly prompts = new PromptsManager(this);
+  public readonly sidebarPeek = new SidebarPeek(this);
 
   constructor(
     public readonly browser: Browser,
@@ -610,6 +612,7 @@ export class Window extends UIWindow {
     }
 
     this._syncFloatingTabOrder();
+    this.sidebarPeek.sync();
     this.floatingTabContentShown?.tab.setRequireAttention(false);
 
     // Tabs are refreshed first: the views attached to a tab (find-in-page bar,
@@ -636,7 +639,18 @@ export class Window extends UIWindow {
     }
   }
 
+  sendMessage(channel: string, ...args: unknown[]) {
+    super.sendMessage(channel, ...args);
+    this.sidebarPeek.send(channel, ...args);
+  }
+
+  openEmojiPicker(tabId: TTabId) {
+    const target = this.sidebarPeek.isOpen ? this.sidebarPeek : this.webContents;
+    target.send('tabs:open-emoji-picker', tabId);
+  }
+
   toggleSidebar(window: Window) {
+    this.sidebarPeek.handOver();
     super.toggleSidebar(window);
     this.hideTooltip();
   }

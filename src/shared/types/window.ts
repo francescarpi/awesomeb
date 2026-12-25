@@ -19,6 +19,12 @@ export interface ISplitDivider {
   length: number;
 }
 
+export interface ISidebarPeekData {
+  enabled: boolean;
+  width: number;
+  windowWidth: number;
+}
+
 export interface ILayoutData {
   sidebarCollapsed: boolean;
   areaMaximized: boolean;
@@ -26,6 +32,7 @@ export interface ILayoutData {
   selectedTabBounds: Rectangle | null;
   selectedTabPartitionColor: string | null;
   sidebarWidth: number;
+  sidebarPeek: ISidebarPeekData;
   splitDividers: ISplitDivider[];
   // True when the layout change was animated in the main process. The renderer
   // uses it to hide the selected-tab overlay while the view is sliding, since

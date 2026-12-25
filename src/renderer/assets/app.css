@@ -35,7 +35,7 @@
   animation: downloads-bounce 0.8s ease;
 }
 
-#sidebar-container.dragable {
+#sidebar-container.dragable:not(.peekable) {
   app-region: drag;
 }
 

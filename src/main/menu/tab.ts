@@ -49,7 +49,7 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
       label: t('menu:contextTab.setEmoji'),
       icon: getIcon(EIcon.Emoji),
       click: () => {
-        window.sendMessage('tabs:open-emoji-picker', tab.id);
+        window.openEmojiPicker(tab.id);
       },
     },
     { type: 'separator' },

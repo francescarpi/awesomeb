@@ -23,6 +23,7 @@ const validConfig = {
   uiTheme: 'cupcake',
   adBlockEnabled: true,
   safeBrowsingEnabled: true,
+  sidebarHoverPeek: true,
   askBeforeDownload: true,
   aggressiveShortcuts: false,
 };
@@ -162,6 +163,12 @@ describe('ConfigScheme', () => {
     const config = { ...validConfig };
     delete (config as Record<string, unknown>).safeBrowsingEnabled;
     expect(ConfigScheme.parse(config).safeBrowsingEnabled).toBe(true);
+  });
+
+  test('missing sidebarHoverPeek is valid and defaults to true', () => {
+    const config = { ...validConfig };
+    delete (config as Record<string, unknown>).sidebarHoverPeek;
+    expect(ConfigScheme.parse(config).sidebarHoverPeek).toBe(true);
   });
 
   test('missing askBeforeDownload is valid and defaults to true', () => {

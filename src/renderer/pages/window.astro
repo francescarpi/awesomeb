@@ -33,24 +33,11 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     updateLayout,
     setInstantLayout,
     renderWindowButtons,
-    renderActions,
-    renderDesktops,
-    renderTabContainers,
-    updateSelectedDesktopClass,
-    updateTabInContainers,
-    openEmojiPicker,
-    renderMediaSession,
-    renderCall,
-    renderDownloadsButton,
-    downloadCompleted,
-    renderWindowId,
-    renderVersionAvailable,
     showTabContainer,
-    setSidebarDragable,
     initSidebarResizer,
+    initSidebarPeekTrigger,
+    startSidebar,
     initSplitResizers,
-    clearDragTargetBg,
-    Tooltip,
   } from '#/scripts/window';
   import type { IURLTabData, ILayoutData } from '~/types';
 
@@ -61,20 +48,6 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   const extensionsRenderer = new Renderer(h('div', {})).render('url-extensions-container');
   const menuBtnRenderer = new Renderer(h('div', {})).render('url-menu-btn-container');
   const windowBtnsRenderer = new Renderer(h('div', {})).render('sidebar-window-btns');
-  const actionsRenderer = new Renderer(h('div', {})).render('sidebar-actions');
-  const desktopsRenderer = new Renderer(h('div', {})).render('sidebar-desktops');
-  const tabContainersRenderer = new Renderer(h('div', {})).render('sidebar-tabs');
-  const callRenderer = new Renderer(h('div', {})).render('sidebar-call');
-  const mediaSessionRenderer = new Renderer(h('div', {})).render('sidebar-media');
-  const downloadsRenderer = new Renderer(h('div', {})).render('sidebar-downloads');
-  const winIdRenderer = new Renderer(h('div', {})).render('sidebar-win-id');
-  const updaterRenderer = new Renderer(h('div', {})).render('sidebar-updater');
-
-  const t = await abI18n.t({ winId }, [
-    { key: 'pages:window.updateAvailable' },
-    { key: 'pages:window.updateProgress' },
-    { key: 'pages:window.updateInstall' },
-  ]);
 
   const applyLayoutData = (data: ILayoutData) => {
     showTabContainer(!data.hasVisibleTabs);
@@ -109,16 +82,9 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
 
   renderMenuButton(winId, menuBtnRenderer);
   renderWindowButtons(winId, windowBtnsRenderer);
-  renderActions(winId, actionsRenderer);
-
-  const desktops = await abDesktops.all(winId);
-  renderDesktops(desktopsRenderer, desktops);
-  abDesktops.onRefresh((_event, desktops) => renderDesktops(desktopsRenderer, desktops));
-
-  window.addEventListener('dragend', clearDragTargetBg);
-  window.addEventListener('dragleave', clearDragTargetBg);
 
   initSidebarResizer(winId);
+  initSidebarPeekTrigger(winId);
   initSplitResizers(winId);
 
   // The main process cannot evaluate `prefers-reduced-motion` on its own, so
@@ -130,55 +96,5 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   reducedMotionQuery.addEventListener('change', reportReducedMotion);
   reportReducedMotion();
 
-  const selectedDesktopId = desktops.find((d) => d.selected)!.id;
-  updateSelectedDesktopClass(selectedDesktopId);
-  abDesktops.onRefreshSelected((_event, selectedDesktopId) => {
-    updateSelectedDesktopClass(selectedDesktopId);
-  });
-
-  let currentTabContainers = await abTabs.getTabContainers(winId);
-  renderTabContainers(winId, tabContainersRenderer, currentTabContainers);
-
-  abTabs.onRefreshOne((_event, tab) => {
-    const updated = updateTabInContainers(currentTabContainers, tab);
-    if (!updated) {
-      return;
-    }
-    currentTabContainers = updated;
-    renderTabContainers(winId, tabContainersRenderer, currentTabContainers);
-  });
-
-  abTabs.onRefreshTabContainers((_event, tabContainers) => {
-    currentTabContainers = tabContainers;
-    renderTabContainers(winId, tabContainersRenderer, currentTabContainers);
-  });
-
-  abTabs.onOpenEmojiPicker((_event, tabId) => {
-    openEmojiPicker(winId, tabId);
-  });
-
-  renderCall(winId, callRenderer, await abMedia.getCall(winId));
-  abMedia.onRefreshCall((_event, call) => renderCall(winId, callRenderer, call));
-
-  const mediaData = await abMedia.get(winId);
-  renderMediaSession(winId, mediaSessionRenderer, mediaData);
-  abMedia.onRefresh((_event, data) => renderMediaSession(winId, mediaSessionRenderer, data));
-
-  renderDownloadsButton(winId, downloadsRenderer);
-  abDownloads.onRefresh((_event, data) => renderDownloadsButton(winId, downloadsRenderer, data));
-  abDownloads.onCompleted(() => downloadCompleted());
-
-  renderWindowId(winId, winIdRenderer);
-
-  const versionData = await abAppUpdater.versionAvailable(winId);
-  renderVersionAvailable(winId, updaterRenderer, versionData, t);
-  abAppUpdater.onRefreshVersionAvailable((_event, versionData) =>
-    renderVersionAvailable(winId, updaterRenderer, versionData, t),
-  );
-
-  abSidebar.onChangeDrag((_event, isDragable) => {
-    setSidebarDragable(isDragable);
-  });
-
-  new Tooltip(winId).start();
+  await startSidebar(winId);
 </script>

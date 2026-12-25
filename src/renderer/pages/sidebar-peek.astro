@@ -1,0 +1,42 @@
+---
+import Layout from '#/layouts/Base.astro';
+import SidebarContainer from '#/components/window/SidebarContainer.astro';
+---
+
+<Layout>
+  <div id="sidebar-peek-canvas" class="fixed inset-y-0 left-0">
+    <div id="main-container" class="absolute inset-0 flex p-2">
+      <SidebarContainer windowButtons={false} />
+    </div>
+  </div>
+  <div class="pointer-events-none fixed inset-y-0 right-0 w-px bg-white/20"></div>
+</Layout>
+
+<script>
+  import { getSearchParams } from '#/scripts';
+  import {
+    applyTheme,
+    initSidebarPeekDragging,
+    startSidebar,
+    updateSidebarPeekLayout,
+  } from '#/scripts/window';
+
+  const { winId } = getSearchParams();
+
+  document.documentElement.classList.add('layout-instant');
+
+  abWindow.onRefreshLayoutData((_e, data) => updateSidebarPeekLayout(data.sidebarPeek));
+  abDesktops.onThemeRefresh((_e, theme) => applyTheme(theme));
+
+  const [theme, layout] = await Promise.all([
+    abDesktops.getTheme(winId),
+    abWindow.getLayoutData(winId),
+  ]);
+  applyTheme(theme);
+  updateSidebarPeekLayout(layout.sidebarPeek);
+
+  initSidebarPeekDragging(winId);
+  await startSidebar(winId);
+
+  abSidebar.peekReady(winId);
+</script>

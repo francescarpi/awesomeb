@@ -26,10 +26,10 @@ afterEach(() => {
 });
 
 test('clicking set emoji sends the tab id to the renderer', () => {
-  const sendMessage = vi.fn();
+  const openEmojiPicker = vi.fn();
   const window = {
     id: 1,
-    sendMessage,
+    openEmojiPicker,
     modal: { open: vi.fn() },
     isFloatingTab: vi.fn(() => false),
   };
@@ -60,5 +60,5 @@ test('clicking set emoji sends the tab id to the renderer', () => {
 
   emojiItem!.click!();
 
-  expect(sendMessage).toHaveBeenCalledWith('tabs:open-emoji-picker', 42);
+  expect(openEmojiPicker).toHaveBeenCalledWith(42);
 });

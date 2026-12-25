@@ -3,7 +3,8 @@ import type { TFloatingTabAction, TSplitDividerId } from '~/types';
 import type { IpcMainInvokeEvent, Rectangle } from 'electron';
 import { FLOATING_TAB_VIEW_ID } from './floating-tab';
 import type { UIView } from '@/ui';
-import { createHandler, windowChecker } from '@/utils';
+import { createHandler, viewChecker, windowChecker } from '@/utils';
+import { SIDEBAR_PEEK_VIEW_ID } from './sidebar-peek';
 
 function isFloatingTabSender(win: Window, event: IpcMainInvokeEvent): boolean {
   const view = win.getView<UIView>(FLOATING_TAB_VIEW_ID);
@@ -130,6 +131,43 @@ export function setupWindowIPC(browser: Browser) {
     [windowChecker],
     async ({ win }) => {
       win.resetSidebarWidth(win);
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window }>(
+    'sidebar-peek:open',
+    'on',
+    browser,
+    [windowChecker],
+    async ({ win }) => {
+      win.sidebarPeek.open();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window }>(
+    'sidebar-peek:ready',
+    'on',
+    browser,
+    [windowChecker, viewChecker.bind(null, [SIDEBAR_PEEK_VIEW_ID])],
+    async ({ win }) => {
+      win.sidebarPeek.markReady();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window; dragging: boolean }>(
+    'sidebar-peek:dragging',
+    'on',
+    browser,
+    [windowChecker, viewChecker.bind(null, [SIDEBAR_PEEK_VIEW_ID])],
+    async ({ win, dragging }) => {
+      if (dragging) {
+        win.sidebarPeek.hold('drag');
+      } else {
+        win.sidebarPeek.release('drag');
+      }
     },
   );
 

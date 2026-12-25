@@ -12,6 +12,7 @@ export function registerWindowEvents(window: Window) {
 
   //--------------------------------------------------------------------------------------
   window.bw.on('blur', () => {
+    window.sidebarPeek.onWindowBlur();
     if (window.modal) {
       return;
     }

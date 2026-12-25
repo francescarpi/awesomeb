@@ -1,3 +1,4 @@
+import type { Menu } from 'electron';
 import { Browser, Window } from '@/core';
 import { createHandler, windowChecker } from '@/utils';
 import { TMenuType, TDesktopId, TTabId } from '~/types';
@@ -8,6 +9,11 @@ import { tabMenu } from './tab';
 import { splitMenu } from './split';
 
 const scopeLog = log.scope('MenuIPC');
+
+function popup(win: Window, menu: Menu) {
+  win.sidebarPeek.hold('menu');
+  menu.popup({ window: win.bw, callback: () => win.sidebarPeek.release('menu') });
+}
 
 export function setupMenuIPC(browser: Browser) {
   //--------------------------------------------------------------------------------------
@@ -32,12 +38,12 @@ export function setupMenuIPC(browser: Browser) {
           }
 
           const menu = desktopMenu(browser, win, desktop);
-          menu.popup({ window: win.bw });
+          popup(win, menu);
           break;
         }
         case 'main': {
           const menu = await mainMenu(browser, true);
-          menu.popup({ window: win.bw });
+          popup(win, menu);
           break;
         }
         case 'tab': {
@@ -47,7 +53,7 @@ export function setupMenuIPC(browser: Browser) {
             return;
           }
           const menu = tabMenu(browser, tab);
-          menu.popup({ window: win.bw });
+          popup(win, menu);
           break;
         }
         case 'split': {
@@ -59,7 +65,7 @@ export function setupMenuIPC(browser: Browser) {
             return;
           }
           const menu = splitMenu(browser, win, tabContainer);
-          menu.popup({ window: win.bw });
+          popup(win, menu);
           break;
         }
       }

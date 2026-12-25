@@ -386,6 +386,10 @@
       "safeBrowsing": {
         "title": "Navegació segura",
         "desc": "Avisa abans d'obrir llocs denunciats per phishing o programari maliciós, i enllaços que imiten altres dominis. Les llistes es descarreguen de malware-filter i uBlock Origin i es comproven al teu dispositiu."
+      },
+      "sidebarPeek": {
+        "title": "Expandeix el panell esquerre col·lapsat en passar-hi el ratolí",
+        "desc": "Quan el panell esquerre està col·lapsat, passa-hi el ratolí per sobre per a veure'l complet sobre el lloc web."
       }
     },
     "profiles": {

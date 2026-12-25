@@ -42,6 +42,8 @@ const KEYS = [
   'pages:settings.general.adBlock.restartNote',
   'pages:settings.general.safeBrowsing.title',
   'pages:settings.general.safeBrowsing.desc',
+  'pages:settings.general.sidebarPeek.title',
+  'pages:settings.general.sidebarPeek.desc',
   'pages:settings.general.days_one',
   'pages:settings.general.days_other',
 ];
@@ -113,8 +115,13 @@ async function buildGeneralBody(
       renderHistoryRetention(config, t),
       renderClosedTabsRetention(config, t),
     ),
-    renderAdBlock(config, t),
-    renderSafeBrowsing(config, t),
+    h(
+      'div',
+      { class: 'grid grid-cols-1 xl:grid-cols-2 gap-8' },
+      renderAdBlock(config, t),
+      renderSafeBrowsing(config, t),
+    ),
+    renderSidebarPeek(config, t),
     saveBar(t['pages:settings.general.saveChanges'], callbacks.onSave),
   );
 }
@@ -457,6 +464,25 @@ function renderSafeBrowsing(config: IConfig, t: Translations): VNode {
 }
 
 //-----------------------------------------------------------------------------
+function renderSidebarPeek(config: IConfig, t: Translations): VNode {
+  return box(
+    t['pages:settings.general.sidebarPeek.title'],
+    t['pages:settings.general.sidebarPeek.desc'],
+    h(
+      'label',
+      { class: 'flex items-center gap-2 cursor-pointer' },
+      h('input', {
+        id: 'sidebar-hover-peek',
+        type: 'checkbox',
+        class: 'toggle toggle-primary',
+        checked: config.sidebarHoverPeek ?? true,
+      }),
+      h('span', { class: 'text-sm' }, t['pages:settings.general.sidebarPeek.title']),
+    ),
+  );
+}
+
+//-----------------------------------------------------------------------------
 async function saveChanges(config: IConfig) {
   // Search engines
   const searchEngines = getTableSearchEngines();
@@ -487,6 +513,9 @@ async function saveChanges(config: IConfig) {
   const safeBrowsingCheckbox = document.getElementById('safe-browsing-enabled') as HTMLInputElement;
   const safeBrowsingEnabled = safeBrowsingCheckbox.checked;
 
+  const sidebarPeekCheckbox = document.getElementById('sidebar-hover-peek') as HTMLInputElement;
+  const sidebarHoverPeek = sidebarPeekCheckbox.checked;
+
   // Downloads
   const askCheckbox = document.getElementById('ask-before-download') as HTMLInputElement;
   const askBeforeDownload = askCheckbox.checked;
@@ -500,6 +529,7 @@ async function saveChanges(config: IConfig) {
     locale,
     adBlockEnabled,
     safeBrowsingEnabled,
+    sidebarHoverPeek,
     askBeforeDownload,
   };
   await abConfig.save(newConfig);

@@ -250,6 +250,10 @@ export class UIWindow {
     if (this._sidebarCollapsed) {
       return SIDEBAR_COLLAPSED_WIDTH;
     }
+    return this.expandedSidebarWidth;
+  }
+
+  get expandedSidebarWidth(): number {
     return this.clampSidebarWidth(this._sidebarWidth);
   }
 
