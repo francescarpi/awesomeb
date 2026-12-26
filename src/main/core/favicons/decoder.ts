@@ -1,3 +1,4 @@
+import { ISOLATED_WEB_PREFERENCES } from '@/renderer-security';
 import { session, WebContentsView } from 'electron';
 import log from 'electron-log';
 import { MAX_FAVICON_PIXELS, NORMALIZED_SIZE } from './constants';
@@ -120,10 +121,8 @@ export class FaviconDecoder {
 
     const view = new WebContentsView({
       webPreferences: {
+        ...ISOLATED_WEB_PREFERENCES,
         session: ses,
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
         webgl: false,
         backgroundThrottling: false,
       },

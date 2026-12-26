@@ -50,7 +50,16 @@ describe('FaviconDecoder', () => {
     expect(await new FaviconDecoder().decode(Buffer.from('icon'))).toEqual(pixels);
 
     const { webPreferences } = views[0].options;
-    expect(webPreferences).toMatchObject({ sandbox: true, nodeIntegration: false });
+    expect(webPreferences).toMatchObject({
+      sandbox: true,
+      contextIsolation: true,
+      webSecurity: true,
+      nodeIntegration: false,
+      nodeIntegrationInWorker: false,
+      nodeIntegrationInSubFrames: false,
+      webviewTag: false,
+      allowRunningInsecureContent: false,
+    });
     expect(webPreferences?.preload).toBeUndefined();
 
     const cancelled = (url: string) => {

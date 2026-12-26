@@ -1,6 +1,7 @@
 import { describe, expect, test, beforeEach, afterEach, vi } from 'vitest';
 import { session, type Session } from 'electron';
 import { config } from '@/core';
+import { BROWSER_PRELOAD, TAB_PRELOAD } from '@/paths';
 import { Partitions } from './partitions';
 
 function fakeSession() {
@@ -23,6 +24,32 @@ describe('Partitions.sync', () => {
   afterEach(() => {
     config.set('partitions', []);
     vi.restoreAllMocks();
+  });
+
+  test('only the internal session receives the browser preload', () => {
+    partitions.sync([{ name: 'Work', color: '#ff0000' }]);
+
+    expect(partitions.internal.ses.registerPreloadScript).toHaveBeenCalledExactlyOnceWith({
+      type: 'frame',
+      filePath: BROWSER_PRELOAD,
+    });
+    expect(partitions.isInternal(partitions.internal.ses)).toBe(true);
+    for (const { ses } of partitions.all) {
+      expect(partitions.isInternal(ses)).toBe(false);
+      expect(ses.registerPreloadScript).not.toHaveBeenCalledWith(
+        expect.objectContaining({ filePath: BROWSER_PRELOAD }),
+      );
+    }
+  });
+
+  test('private browsing stays in memory with only the tab preload and no extensions', () => {
+    expect(partitions.private.id).toBe('private');
+    expect(partitions.private.ses.registerPreloadScript).toHaveBeenCalledExactlyOnceWith({
+      type: 'frame',
+      filePath: TAB_PRELOAD,
+    });
+    expect(partitions.allForExtensions).not.toContain(partitions.private);
+    expect(partitions.allForExtensions).not.toContain(partitions.internal);
   });
 
   test('adds new custom partitions and reports them', () => {

@@ -1,3 +1,4 @@
+import { ISOLATED_WEB_PREFERENCES } from '@/renderer-security';
 import { Browser, partitions } from '@/core';
 import { loadPage, openDevTools } from '@/ui';
 import { BrowserWindow, app } from 'electron';
@@ -21,9 +22,7 @@ export class WelcomeWindow {
       roundedCorners: true,
       show: false,
       webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
+        ...ISOLATED_WEB_PREFERENCES,
         session: partitions.internal.ses,
       },
     });
