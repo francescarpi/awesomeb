@@ -1,3 +1,4 @@
+import { ISOLATED_WEB_PREFERENCES } from '@/renderer-security';
 import { WebContentsView, Rectangle, WebContents, Session } from 'electron';
 import { IViewProps, IPageViewProps, TViewId } from './types';
 import { loadPage, openDevTools } from './helpers';
@@ -60,11 +61,8 @@ export class UIView {
   private _createWebContentsView(): WebContentsView {
     const wcv = new WebContentsView({
       webPreferences: {
-        nodeIntegration: false,
+        ...ISOLATED_WEB_PREFERENCES,
         spellcheck: true,
-        contextIsolation: true,
-        sandbox: true,
-        webSecurity: true,
         transparent: true,
         enablePreferredSizeMode: this._preferredSizeMode,
         session: this._session,

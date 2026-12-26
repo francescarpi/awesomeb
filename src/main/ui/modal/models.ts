@@ -1,3 +1,4 @@
+import { ISOLATED_WEB_PREFERENCES } from '@/renderer-security';
 import { BrowserWindow } from 'electron';
 import { UIWindow } from '../window';
 import { IContextualModalParams, TPage } from '~/types';
@@ -34,9 +35,7 @@ export class UIModal {
       movable: false,
       show: false,
       webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
+        ...ISOLATED_WEB_PREFERENCES,
         session: partitions.internal.ses,
       },
     });

@@ -43,6 +43,7 @@ import { initI18n, setupI18nIPC } from '~/i18n';
 
 export type { IModalProps } from './ui';
 
+app.enableSandbox();
 setupLogs();
 setupAbout();
 electronDl();

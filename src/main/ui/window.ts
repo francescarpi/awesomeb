@@ -1,3 +1,4 @@
+import { ISOLATED_WEB_PREFERENCES } from '@/renderer-security';
 import { BrowserWindow, WebContents, app, Rectangle } from 'electron';
 import { UIModalManager } from './modal';
 import { loadPage, openDevTools } from './helpers';
@@ -62,9 +63,7 @@ export class UIWindow {
       roundedCorners: true,
       show: false,
       webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
+        ...ISOLATED_WEB_PREFERENCES,
         session: partitions.internal.ses,
       },
     });
