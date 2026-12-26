@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.31.1-alpha - 2026-12-26
+
 - Enforce sandboxing across all browser windows, tabs and popups.
 - Sign and notarize the macOS disk image so Gatekeeper can verify it offline.
 
