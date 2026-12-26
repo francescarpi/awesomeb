@@ -142,6 +142,9 @@ importers:
       '@electron-toolkit/tsconfig':
         specifier: 2.0.0
         version: 2.0.0(@types/node@26.1.1)
+      '@electron/notarize':
+        specifier: 2.5.0
+        version: 2.5.0
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.6(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))
@@ -154,6 +157,9 @@ importers:
       '@types/mime-types':
         specifier: 3.0.1
         version: 3.0.1
+      app-builder-lib:
+        specifier: 26.18.0
+        version: 26.18.0(dmg-builder@26.18.0)(electron-builder-squirrel-windows@26.15.3)
       astro:
         specifier: 7.5.3
         version: 7.5.3(@types/node@26.1.1)(@typescript-eslint/types@8.76.0)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1)

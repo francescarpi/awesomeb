@@ -8,3 +8,4 @@ node_modules
 .atl
 dev-app-update.yml
 *.provisionprofile
+audits/
