@@ -1,7 +1,12 @@
 import { Browser, Window } from '@/core';
-import { EBookmarkType, type IBookmark, type IExtension } from '~/types';
+import {
+  BOOKMARKS_BAR_ID,
+  EBookmarkType,
+  OTHER_BOOKMARKS_ID,
+  type IBookmark,
+  type IExtension,
+} from '~/types';
 import type { BookmarksChangePayload } from '@/core/bookmarks/types';
-import { t } from '~/i18n';
 import { longestIncreasingSubsequence } from './helpers';
 
 type TNode = chrome.bookmarks.BookmarkTreeNode;
@@ -13,9 +18,7 @@ interface ILocation {
 }
 
 const ROOT_ID = '0';
-const BOOKMARKS_BAR_ID = '1';
-const OTHER_ID = '2';
-const PERMANENT_IDS = new Set([ROOT_ID, BOOKMARKS_BAR_ID, OTHER_ID]);
+const PERMANENT_IDS = new Set([ROOT_ID, BOOKMARKS_BAR_ID, OTHER_BOOKMARKS_ID]);
 const FIREFOX_ROOT_ID = 'root________';
 
 function childrenOf(node: IBookmark | null): IBookmark[] | null {
@@ -51,40 +54,19 @@ export class ChromeBookmarks {
   }
 
   private buildTree(bookmarks: IBookmark[], parentId: string): TNode[] {
-    return this.visible(bookmarks).map((bk, index) => this.toTreeNode(bk, parentId, index));
-  }
-
-  private visible(bookmarks: IBookmark[]): IBookmark[] {
-    return bookmarks.filter((bk) => bk.id !== BOOKMARKS_BAR_ID);
+    return bookmarks.map((bk, index) => this.toTreeNode(bk, parentId, index));
   }
 
   private get tree(): TNode[] {
-    const bar = this.browser.bookmarks.find(BOOKMARKS_BAR_ID);
     return [
       {
         id: ROOT_ID,
         syncing: false,
         title: '',
-        children: [
-          {
-            id: BOOKMARKS_BAR_ID,
-            index: 0,
-            folderType: 'bookmarks-bar',
-            parentId: ROOT_ID,
-            syncing: false,
-            title: t('pages:extensions.bookmarksBar'),
-            children: this.buildTree(childrenOf(bar) ?? [], BOOKMARKS_BAR_ID),
-          },
-          {
-            id: OTHER_ID,
-            index: 1,
-            folderType: 'other',
-            parentId: ROOT_ID,
-            syncing: false,
-            title: t('pages:extensions.otherBookmarks'),
-            children: this.buildTree(this.browser.bookmarks.all, OTHER_ID),
-          },
-        ],
+        children: this.buildTree(this.browser.bookmarks.all, ROOT_ID).map((folder) => ({
+          ...folder,
+          folderType: folder.id === BOOKMARKS_BAR_ID ? 'bookmarks-bar' : 'other',
+        })),
       },
     ];
   }
@@ -124,26 +106,6 @@ export class ChromeBookmarks {
       throw new Error("Can't modify the root bookmark folders.");
     }
     return this.findNode(id);
-  }
-
-  private storeParentId(parentId: string): string {
-    if (parentId === OTHER_ID) return 'root';
-    if (parentId === BOOKMARKS_BAR_ID && !this.browser.bookmarks.find(BOOKMARKS_BAR_ID)) {
-      this.browser.bookmarks.insert('root', {
-        id: BOOKMARKS_BAR_ID,
-        title: t('pages:extensions.bookmarksBar'),
-      });
-    }
-    return parentId;
-  }
-
-  private storeIndex(parentId: string, index: number, movedId?: string): number {
-    const { bookmarks } = this.browser;
-    const stored =
-      (parentId === 'root' ? null : childrenOf(bookmarks.find(parentId))) ?? bookmarks.all;
-    const siblings = stored.filter((bk) => bk.id !== movedId);
-    const next = this.visible(siblings)[index];
-    return next ? siblings.indexOf(next) : siblings.length;
   }
 
   private assertIndex(index: number, parent: TNode): void {
@@ -230,16 +192,15 @@ export class ChromeBookmarks {
     bookmark: chrome.bookmarks.CreateDetails,
   ): Promise<TNode> {
     const { title = '', url } = bookmark;
-    const parent = this.findParent(bookmark.parentId ?? OTHER_ID);
+    const parent = this.findParent(bookmark.parentId ?? OTHER_BOOKMARKS_ID);
     const index = bookmark.index ?? parent.children!.length;
     this.assertIndex(index, parent);
     if (url != null) assertUrl(url);
 
-    const parentId = this.storeParentId(parent.id);
     const created = this.browser.bookmarks.insert(
-      parentId,
+      parent.id,
       { title, url: url ?? undefined },
-      this.storeIndex(parentId, index),
+      index,
     );
     this.refreshMenus();
 
@@ -280,8 +241,7 @@ export class ChromeBookmarks {
     if (sameParent && index > node.index!) index -= 1;
 
     if (!sameParent || index !== node.index) {
-      const parentId = this.storeParentId(parent.id);
-      this.browser.bookmarks.move(id, parentId, this.storeIndex(parentId, index, id));
+      this.browser.bookmarks.move(id, parent.id, index);
       this.refreshMenus();
     }
 
@@ -304,10 +264,10 @@ export class ChromeBookmarks {
 
   notifyChanged(payload: BookmarksChangePayload): void {
     if (payload.kind === 'created') {
-      const parentId = payload.parentId === 'root' ? OTHER_ID : payload.parentId;
+      const { parentId } = payload;
       const locations = this._locate(this.browser.bookmarks.all);
 
-      for (const item of this.visible(payload.items)) {
+      for (const item of payload.items) {
         const bookmark = this.toTreeNode(item, parentId, locations.get(item.id)?.index);
         this.emit('bookmarks.onCreated', { id: item.id, bookmark });
       }
@@ -350,14 +310,14 @@ export class ChromeBookmarks {
   private _locate(tree: IBookmark[]): Map<string, ILocation> {
     const locations = new Map<string, ILocation>();
     const walk = (nodes: IBookmark[], parentId: string): void => {
-      this.visible(nodes).forEach((node, index) => {
+      nodes.forEach((node, index) => {
         locations.set(node.id, { node, parentId, index });
       });
       for (const node of nodes) {
         walk(childrenOf(node) ?? [], node.id);
       }
     };
-    walk(tree, OTHER_ID);
+    walk(tree, ROOT_ID);
     return locations;
   }
 

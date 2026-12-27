@@ -37,7 +37,6 @@ import InternalPage from '#/layouts/InternalPage.astro';
     { key: 'delete' },
     { key: 'pages:bookmarks.deleteConfirm' },
     { key: 'pages:bookmarks.selectNewParent' },
-    { key: 'pages:bookmarks.root' },
     { key: 'pages:bookmarks.title' },
     { key: 'pages:bookmarks.noBookmarks' },
     { key: 'pages:bookmarks.folders' },
@@ -59,11 +58,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
   abBookmarks.onDidChange(() => reload());
 
   function renderBookmarks(bookmarks: IBookmark[]) {
-    if (
-      bookmarks.length === 0 ||
-      bookmarks[0].type !== EBookmarkType.Folder ||
-      bookmarks[0].children.length === 0
-    ) {
+    if (filterFolders(bookmarks).every((folder) => folder.children.length === 0)) {
       renderer.update(emptyState({ icon: BookmarkIcon, title: t['pages:bookmarks.noBookmarks'] }));
       return;
     }
@@ -221,17 +216,14 @@ import InternalPage from '#/layouts/InternalPage.astro';
           size: 4,
           padded: true,
           onClick: async () => {
-            const options = bookmarksToOptions(originalBookmarks, child.id, 1);
+            const options = bookmarksToOptions(originalBookmarks, child.id, 0);
             await dialogWithSelect(t['pages:bookmarks.selectNewParent'], options, {
               onAccept: async (selectedFolderId: string) => {
-                let newBookmarks = deleteBookmarkInList(originalBookmarks, child.id);
-
-                if (selectedFolderId === 'root') {
-                  newBookmarks.push(child);
-                } else {
-                  newBookmarks = addBookmarkToParent(newBookmarks, selectedFolderId, child);
-                }
-
+                const newBookmarks = addBookmarkToParent(
+                  deleteBookmarkInList(originalBookmarks, child.id),
+                  selectedFolderId,
+                  child,
+                );
                 await updateBookmarks(newBookmarks);
                 reload();
               },
@@ -304,18 +296,8 @@ import InternalPage from '#/layouts/InternalPage.astro';
   }
 
   async function reload() {
-    const bookmarks = await abBookmarks.get();
-    const bookmarksWithRoot = [
-      {
-        id: 'root',
-        title: t['pages:bookmarks.root'],
-        type: EBookmarkType.Folder,
-        children: bookmarks,
-      },
-    ];
-
     const previouslySelectedId = state.folderSelected?.id;
-    originalBookmarks = bookmarksWithRoot;
+    originalBookmarks = await abBookmarks.get();
 
     const preserved = previouslySelectedId
       ? findFolderById(originalBookmarks, previouslySelectedId)
@@ -341,7 +323,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
   function selectFirstFolder() {
     const folders = filterFolders(originalBookmarks);
     if (folders.length) {
-      state.folderSelected = folders[0];
+      state.folderSelected = folders.find((f) => f.children.length > 0) ?? folders[0];
     }
   }
 
@@ -373,7 +355,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
   }
 
   async function updateBookmarks(bookmarks: IBookmark[]) {
-    await abBookmarks.update(bookmarks[0].children);
+    await abBookmarks.update(bookmarks);
   }
 
   function bookmarksToOptions(bookmarks: IBookmark[], ignoreId: string, level: number): IOption[] {

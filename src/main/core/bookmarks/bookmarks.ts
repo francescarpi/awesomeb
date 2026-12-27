@@ -1,11 +1,24 @@
 import Store from 'electron-store';
 import { userDataPath } from '@/paths';
-import { EBookmarkType, IPlainBookmark, type IBookmark, type IBookmarkEntry } from '~/types';
+import {
+  BOOKMARKS_BAR_ID,
+  EBookmarkType,
+  IPlainBookmark,
+  type IBookmark,
+  type IBookmarkEntry,
+} from '~/types';
+import { t } from '~/i18n';
 import { BookmarksStoreScheme, type IBookmarks } from './schemes';
 import { validateStore } from '@/core/validation';
 import { Browser } from '@/core';
 import type { BookmarksChangePayload, IBookmarkChanges, IBookmarkInsert } from './types';
-import { detachBookmark, editBookmark, insertBookmarks } from './tree';
+import {
+  detachBookmark,
+  editBookmark,
+  insertBookmarks,
+  isPermanentFolder,
+  withPermanentFolders,
+} from './tree';
 
 export type { BookmarksChangePayload };
 
@@ -13,7 +26,7 @@ export class Bookmarks {
   private readonly _store: Store<IBookmarks>;
 
   constructor(private readonly browser: Browser) {
-    const defaults: IBookmarks = { bookmarks: [] };
+    const defaults: IBookmarks = { bookmarks: withPermanentFolders([]) };
 
     BookmarksStoreScheme.parse(defaults);
 
@@ -23,18 +36,26 @@ export class Bookmarks {
       defaults,
     });
 
-    this._store.store = validateStore(
+    const { bookmarks } = validateStore(
       BookmarksStoreScheme,
       this._store.store,
       'Bookmarks',
       defaults,
     );
+    this._store.store = { bookmarks: withPermanentFolders(bookmarks) };
   }
 
   get all(): IBookmark[] {
     const data = this._store.get('bookmarks') || [];
     BookmarksStoreScheme.parse(this._store.store);
-    return data;
+    return data.map((folder) => ({
+      ...folder,
+      title: t(
+        folder.id === BOOKMARKS_BAR_ID
+          ? 'pages:bookmarks.bookmarksBar'
+          : 'pages:bookmarks.otherBookmarks',
+      ),
+    }));
   }
 
   get plainList(): IPlainBookmark[] {
@@ -80,13 +101,15 @@ export class Bookmarks {
 
   update(bookmarks: IBookmark[]) {
     const previousTree = this.all;
-    this._persist(bookmarks, { kind: 'updated', tree: bookmarks, previousTree });
+    BookmarksStoreScheme.parse({ bookmarks });
+    const tree = withPermanentFolders(bookmarks);
+    this._persist(tree, { kind: 'updated', tree, previousTree });
   }
 
   insert(parentId: string, item: IBookmarkInsert, index?: number): IBookmark {
     const bookmark: IBookmark =
       item.url === undefined
-        ? { ...this._createFolder(item.title), ...(item.id && { id: item.id }) }
+        ? this._createFolder(item.title)
         : this._createUrlBookmark({ title: item.title, url: item.url });
 
     this._assertFolder(parentId);
@@ -99,10 +122,12 @@ export class Bookmarks {
   }
 
   edit(id: string, changes: IBookmarkChanges): void {
+    this._assertEditable(id);
     this.update(editBookmark(this.all, id, changes));
   }
 
   move(id: string, parentId: string, index?: number): void {
+    this._assertEditable(id);
     const { tree, detached } = detachBookmark(this.all, id);
     if (!detached) {
       throw new Error(`Bookmark not found: ${id}`);
@@ -112,11 +137,18 @@ export class Bookmarks {
   }
 
   remove(id: string): void {
+    this._assertEditable(id);
     this.update(detachBookmark(this.all, id).tree);
   }
 
+  private _assertEditable(id: string): void {
+    if (isPermanentFolder(id)) {
+      throw new Error(`Permanent bookmark folder: ${id}`);
+    }
+  }
+
   private _assertFolder(parentId: string, tree: IBookmark[] = this.all): void {
-    if (parentId !== 'root' && this.find(parentId, tree)?.type !== EBookmarkType.Folder) {
+    if (this.find(parentId, tree)?.type !== EBookmarkType.Folder) {
       throw new Error(`Bookmark folder not found: ${parentId}`);
     }
   }
@@ -146,7 +178,7 @@ export class Bookmarks {
     parentId: string,
     items: IBookmark[],
   ): IBookmark[] {
-    if (parentId !== 'root' && this.find(parentId, bookmarks) === null) {
+    if (this.find(parentId, bookmarks) === null) {
       throw new Error(`Bookmark folder not found: ${parentId}`);
     }
 

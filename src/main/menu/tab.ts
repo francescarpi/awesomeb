@@ -1,7 +1,7 @@
 import { Browser, Window, partitions, config } from '@/core';
 import { Menu, MenuItemConstructorOptions } from 'electron';
 import { EIcon, getIcon } from './utils';
-import { EBookmarkType, IBookmark, IWinDesConTab } from '~/types';
+import { EBookmarkType, IBookmark, IFolderBookmark, IWinDesConTab } from '~/types';
 import { createColorImage } from '@/utils';
 import { t } from '~/i18n';
 import { parsePinnedUrl } from '~/utils/pinned-url';
@@ -209,17 +209,7 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
       label: t('menu:contextTab.addBookmark'),
       icon: getIcon(EIcon.Bookmarks),
       enabled: !!tab.url && !tab.suspended,
-      submenu: tab.url
-        ? bookmarkFolderOptions(
-            browser,
-            window,
-            tab.title,
-            tab.url,
-            'root',
-            'Root',
-            browser.bookmarks.all,
-          )
-        : [],
+      submenu: tab.url ? bookmarkFolders(window, tab.title, tab.url, browser.bookmarks.all) : [],
     },
     { type: 'separator' },
     {
@@ -302,31 +292,29 @@ export function tabMenu(browser: Browser, tabInfo: IWinDesConTab): Menu {
   return Menu.buildFromTemplate(menu2);
 }
 
-function bookmarkFolderOptions(
-  browser: Browser,
+function bookmarkFolders(
   window: Window,
   tabTitle: string,
   tabUrl: string,
-  parentId: string,
-  parentName: string,
   bookmarks: IBookmark[],
 ): MenuItemConstructorOptions[] {
-  const folders = bookmarks.filter((b) => b.type === EBookmarkType.Folder);
-  const foldersOptions: MenuItemConstructorOptions[] = folders.map((folder) => ({
-    label: folder.title,
-    icon: getIcon(EIcon.Folder),
-    submenu: bookmarkFolderOptions(
-      browser,
-      window,
-      tabTitle,
-      tabUrl,
-      folder.id,
-      folder.title,
-      folder.children,
-    ),
-  }));
+  return bookmarks
+    .filter((b) => b.type === EBookmarkType.Folder)
+    .map((folder) => ({
+      label: folder.title,
+      icon: getIcon(EIcon.Folder),
+      submenu: bookmarkFolderOptions(window, tabTitle, tabUrl, folder),
+    }));
+}
+
+function bookmarkFolderOptions(
+  window: Window,
+  tabTitle: string,
+  tabUrl: string,
+  { id: parentId, title: parentName, children }: IFolderBookmark,
+): MenuItemConstructorOptions[] {
   return [
-    ...foldersOptions,
+    ...bookmarkFolders(window, tabTitle, tabUrl, children),
     { type: 'separator' },
     {
       label: t('menu:contextTab.addHere'),

@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Bookmarks are now organized like in Chrome, in two fixed folders: *Bookmarks bar* and *Other bookmarks*. The bookmarks you already had are moved to *Other bookmarks*, with the same folders and order.
+
 ## 0.32.0-alpha - 2026-12-27
 
 - Bookmark sync extensions such as floccus now work: they can reach your server without the "Missing permissions" error, and create, edit, move and delete bookmarks, also in the background.

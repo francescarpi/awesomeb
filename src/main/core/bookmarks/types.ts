@@ -5,7 +5,6 @@ export type BookmarksChangePayload =
   | { kind: 'updated'; tree: IBookmark[]; previousTree: IBookmark[] };
 
 export interface IBookmarkInsert {
-  id?: string;
   title: string;
   url?: string;
 }

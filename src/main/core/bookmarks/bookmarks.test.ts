@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import type { IUrlBookmark, IFolderBookmark } from './schemes';
 import { Browser } from '@/core';
-import type { IBookmark } from '~/types';
+import { BOOKMARKS_BAR_ID, OTHER_BOOKMARKS_ID, type IBookmark } from '~/types';
 
 function getBookmarksFilePath(): string {
   return path.join(userDataPath(), 'bookmarks.json');
@@ -47,6 +47,20 @@ function setupBrowserWithBookmarks(): { browser: Browser; bookmarks: Bookmarks }
   return { browser, bookmarks: new Bookmarks(browser) };
 }
 
+function others(bookmarks: Bookmarks): IBookmark[] {
+  return childrenOf(bookmarks.all, OTHER_BOOKMARKS_ID);
+}
+
+function childrenOf(tree: IBookmark[], id: string): IBookmark[] {
+  const folder = tree.find((b) => b.id === id);
+  return folder && isFolderBookmark(folder) ? folder.children : [];
+}
+
+function writeBookmarksFile(bookmarks: unknown): void {
+  fs.mkdirSync(path.dirname(getBookmarksFilePath()), { recursive: true });
+  fs.writeFileSync(getBookmarksFilePath(), JSON.stringify({ bookmarks }));
+}
+
 function isUrlBookmark(b: IBookmark): b is IUrlBookmark {
   return b.type === 'url';
 }
@@ -71,7 +85,7 @@ describe('Bookmarks', () => {
     test('with valid defaults succeeds', () => {
       const bookmarks = new Bookmarks(browser);
       expect(bookmarks).toBeDefined();
-      expect(bookmarks.all).toEqual([]);
+      expect(others(bookmarks)).toEqual([]);
     });
 
     test('falls back to defaults when on-disk JSON is corrupted', () => {
@@ -86,14 +100,73 @@ describe('Bookmarks', () => {
 
       const bookmarks = new Bookmarks(browser);
       expect(bookmarks).toBeDefined();
-      expect(bookmarks.all).toEqual([]);
+      expect(others(bookmarks)).toEqual([]);
+    });
+  });
+
+  describe('permanent folders', () => {
+    test('a new profile starts with the bookmarks bar and the other bookmarks, both empty', () => {
+      const bookmarks = new Bookmarks(browser);
+
+      expect(bookmarks.all.map((b) => b.id)).toEqual([BOOKMARKS_BAR_ID, OTHER_BOOKMARKS_ID]);
+      expect(childrenOf(bookmarks.all, BOOKMARKS_BAR_ID)).toEqual([]);
+      expect(others(bookmarks)).toEqual([]);
+    });
+
+    test('moves flat bookmarks to the other bookmarks, in the same order and with their ids', () => {
+      const flat = [
+        createTestUrlBookmark({ id: 'a' }),
+        createTestFolderBookmark({ id: 'f', children: [createTestUrlBookmark({ id: 'b' })] }),
+        createTestUrlBookmark({ id: 'c' }),
+      ];
+      writeBookmarksFile(flat);
+
+      const bookmarks = new Bookmarks(browser);
+
+      expect(others(bookmarks)).toEqual(flat);
+      expect(childrenOf(bookmarks.all, BOOKMARKS_BAR_ID)).toEqual([]);
+    });
+
+    test('keeps the bar that an extension had created, also inside another folder', () => {
+      const inBar = createTestUrlBookmark({ id: 'in-bar' });
+      const bar = createTestFolderBookmark({ id: BOOKMARKS_BAR_ID, children: [inBar] });
+      const url = createTestUrlBookmark({ id: 'a' });
+
+      writeBookmarksFile([url, bar]);
+      const atRoot = new Bookmarks(browser);
+      expect(childrenOf(atRoot.all, BOOKMARKS_BAR_ID)).toEqual([inBar]);
+      expect(others(atRoot)).toEqual([url]);
+
+      writeBookmarksFile([createTestFolderBookmark({ id: 'f', children: [bar] })]);
+      const nested = new Bookmarks(browser);
+      expect(childrenOf(nested.all, BOOKMARKS_BAR_ID)).toEqual([inBar]);
+      expect(others(nested)).toEqual([createTestFolderBookmark({ id: 'f' })]);
+    });
+
+    test('migrates only once', () => {
+      writeBookmarksFile([createTestUrlBookmark({ id: 'a' })]);
+      new Bookmarks(browser);
+      const migrated = JSON.parse(fs.readFileSync(getBookmarksFilePath(), 'utf8'));
+      new Bookmarks(browser);
+
+      expect(JSON.parse(fs.readFileSync(getBookmarksFilePath(), 'utf8'))).toEqual(migrated);
+    });
+
+    test('cannot be edited, moved or removed', () => {
+      const { bookmarks } = setupBrowserWithBookmarks();
+
+      for (const id of [BOOKMARKS_BAR_ID, OTHER_BOOKMARKS_ID]) {
+        expect(() => bookmarks.edit(id, { title: 'x' })).toThrow(/Permanent bookmark folder/);
+        expect(() => bookmarks.move(id, OTHER_BOOKMARKS_ID)).toThrow(/Permanent bookmark folder/);
+        expect(() => bookmarks.remove(id)).toThrow(/Permanent bookmark folder/);
+      }
     });
   });
 
   describe('all getter', () => {
     test('returns empty array when no bookmarks stored', () => {
       const { bookmarks } = setupBrowserWithBookmarks();
-      expect(bookmarks.all).toEqual([]);
+      expect(others(bookmarks)).toEqual([]);
     });
   });
 
@@ -141,11 +214,12 @@ describe('Bookmarks', () => {
 
       const plainA = plain.find((p) => p.id === 'u1');
       expect(plainA).toBeDefined();
-      expect(plainA?.path).toEqual([]);
+      expect(plainA?.folderId).toBe(OTHER_BOOKMARKS_ID);
+      expect(plainA?.path).toHaveLength(1);
 
       const plainB = plain.find((p) => p.id === 'u2');
       expect(plainB).toBeDefined();
-      expect(plainB?.path).toEqual(['Work']);
+      expect(plainB?.path.slice(1)).toEqual(['Work']);
     });
   });
 
@@ -154,8 +228,8 @@ describe('Bookmarks', () => {
       const { bookmarks } = setupBrowserWithBookmarks();
       const list = [createTestUrlBookmark()];
       bookmarks.update(list);
-      expect(bookmarks.all.length).toBe(1);
-      expect(bookmarks.all[0].id).toBe('test-url-id');
+      expect(others(bookmarks).length).toBe(1);
+      expect(others(bookmarks)[0].id).toBe('test-url-id');
     });
 
     test('rejects invalid array', () => {
@@ -176,20 +250,24 @@ describe('Bookmarks', () => {
     describe('with root parent', () => {
       test('adds URL bookmarks to root', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        const result = bookmarks.add('root', null, [{ title: 'Test', url: 'https://test.com' }]);
+        const result = bookmarks.add(OTHER_BOOKMARKS_ID, null, [
+          { title: 'Test', url: 'https://test.com' },
+        ]);
 
         expect(result.length).toBe(1);
         expect(result[0].type).toBe('url');
-        expect(bookmarks.all.length).toBe(1);
-        expect(bookmarks.all[0].title).toBe('Test');
+        expect(others(bookmarks).length).toBe(1);
+        expect(others(bookmarks)[0].title).toBe('Test');
       });
 
       test('creates folder when newFolder is provided', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        bookmarks.add('root', 'My Folder', [{ title: 'Site', url: 'https://site.com' }]);
+        bookmarks.add(OTHER_BOOKMARKS_ID, 'My Folder', [
+          { title: 'Site', url: 'https://site.com' },
+        ]);
 
-        expect(bookmarks.all.length).toBe(1);
-        const folder = bookmarks.all[0];
+        expect(others(bookmarks).length).toBe(1);
+        const folder = others(bookmarks)[0];
         expect(folder.type).toBe('folder');
         if (isFolderBookmark(folder)) {
           expect(folder.title).toBe('My Folder');
@@ -200,12 +278,12 @@ describe('Bookmarks', () => {
 
       test('creates folder with multiple entries', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        bookmarks.add('root', 'My Folder', [
+        bookmarks.add(OTHER_BOOKMARKS_ID, 'My Folder', [
           { title: 'Site', url: 'https://site.com' },
           { title: 'Docs', url: 'https://docs.com' },
         ]);
 
-        const folder = bookmarks.all[0];
+        const folder = others(bookmarks)[0];
         expect(folder.type).toBe('folder');
         if (isFolderBookmark(folder)) {
           expect(folder.children.length).toBe(2);
@@ -215,7 +293,7 @@ describe('Bookmarks', () => {
 
       test('returns array of URL bookmarks when no newFolder', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        const result = bookmarks.add('root', null, [
+        const result = bookmarks.add(OTHER_BOOKMARKS_ID, null, [
           { title: 'A', url: 'https://a.com' },
           { title: 'B', url: 'https://b.com' },
         ]);
@@ -232,7 +310,9 @@ describe('Bookmarks', () => {
 
       test('returns array with the new folder when newFolder provided', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        const result = bookmarks.add('root', 'Container', [{ title: 'A', url: 'https://a.com' }]);
+        const result = bookmarks.add(OTHER_BOOKMARKS_ID, 'Container', [
+          { title: 'A', url: 'https://a.com' },
+        ]);
 
         expect(result).toHaveLength(1);
         expect(isFolderBookmark(result[0])).toBe(true);
@@ -288,7 +368,7 @@ describe('Bookmarks', () => {
           }
         }
 
-        expect(bookmarks.all).toHaveLength(1);
+        expect(others(bookmarks)).toHaveLength(1);
       });
 
       test('with newFolder AND folder parent, new folder is nested (not duplicated at root)', () => {
@@ -298,8 +378,8 @@ describe('Bookmarks', () => {
 
         bookmarks.add('parent', 'New Sub', [{ title: 'Item', url: 'https://item.com' }]);
 
-        expect(bookmarks.all).toHaveLength(1);
-        const root = bookmarks.all[0];
+        expect(others(bookmarks)).toHaveLength(1);
+        const root = others(bookmarks)[0];
         if (isFolderBookmark(root)) {
           expect(root.id).toBe('parent');
           expect(root.children).toHaveLength(1);
@@ -345,7 +425,7 @@ describe('Bookmarks', () => {
           'bookmarks:bookmarks-did-change',
           expect.anything(),
         );
-        expect(bookmarks.all).toHaveLength(0);
+        expect(others(bookmarks)).toHaveLength(0);
       });
     });
 
@@ -354,11 +434,11 @@ describe('Bookmarks', () => {
         const { browser, bookmarks } = setupBrowserWithBookmarks();
         const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
 
-        bookmarks.add('root', null, [{ title: 'Test', url: 'https://test.com' }]);
+        bookmarks.add(OTHER_BOOKMARKS_ID, null, [{ title: 'Test', url: 'https://test.com' }]);
 
         expect(emitSpy).toHaveBeenCalledWith('bookmarks:bookmarks-did-change', {
           kind: 'created',
-          parentId: 'root',
+          parentId: OTHER_BOOKMARKS_ID,
           items: expect.any(Array),
         });
       });
@@ -367,11 +447,13 @@ describe('Bookmarks', () => {
         const { browser, bookmarks } = setupBrowserWithBookmarks();
         const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
 
-        const result = bookmarks.add('root', null, [{ title: 'Test', url: 'https://test.com' }]);
+        const result = bookmarks.add(OTHER_BOOKMARKS_ID, null, [
+          { title: 'Test', url: 'https://test.com' },
+        ]);
 
         expect(emitSpy).toHaveBeenCalledWith('bookmarks:bookmarks-did-change', {
           kind: 'created',
-          parentId: 'root',
+          parentId: OTHER_BOOKMARKS_ID,
           items: result,
         });
       });
@@ -380,13 +462,13 @@ describe('Bookmarks', () => {
         const { browser, bookmarks } = setupBrowserWithBookmarks();
         const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
 
-        const result = bookmarks.add('root', 'My Folder', [
+        const result = bookmarks.add(OTHER_BOOKMARKS_ID, 'My Folder', [
           { title: 'Site', url: 'https://site.com' },
         ]);
 
         expect(emitSpy).toHaveBeenCalledWith('bookmarks:bookmarks-did-change', {
           kind: 'created',
-          parentId: 'root',
+          parentId: OTHER_BOOKMARKS_ID,
           items: result,
         });
         expect(result).toHaveLength(1);
@@ -398,7 +480,7 @@ describe('Bookmarks', () => {
         const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
         const setSpy = vi.spyOn(bookmarks['_store'], 'set');
 
-        bookmarks.add('root', null, [{ title: 'Test', url: 'https://test.com' }]);
+        bookmarks.add(OTHER_BOOKMARKS_ID, null, [{ title: 'Test', url: 'https://test.com' }]);
 
         const setOrder = setSpy.mock.invocationCallOrder[0];
         const emitOrder = emitSpy.mock.invocationCallOrder[0];
@@ -411,13 +493,13 @@ describe('Bookmarks', () => {
     describe('with root parent', () => {
       test('creates empty folder at root', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        const result = bookmarks.addFolder('root', 'My Folder');
+        const result = bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'My Folder');
 
-        expect(bookmarks.all).toHaveLength(1);
-        expect(isFolderBookmark(bookmarks.all[0])).toBe(true);
-        if (isFolderBookmark(bookmarks.all[0])) {
-          expect(bookmarks.all[0].title).toBe('My Folder');
-          expect(bookmarks.all[0].children).toHaveLength(0);
+        expect(others(bookmarks)).toHaveLength(1);
+        expect(isFolderBookmark(others(bookmarks)[0])).toBe(true);
+        if (isFolderBookmark(others(bookmarks)[0])) {
+          expect(others(bookmarks)[0].title).toBe('My Folder');
+          expect(others(bookmarks)[0].children).toHaveLength(0);
         }
 
         expect(result).toHaveLength(1);
@@ -430,7 +512,7 @@ describe('Bookmarks', () => {
 
       test('returns array with the created folder (shape check)', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        const result = bookmarks.addFolder('root', 'Container');
+        const result = bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'Container');
 
         expect(result).toHaveLength(1);
         expect(isFolderBookmark(result[0])).toBe(true);
@@ -445,13 +527,13 @@ describe('Bookmarks', () => {
 
       test('generates unique ids for multiple folders', () => {
         const { bookmarks } = setupBrowserWithBookmarks();
-        const r1 = bookmarks.addFolder('root', 'Folder A');
-        const r2 = bookmarks.addFolder('root', 'Folder B');
+        const r1 = bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'Folder A');
+        const r2 = bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'Folder B');
 
         if (isFolderBookmark(r1[0]) && isFolderBookmark(r2[0])) {
           expect(r1[0].id).not.toBe(r2[0].id);
         }
-        expect(bookmarks.all).toHaveLength(2);
+        expect(others(bookmarks)).toHaveLength(2);
       });
     });
 
@@ -534,7 +616,7 @@ describe('Bookmarks', () => {
           'bookmarks:bookmarks-did-change',
           expect.anything(),
         );
-        expect(bookmarks.all).toHaveLength(0);
+        expect(others(bookmarks)).toHaveLength(0);
       });
     });
 
@@ -543,11 +625,11 @@ describe('Bookmarks', () => {
         const { browser, bookmarks } = setupBrowserWithBookmarks();
         const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
 
-        bookmarks.addFolder('root', 'New Folder');
+        bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'New Folder');
 
         expect(emitSpy).toHaveBeenCalledWith('bookmarks:bookmarks-did-change', {
           kind: 'created',
-          parentId: 'root',
+          parentId: OTHER_BOOKMARKS_ID,
           items: expect.any(Array),
         });
       });
@@ -557,7 +639,7 @@ describe('Bookmarks', () => {
         const emitSpy = vi.spyOn(browser.eventsChannel, 'emit');
         const setSpy = vi.spyOn(bookmarks['_store'], 'set');
 
-        bookmarks.addFolder('root', 'New Folder');
+        bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'New Folder');
 
         const setOrder = setSpy.mock.invocationCallOrder[0];
         const emitOrder = emitSpy.mock.invocationCallOrder[0];
@@ -577,7 +659,7 @@ describe('Bookmarks', () => {
 
         expect(emitSpy).toHaveBeenCalledWith('bookmarks:bookmarks-did-change', {
           kind: 'updated',
-          tree: list,
+          tree: expect.any(Array),
           previousTree: expect.any(Array),
         });
       });
@@ -606,8 +688,8 @@ describe('Bookmarks', () => {
           previousTree: IBookmark[];
         };
         expect(secondCall.kind).toBe('updated');
-        expect(secondCall.tree).toEqual(second);
-        expect(secondCall.previousTree).toEqual(first);
+        expect(childrenOf(secondCall.tree, OTHER_BOOKMARKS_ID)).toEqual(second);
+        expect(childrenOf(secondCall.previousTree, OTHER_BOOKMARKS_ID)).toEqual(first);
       });
     });
   });
@@ -615,7 +697,7 @@ describe('Bookmarks', () => {
   describe('integration', () => {
     test('add() works with folder id returned from previous addFolder() call', () => {
       const { bookmarks } = setupBrowserWithBookmarks();
-      const [folder] = bookmarks.addFolder('root', 'Container');
+      const [folder] = bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'Container');
       expect(isFolderBookmark(folder!)).toBe(true);
       if (isFolderBookmark(folder!)) {
         const folderId = folder.id;
@@ -636,7 +718,7 @@ describe('Bookmarks', () => {
     test('add() and addFolder() can be chained to build a tree', () => {
       const { bookmarks } = setupBrowserWithBookmarks();
 
-      const [level1] = bookmarks.addFolder('root', 'Level 1');
+      const [level1] = bookmarks.addFolder(OTHER_BOOKMARKS_ID, 'Level 1');
       expect(isFolderBookmark(level1!)).toBe(true);
       if (isFolderBookmark(level1!)) {
         const [level2] = bookmarks.addFolder(level1.id, 'Level 2');
