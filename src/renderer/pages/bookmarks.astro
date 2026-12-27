@@ -9,7 +9,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
     class="btn btn-sm bg-base-300 border-base-content/10"
     data-i18n="pages:bookmarksImport.button"
   ></button>
-  <div id="content"></div>
+  <div id="content" class="@container"></div>
 </InternalPage>
 
 <script>
@@ -23,9 +23,16 @@ import InternalPage from '#/layouts/InternalPage.astro';
     btnIcon,
     editBookmark,
     dialogImportBookmarks,
+    bookmarkDrag,
+    canMoveBookmark,
+    deleteBookmarkInList,
+    findFolderById,
+    isPermanentFolder,
+    moveBookmark,
     dialogConfirm,
     dialogWithSelect,
     type IOption,
+    type IBookmarkDrop,
     card,
     emptyState,
   } from '#/scripts';
@@ -61,6 +68,11 @@ import InternalPage from '#/layouts/InternalPage.astro';
   const renderer = new Renderer(h('div', null)).render('content');
   let originalBookmarks: IBookmark[] = [];
 
+  const drag = bookmarkDrag({
+    canDrop: (bookmark, drop) => canMoveBookmark(originalBookmarks, bookmark, drop),
+    onDrop: moveTo,
+  });
+
   document.getElementById('bookmarks-import')!.addEventListener('click', dialogImportBookmarks);
 
   await reload();
@@ -75,11 +87,13 @@ import InternalPage from '#/layouts/InternalPage.astro';
     renderer.update(
       h(
         'div',
-        { class: 'flex flex-wrap items-start gap-6' },
+        { class: 'flex flex-col @lg:flex-row @lg:items-start gap-4 @lg:gap-6' },
+        renderFolderSelect(bookmarks),
         h(
           'nav',
           {
-            class: 'flex-[1_1_220px] max-w-72 flex flex-col gap-0.5',
+            class:
+              'hidden @lg:flex flex-col gap-0.5 shrink-0 w-44 @2xl:w-72 sticky overflow-y-auto top-[calc(var(--internal-header-height)+1.5rem)] max-h-[calc(100vh-var(--internal-header-height)-3rem)]',
             'aria-label': t['pages:bookmarks.folders'],
           },
           h(
@@ -92,11 +106,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
           ),
           ...renderFolders(filterFolders(bookmarks)),
         ),
-        h(
-          'section',
-          { class: 'flex-[999_1_420px] min-w-0 flex flex-col gap-3' },
-          ...renderContent(),
-        ),
+        h('section', { class: 'flex-1 min-w-0 flex flex-col gap-3' }, ...renderContent()),
       ),
     );
   }
@@ -109,6 +119,29 @@ import InternalPage from '#/layouts/InternalPage.astro';
       if (path.length) return [bookmark, ...path];
     }
     return [];
+  }
+
+  function renderFolderSelect(bookmarks: IBookmark[]): VNode {
+    return h(
+      'select',
+      {
+        class: 'select select-sm w-full @lg:hidden',
+        'aria-label': t['pages:bookmarks.folders'],
+        onchange: (event) => {
+          const { value } = event.currentTarget as HTMLSelectElement;
+          state.folderSelected = findFolderById(originalBookmarks, value);
+          refresh();
+        },
+      },
+      ...bookmarksToOptions(bookmarks, null, 0).map(({ value, label }) =>
+        h('option', { key: value, value, selected: value === state.folderSelected?.id }, label),
+      ),
+    );
+  }
+
+  async function moveTo(bookmark: IBookmark, drop: IBookmarkDrop) {
+    await updateBookmarks(moveBookmark(originalBookmarks, bookmark, drop));
+    await reload();
   }
 
   function renderContent(): VNode[] {
@@ -126,7 +159,9 @@ import InternalPage from '#/layouts/InternalPage.astro';
           : h(
               'button',
               {
-                class: 'text-base-content/60 hover:text-base-content cursor-pointer',
+                ...drag.target(item.id, ['into']),
+                class:
+                  'px-1 -mx-1 rounded text-base-content/60 hover:text-base-content cursor-pointer',
                 onclick: () => {
                   state.folderSelected = item;
                   refresh();
@@ -158,6 +193,8 @@ import InternalPage from '#/layouts/InternalPage.astro';
       'div',
       {
         key: child.id,
+        ...drag.source(child),
+        ...drag.target(child.id, isFolder ? ['before', 'into', 'after'] : ['before', 'after']),
         class:
           'group flex items-center gap-3 min-h-[52px] px-3 py-1.5 border-b border-base-content/10 last:border-b-0 hover:bg-base-content/5',
       },
@@ -197,7 +234,10 @@ import InternalPage from '#/layouts/InternalPage.astro';
       ),
       h(
         'div',
-        { class: 'flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100' },
+        {
+          class:
+            'hidden group-hover:flex @2xl:flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+        },
         isFolder
           ? null
           : btnIcon(Copy, {
@@ -228,13 +268,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
             const options = bookmarksToOptions(originalBookmarks, child.id, 0);
             await dialogWithSelect(t['pages:bookmarks.selectNewParent'], options, {
               onAccept: async (selectedFolderId: string) => {
-                const newBookmarks = addBookmarkToParent(
-                  deleteBookmarkInList(originalBookmarks, child.id),
-                  selectedFolderId,
-                  child,
-                );
-                await updateBookmarks(newBookmarks);
-                reload();
+                await moveTo(child, { position: 'into', id: selectedFolderId });
               },
             });
           },
@@ -271,6 +305,11 @@ import InternalPage from '#/layouts/InternalPage.astro';
           'button',
           {
             key: folder.id,
+            ...(isPermanentFolder(folder.id) ? {} : drag.source(folder)),
+            ...drag.target(
+              folder.id,
+              hasChildren ? ['before', 'into'] : ['before', 'into', 'after'],
+            ),
             class: c(
               'flex items-center gap-2 h-8 pr-2.5 rounded-lg text-[13px] text-left cursor-pointer select-none',
               selected
@@ -336,38 +375,15 @@ import InternalPage from '#/layouts/InternalPage.astro';
     }
   }
 
-  function findFolderById(bookmarks: IBookmark[], id: string): IFolderBookmark | null {
-    for (const bookmark of bookmarks) {
-      if (bookmark.id === id && bookmark.type === EBookmarkType.Folder) {
-        return bookmark as IFolderBookmark;
-      }
-      if (bookmark.type === EBookmarkType.Folder) {
-        const found = findFolderById(bookmark.children, id);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-
-  function deleteBookmarkInList(bookmarks: IBookmark[], id: string): IBookmark[] {
-    return bookmarks
-      .filter((bookmark) => bookmark.id !== id)
-      .map((bookmark) => {
-        if (bookmark.type === EBookmarkType.Folder) {
-          return {
-            ...bookmark,
-            children: deleteBookmarkInList(bookmark.children, id),
-          };
-        }
-        return bookmark;
-      });
-  }
-
   async function updateBookmarks(bookmarks: IBookmark[]) {
     await abBookmarks.update(bookmarks);
   }
 
-  function bookmarksToOptions(bookmarks: IBookmark[], ignoreId: string, level: number): IOption[] {
+  function bookmarksToOptions(
+    bookmarks: IBookmark[],
+    ignoreId: string | null,
+    level: number,
+  ): IOption[] {
     let options: IOption[] = [];
 
     for (const bookmark of bookmarks) {
@@ -384,26 +400,5 @@ import InternalPage from '#/layouts/InternalPage.astro';
       }
     }
     return options;
-  }
-
-  function addBookmarkToParent(
-    bookmarks: IBookmark[],
-    parentId: string,
-    newBookmark: IBookmark,
-  ): IBookmark[] {
-    return bookmarks.map((bookmark) => {
-      if (bookmark.id === parentId && bookmark.type === EBookmarkType.Folder) {
-        return {
-          ...bookmark,
-          children: [...bookmark.children, newBookmark],
-        };
-      } else if (bookmark.type === EBookmarkType.Folder) {
-        return {
-          ...bookmark,
-          children: addBookmarkToParent(bookmark.children, parentId, newBookmark),
-        };
-      }
-      return bookmark;
-    });
   }
 </script>
