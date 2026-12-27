@@ -509,6 +509,10 @@
     "emptyFolder": "Esta carpeta está vacía",
     "copyUrl": "Copiar URL"
   },
+  "bookmarksBar": {
+    "empty": "Añade marcadores a la carpeta «Barra de marcadores» para verlos aquí.",
+    "more": "Más marcadores"
+  },
   "certificateInfo": {
     "title": "Información del certificado",
     "commonName": "Nombre común",

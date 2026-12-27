@@ -62,7 +62,8 @@
   "bookmarks": {
     "label": "Adreces d'interès",
     "manage": "Gestiona les adreces d'interès",
-    "open": "Obre una adreça d'interès"
+    "open": "Obre una adreça d'interès",
+    "showBar": "Mostra la barra de marcadors"
   },
   "tools": {
     "label": "Eines",

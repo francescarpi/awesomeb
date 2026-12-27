@@ -13,6 +13,14 @@ export type {
   IPlainBookmark,
 } from '@/core/bookmarks/schemes';
 
+export interface IBookmarksBarItem {
+  id: string;
+  type: EBookmarkType;
+  title: string;
+  url: string | null;
+  favicon: string | null;
+}
+
 export interface IBookmarkEntry {
   title: string;
   url: string;

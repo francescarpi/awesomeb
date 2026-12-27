@@ -509,6 +509,10 @@
     "emptyFolder": "Aquesta carpeta és buida",
     "copyUrl": "Copia la URL"
   },
+  "bookmarksBar": {
+    "empty": "Afegeix marcadors a la carpeta «Barra de marcadors» per veure'ls aquí.",
+    "more": "Més marcadors"
+  },
   "certificateInfo": {
     "title": "Informació del certificat",
     "commonName": "Nom comú",

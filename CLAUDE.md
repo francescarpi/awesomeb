@@ -104,6 +104,10 @@ Passkeys for arbitrary web domains require the `com.apple.developer.web-browser.
 
 The popup view loads visible, transparent, at the maximum width and one pixel high, and takes its real size from `preferred-size-changed`. Do not load it hidden, empty or outside the window: Chromium slows those views down (floccus took 300 ms instead of 80). The preferred height never goes below the height of the view, so do not start with a taller one. The border in `POPUP_CSS` must not take up layout space, or some popups grow on every resize.
 
+## Bookmarks bar
+
+The bar shows the children of the permanent folder `1` and is part of the `window` page, not a view of its own. `bookmarksBarVisible` in config applies to all windows; `UIWindow.tabsArea` reserves its height, so tab bounds follow it. Folders and the `»` overflow open native menus (`menu/bookmarks-bar.ts`), because tab views cover any HTML dropdown. `config:save` keeps the current `bookmarksBarVisible`, since the settings page saves a copy of the config from when it opened.
+
 ## Request filter
 
 `src/main/core/requests/` owns the only `session.webRequest.onBeforeRequest` listener of each tab session: `installRequestFilter()` runs the ad blocker first (registered with `setContentBlocker()`, never `enableBlockingInSession()`, which would replace the listener) and then the local network rule. That rule asks for the `local-network` permission when `initiatorOrigin` is in a more public address space (public < local < loopback) than the target. Names are resolved with `session.resolveHost()`, and each host keeps the most public space it was ever loaded from, so DNS rebinding cannot upgrade it. Main-frame navigations, extensions and requests without an initiator are allowed. Favicons are fetched from the main process and check `canFetchForPage()` instead.

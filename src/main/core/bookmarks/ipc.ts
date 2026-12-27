@@ -1,7 +1,7 @@
 import { Browser, notification, Window } from '@/core';
 import { t } from '~/i18n';
 import { createHandler, windowChecker, internalPageChecker, modalChecker } from '@/utils';
-import { IBookmark, IWinDesConTab } from '~/types';
+import { EBookmarkType, IBookmark, IWinDesConTab } from '~/types';
 import { clipboard } from 'electron';
 
 export function setupBookmarksIPC(browser: Browser) {
@@ -62,6 +62,34 @@ export function setupBookmarksIPC(browser: Browser) {
       const bookmark = browser.bookmarks.find(bookmarkId);
       if (bookmark) {
         browser.openURL(bookmark.url, { selectTab: true, targetId: `window-${tabData.window.id}` });
+      }
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ win: Window }>(
+    'bookmarks:get-bar',
+    'handle',
+    browser,
+    [windowChecker],
+    async () => {
+      return browser.renderer.bookmarksBar();
+    },
+  );
+
+  //--------------------------------------------------------------------------------------
+  createHandler<{ bookmarkId: string; currentTab: boolean; win: Window }>(
+    'bookmarks:open-from-bar',
+    'on',
+    browser,
+    [windowChecker],
+    async ({ bookmarkId, currentTab, win }) => {
+      const bookmark = browser.bookmarks.find(bookmarkId);
+      if (bookmark?.type === EBookmarkType.Url) {
+        await browser.openURL(bookmark.url, {
+          selectTab: true,
+          targetId: currentTab ? 'current-tab' : `window-${win.id}`,
+        });
       }
     },
   );

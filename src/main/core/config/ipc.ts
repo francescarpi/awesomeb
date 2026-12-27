@@ -77,7 +77,10 @@ export function setupConfigIPC(browser: Browser) {
         config.getProperty('partitions'),
       );
 
-      config.save(newConfig);
+      config.save({
+        ...newConfig,
+        bookmarksBarVisible: config.getProperty('bookmarksBarVisible'),
+      });
 
       if (partitionsChanged) {
         await syncPartitions(browser, newConfig.partitions).catch((error) =>

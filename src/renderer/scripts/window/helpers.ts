@@ -67,6 +67,8 @@ export function updateLayout(data: ILayoutData) {
     urlContainer.classList.remove('hidden');
   }
 
+  document.getElementById('bookmarks-bar')?.classList.toggle('hidden', !data.bookmarksBarVisible);
+
   // The overlay is positioned from the tab bounds. The main process reports the
   // FINAL bounds (not the intermediate animation frames), so it can be placed
   // right away. While the layout animates we keep it hidden and reveal it once

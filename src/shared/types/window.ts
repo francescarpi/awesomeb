@@ -26,6 +26,7 @@ export interface ISidebarPeekData {
 }
 
 export interface ILayoutData {
+  bookmarksBarVisible: boolean;
   sidebarCollapsed: boolean;
   areaMaximized: boolean;
   hasVisibleTabs: boolean;

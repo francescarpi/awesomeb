@@ -58,6 +58,11 @@ export class Bookmarks {
     }));
   }
 
+  get bar(): IBookmark[] {
+    const bar = this.find(BOOKMARKS_BAR_ID);
+    return bar?.type === EBookmarkType.Folder ? bar.children : [];
+  }
+
   get plainList(): IPlainBookmark[] {
     return this._generatePlainList();
   }

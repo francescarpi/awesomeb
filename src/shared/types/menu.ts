@@ -1,1 +1,1 @@
-export type TMenuType = 'desktop' | 'main' | 'tab' | 'split';
+export type TMenuType = 'desktop' | 'main' | 'tab' | 'split' | 'bookmarks-bar';

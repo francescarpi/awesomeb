@@ -12,6 +12,7 @@ import type {
   ITabContainerEntity,
   IBookmarkEntity,
   IBookmark,
+  IBookmarksBarItem,
   IDownloads,
   ITabSwitcherTab,
   IExtensions,
@@ -32,7 +33,7 @@ import type {
   THistoryDirection,
   ICall,
 } from '~/types';
-import { EDownloadStatus } from '~/types';
+import { EBookmarkType, EDownloadStatus } from '~/types';
 import {
   Browser,
   config,
@@ -82,6 +83,7 @@ export class BrowserRenderer {
     return {
       sidebarCollapsed: window.sidebarCollapsed,
       areaMaximized: window.areaMaximized,
+      bookmarksBarVisible: window.bookmarksBarVisible,
       hasVisibleTabs: window.hasTabsVisible,
       // Use the target bounds: while an animation is running the view reports
       // the intermediate geometry, which is not what the renderer needs.
@@ -492,6 +494,21 @@ export class BrowserRenderer {
 
   bookmarks(): IBookmark[] {
     return this.browser.bookmarks.all;
+  }
+
+  bookmarksBar(): IBookmarksBarItem[] {
+    return this.browser.bookmarks.bar.map((bookmark) => {
+      const url = bookmark.type === EBookmarkType.Url ? bookmark.url : null;
+      return {
+        id: bookmark.id,
+        type: bookmark.type,
+        title: bookmark.title,
+        url,
+        favicon: url
+          ? (this.browser.favicons.findFaviconByUrl(url, { size: 32 })?.toDataURL() ?? null)
+          : null,
+      };
+    });
   }
 
   downloads(): IDownloads {

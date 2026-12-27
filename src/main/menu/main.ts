@@ -1,4 +1,4 @@
-import { Browser, Tab, Window, getShortcut, visitHistory } from '@/core';
+import { Browser, Tab, Window, config, getShortcut, visitHistory } from '@/core';
 import { truncate } from '@/utils';
 import { MenuItemConstructorOptions, Menu, app } from 'electron';
 import log from 'electron-log';
@@ -689,6 +689,7 @@ async function bookmarksMenu(
   window: Window | null,
 ): Promise<MenuItemConstructorOptions> {
   const openBookmark = getShortcut('openBookmark');
+  const toggleBookmarksBar = getShortcut('toggleBookmarksBar');
 
   return {
     label: t('menu:bookmarks.label'),
@@ -713,6 +714,13 @@ async function bookmarksMenu(
             window.openModal('open-bookmark');
           }
         },
+      },
+      {
+        label: toggleBookmarksBar.label,
+        accelerator: toggleBookmarksBar.key,
+        type: 'checkbox',
+        checked: config.getProperty('bookmarksBarVisible'),
+        click: () => browser.toggleBookmarksBar(),
       },
       { type: 'separator' },
       ...(await browser.getBookmarksSubMenu(window)),

@@ -13,6 +13,7 @@ import type {
   TFindInPageAction,
   IFindInPageResult,
   IBookmark,
+  IBookmarksBarItem,
   IDownloads,
   ITabSwitcherTab,
   TMarksAction,
@@ -296,6 +297,15 @@ const abBookmarks = {
   },
   onDidChange: (callback: () => void) => {
     ipcRenderer.on('bookmarks:did-change', () => callback());
+  },
+  getBar: async (winId: TWindowId): Promise<IBookmarksBarItem[]> => {
+    return await ipcRenderer.invoke('bookmarks:get-bar', { winId });
+  },
+  openFromBar: (winId: TWindowId, bookmarkId: string, currentTab: boolean) => {
+    ipcRenderer.send('bookmarks:open-from-bar', { winId, bookmarkId, currentTab });
+  },
+  onRefreshBar: (callback: (items: IBookmarksBarItem[]) => void) => {
+    ipcRenderer.on('bookmarks:refresh-bar', (_event, items) => callback(items));
   },
 };
 

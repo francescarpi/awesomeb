@@ -85,6 +85,7 @@ import * as appCheckForUpdates from './app-check-for-updates';
 import * as bookmakrsManage from './bookmarks-manage';
 import * as tabViewSource from './tab-view-source';
 import * as bookmarksAddDesktop from './bookmarks-add-desktop';
+import * as bookmarksToggleBar from './bookmarks-toggle-bar';
 
 const COMMANDS = {
   [windowMinimize.TRIGGER]: windowMinimize.Command,
@@ -169,6 +170,7 @@ const COMMANDS = {
   [bookmakrsManage.TRIGGER]: bookmakrsManage.Command,
   [tabViewSource.TRIGGER]: tabViewSource.Command,
   [bookmarksAddDesktop.TRIGGER]: bookmarksAddDesktop.Command,
+  [bookmarksToggleBar.TRIGGER]: bookmarksToggleBar.Command,
 };
 
 export type TCommandTrigger = keyof typeof COMMANDS;

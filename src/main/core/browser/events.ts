@@ -617,6 +617,7 @@ export function registerBrowserEvents(browser: Browser) {
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('bookmarks:bookmarks-did-change', (payload) => {
     browser.toRenderer.refreshBookmarks();
+    browser.toRenderer.refreshBookmarksBar();
     try {
       browser.extensions.notifyBookmarksChanged(payload);
     } catch (err) {

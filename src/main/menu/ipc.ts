@@ -1,4 +1,5 @@
-import type { Menu } from 'electron';
+import type { Point } from 'electron';
+import { Menu } from 'electron';
 import { Browser, Window } from '@/core';
 import { createHandler, windowChecker } from '@/utils';
 import { TMenuType, TDesktopId, TTabId } from '~/types';
@@ -7,12 +8,13 @@ import { desktopMenu } from './desktop';
 import { mainMenu } from './main';
 import { tabMenu } from './tab';
 import { splitMenu } from './split';
+import { bookmarksBarMenu, type IBookmarksBarMenuParams } from './bookmarks-bar';
 
 const scopeLog = log.scope('MenuIPC');
 
-function popup(win: Window, menu: Menu) {
+function popup(win: Window, menu: Menu, position?: Point) {
   win.sidebarPeek.hold('menu');
-  menu.popup({ window: win.bw, callback: () => win.sidebarPeek.release('menu') });
+  menu.popup({ window: win.bw, ...position, callback: () => win.sidebarPeek.release('menu') });
 }
 
 export function setupMenuIPC(browser: Browser) {
@@ -54,6 +56,12 @@ export function setupMenuIPC(browser: Browser) {
           }
           const menu = tabMenu(browser, tab);
           popup(win, menu);
+          break;
+        }
+        case 'bookmarks-bar': {
+          const { x, y, ...target } = params as unknown as IBookmarksBarMenuParams & Point;
+          const menu = await bookmarksBarMenu(browser, win, target);
+          popup(win, menu, { x: Math.round(x), y: Math.round(y) });
           break;
         }
         case 'split': {
