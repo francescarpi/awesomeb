@@ -41,16 +41,16 @@ const groups = [
 <nav
   id="internal-nav"
   data-i18n-aria-label="pages:internal.navigation"
-  class="w-60 shrink-0 h-full overflow-y-auto bg-base-200 border-r border-base-content/10 px-3 py-5 flex flex-col gap-5"
+  class="w-60 max-[900px]:w-15 shrink-0 h-full overflow-y-auto bg-base-200 border-r border-base-content/10 px-3 py-5 flex flex-col gap-5"
 >
-  <div class="flex items-center gap-2.5 px-2">
+  <div class="flex items-center gap-2.5 px-2 max-[900px]:px-1">
     <img src={logo.src} alt="" width="28" height="28" class="w-7 h-7" />
-    <span class="text-sm font-semibold">AwesomeB</span>
+    <span class="text-sm font-semibold max-[900px]:sr-only">AwesomeB</span>
   </div>
   {groups.map((group) => (
     <div class="flex flex-col gap-0.5">
       <span
-        class="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/60"
+        class="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/60 max-[900px]:sr-only"
         data-i18n={group.key}
       />
       {group.items.map((item) => (
@@ -58,10 +58,10 @@ const groups = [
           href={item.href}
           data-nav-page={item.page}
           data-nav-hash={item.hash}
-          class="internal-nav-item flex items-center gap-2.5 h-[34px] px-2.5 rounded-lg text-[13px] text-base-content hover:bg-base-content/5"
+          class="internal-nav-item relative flex items-center gap-2.5 h-[34px] px-2.5 rounded-lg text-[13px] text-base-content hover:bg-base-content/5"
         >
           <span class="w-4 h-4 shrink-0 [&>svg]:w-full [&>svg]:h-full" set:html={item.icon} />
-          <span class="truncate" data-i18n={item.key} />
+          <span class="truncate max-[900px]:sr-only" data-i18n={item.key} />
         </a>
       ))}
     </div>
