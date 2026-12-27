@@ -3,12 +3,21 @@ import InternalPage from '#/layouts/InternalPage.astro';
 ---
 
 <InternalPage title="pages:extensions.title">
-  <button
-    slot="actions"
-    id="extensions-refresh"
-    class="btn btn-sm btn-primary"
-    data-i18n="pages:extensions.refresh"
-  ></button>
+  <Fragment slot="actions">
+    <a
+      href="https://chromewebstore.google.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-sm"
+    >
+      Chrome Web Store
+    </a>
+    <button
+      id="extensions-refresh"
+      class="btn btn-sm btn-primary"
+      data-i18n="pages:extensions.refresh"
+    ></button>
+  </Fragment>
   <div id="content"></div>
   <div id="extensions"></div>
 </InternalPage>

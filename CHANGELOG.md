@@ -12,6 +12,7 @@ GitHub release and of the update dialog in the app.
 - Bookmark sync extensions such as floccus now work: they can reach your server without the "Missing permissions" error, and create, edit, move and delete bookmarks, also in the background.
 - Extensions can now manage tabs, windows and tab groups, where each group is a desktop with a name. They can also sign in to online services, show a badge on their icon and ask you for optional permissions, such as history or notifications.
 - Extension popups open faster and always fit their content, up to the same maximum size as in Chrome.
+- Open the Chrome Web Store from a link at the top of the extensions page.
 
 ## 0.31.1-alpha - 2026-12-26
 
