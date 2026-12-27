@@ -4,7 +4,8 @@ import { EBookmarkType, IPlainBookmark, type IBookmark, type IBookmarkEntry } fr
 import { BookmarksStoreScheme, type IBookmarks } from './schemes';
 import { validateStore } from '@/core/validation';
 import { Browser } from '@/core';
-import type { BookmarksChangePayload } from './types';
+import type { BookmarksChangePayload, IBookmarkChanges, IBookmarkInsert } from './types';
+import { detachBookmark, editBookmark, insertBookmarks } from './tree';
 
 export type { BookmarksChangePayload };
 
@@ -82,6 +83,44 @@ export class Bookmarks {
     this._persist(bookmarks, { kind: 'updated', tree: bookmarks, previousTree });
   }
 
+  insert(parentId: string, item: IBookmarkInsert, index?: number): IBookmark {
+    const bookmark: IBookmark =
+      item.url === undefined
+        ? { ...this._createFolder(item.title), ...(item.id && { id: item.id }) }
+        : this._createUrlBookmark({ title: item.title, url: item.url });
+
+    this._assertFolder(parentId);
+    this._persist(insertBookmarks(this.all, parentId, [bookmark], index), {
+      kind: 'created',
+      parentId,
+      items: [bookmark],
+    });
+    return bookmark;
+  }
+
+  edit(id: string, changes: IBookmarkChanges): void {
+    this.update(editBookmark(this.all, id, changes));
+  }
+
+  move(id: string, parentId: string, index?: number): void {
+    const { tree, detached } = detachBookmark(this.all, id);
+    if (!detached) {
+      throw new Error(`Bookmark not found: ${id}`);
+    }
+    this._assertFolder(parentId, tree);
+    this.update(insertBookmarks(tree, parentId, [detached], index));
+  }
+
+  remove(id: string): void {
+    this.update(detachBookmark(this.all, id).tree);
+  }
+
+  private _assertFolder(parentId: string, tree: IBookmark[] = this.all): void {
+    if (parentId !== 'root' && this.find(parentId, tree)?.type !== EBookmarkType.Folder) {
+      throw new Error(`Bookmark folder not found: ${parentId}`);
+    }
+  }
+
   private _createUrlBookmark(entry: IBookmarkEntry): IBookmark {
     return {
       id: crypto.randomUUID(),
@@ -107,26 +146,11 @@ export class Bookmarks {
     parentId: string,
     items: IBookmark[],
   ): IBookmark[] {
-    if (parentId === 'root') {
-      return [...bookmarks, ...items];
-    }
-
-    if (this.find(parentId, bookmarks) === null) {
+    if (parentId !== 'root' && this.find(parentId, bookmarks) === null) {
       throw new Error(`Bookmark folder not found: ${parentId}`);
     }
 
-    const insert = (nodes: IBookmark[]): IBookmark[] =>
-      nodes.map((node) => {
-        if (node.type === EBookmarkType.Folder) {
-          if (node.id === parentId) {
-            return { ...node, children: [...node.children, ...items] };
-          }
-          return { ...node, children: insert(node.children) };
-        }
-        return node;
-      });
-
-    return insert(bookmarks);
+    return insertBookmarks(bookmarks, parentId, items);
   }
 
   private _persist(updatedBookmarks: IBookmark[], payload: BookmarksChangePayload): void {

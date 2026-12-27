@@ -1,5 +1,5 @@
 import { h, btnIcon, c, Renderer } from '#/scripts';
-import type { TWindowId, TTabId, IURLTabData, IExtension, THistoryDirection } from '~/types';
+import type { TWindowId, TTabId, IURLTabData, IToolbarExtension, THistoryDirection } from '~/types';
 import BtnBack from '#/icons/back.svg?raw';
 import BtnForward from '#/icons/forward.svg?raw';
 import BtnReload from '#/icons/reload.svg?raw';
@@ -176,22 +176,40 @@ export function renderNavUrl(
 export function renderExtensions(
   winId: TWindowId,
   renderer: Renderer,
-  extensions: IExtension[] = [],
+  extensions: IToolbarExtension[] = [],
 ) {
   renderer.update(
     extensions.map((extension) =>
-      h('img', {
-        src: extension.icon,
-        class: `w-5 h-5 rounded object-cover cursor-pointer p-0.5 border border-black/30 bg-white/80 hover:bg-white`,
-        onclick: (e) => {
-          const img = e.target as HTMLImageElement;
-          const bounds = img.getBoundingClientRect();
-
-          const y = Math.round(bounds.y);
-          const x = Math.round(bounds.x);
-          abExtensions.openPopup(winId, extension.id, x, y);
+      h(
+        'button',
+        {
+          class: 'relative shrink-0 cursor-pointer',
+          onclick: (e) => {
+            const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const y = Math.round(bounds.y);
+            const x = Math.round(bounds.x);
+            abExtensions.openPopup(winId, extension.id, x, y);
+          },
         },
-      }),
+        h('img', {
+          src: extension.icon,
+          class: `w-5 h-5 rounded object-cover p-0.5 border border-black/30 bg-white/80 hover:bg-white`,
+        }),
+        extension.badge.text
+          ? h(
+              'span',
+              {
+                class:
+                  'absolute -bottom-1 -right-1 max-w-6 truncate rounded px-0.5 text-[9px] leading-3 font-semibold pointer-events-none',
+                style: {
+                  backgroundColor: extension.badge.color ?? '#1a73e8',
+                  color: extension.badge.textColor ?? '#ffffff',
+                },
+              },
+              extension.badge.text,
+            )
+          : null,
+      ),
     ),
   );
 }

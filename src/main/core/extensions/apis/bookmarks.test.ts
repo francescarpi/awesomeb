@@ -5,6 +5,22 @@ import { ExtensionPopup } from '../popup';
 import { Browser, Window } from '@/core';
 import type { IBookmark, IExtension } from '~/types';
 
+const EXTENSION_ID = 'abcdefghijklmnopabcdefghijklmnop';
+const EXTENSION_URL = `chrome-extension://${EXTENSION_ID}/`;
+
+const testExtension = {
+  id: EXTENSION_ID,
+  enabled: true,
+  manifest: { permissions: ['bookmarks'] },
+} as unknown as IExtension;
+
+function subscribeToBookmarks(browser: Browser): void {
+  vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(testExtension);
+  for (const name of ['onCreated', 'onChanged', 'onMoved', 'onRemoved']) {
+    browser.extensions.chrome.events.subscribe(EXTENSION_ID, `bookmarks.${name}`);
+  }
+}
+
 function createTestUrlBookmark(partial?: Partial<IBookmark>): IBookmark {
   return {
     id: 'test-url-id',
@@ -30,6 +46,7 @@ function createTestFolderBookmark(partial?: Partial<IBookmark>): IBookmark {
 interface FakePopup {
   webContents: {
     isDestroyed: () => boolean;
+    getURL: () => string;
     send: ReturnType<typeof vi.fn>;
   };
 }
@@ -38,6 +55,7 @@ function createFakePopup({ destroyed = false }: { destroyed?: boolean } = {}): F
   return {
     webContents: {
       isDestroyed: () => destroyed,
+      getURL: () => `${EXTENSION_URL}popup.html`,
       send: vi.fn(),
     },
   };
@@ -45,6 +63,7 @@ function createFakePopup({ destroyed = false }: { destroyed?: boolean } = {}): F
 
 interface FakeServiceWorker {
   versionId: number;
+  scriptURL: string;
   isDestroyed: () => boolean;
   send: ReturnType<typeof vi.fn>;
 }
@@ -52,6 +71,7 @@ interface FakeServiceWorker {
 function createFakeServiceWorker(versionId: number, { destroyed = false } = {}): FakeServiceWorker {
   return {
     versionId,
+    scriptURL: `${EXTENSION_URL}sw.js`,
     isDestroyed: () => destroyed,
     send: vi.fn(),
   };
@@ -68,6 +88,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
   beforeEach(() => {
     browser = new Browser();
     chromeBookmarks = new ChromeBookmarks(browser);
+    subscribeToBookmarks(browser);
 
     popup1 = createFakePopup();
     popup2 = createFakePopup();
@@ -312,6 +333,7 @@ describe('ChromeBookmarks.notifyChanged - diff on update()', () => {
   function setupChromeBookmarks(initialBookmarks: IBookmark[]): void {
     browser = new Browser();
     chromeBookmarks = new ChromeBookmarks(browser);
+    subscribeToBookmarks(browser);
 
     popup = createFakePopup();
     sw = createFakeServiceWorker(101);
@@ -515,10 +537,10 @@ describe('ChromeBookmarks.get', () => {
     expect(result.map((n) => n.id).sort()).toEqual(['url-1', 'url-2']);
   });
 
-  test('returns empty array when no id matches', async () => {
-    const result = await chromeBookmarks.get(fakeWindow, fakeExtension, 'nonexistent');
-
-    expect(result).toEqual([]);
+  test('rejects when no id matches', async () => {
+    await expect(chromeBookmarks.get(fakeWindow, fakeExtension, 'nonexistent')).rejects.toThrow(
+      "Can't find bookmark for id.",
+    );
   });
 });
 
@@ -576,22 +598,31 @@ describe('ChromeBookmarks.create', () => {
     expect(urlResult!.parentId).toBe(folderId);
   });
 
-  test('returns null when parentId is missing', async () => {
+  test('creates in the other bookmarks folder when parentId is missing', async () => {
     const result = await chromeBookmarks.create(fakeWindow, fakeExtension, {
       title: 'Test',
       url: 'https://test.com',
     });
 
-    expect(result).toBeNull();
+    expect(result.parentId).toBe('2');
   });
 
-  test('returns null when title is missing', async () => {
+  test('accepts a bookmark without title', async () => {
     const result = await chromeBookmarks.create(fakeWindow, fakeExtension, {
       parentId: '2',
       url: 'https://test.com',
     });
 
-    expect(result).toBeNull();
+    expect(result.title).toBe('');
+  });
+
+  test('rejects an invalid url and an unknown parent', async () => {
+    await expect(
+      chromeBookmarks.create(fakeWindow, fakeExtension, { title: 'x', url: 'nope' }),
+    ).rejects.toThrow('Invalid URL.');
+    await expect(
+      chromeBookmarks.create(fakeWindow, fakeExtension, { title: 'x', parentId: 'nope' }),
+    ).rejects.toThrow("Can't find parent bookmark for id.");
   });
 
   test('returns the created folder with empty children', async () => {
@@ -670,5 +701,122 @@ describe('ChromeBookmarks parentId mapping', () => {
     expect(topUrl.parentId).toBe('2');
     expect(folderX.parentId).toBe('2');
     expect(nested.parentId).toBe('folder-x');
+  });
+});
+
+describe('ChromeBookmarks editing', () => {
+  let browser: Browser;
+  let api: ChromeBookmarks;
+  const emitted: [string, Record<string, unknown>][] = [];
+
+  const titles = async (id: string) =>
+    (await api.getChildren(null, testExtension, id)).map((node) => node.title);
+  const url = (title: string) =>
+    createTestUrlBookmark({ id: title, title, url: `https://${title}.com/` });
+
+  beforeEach(() => {
+    browser = new Browser();
+    api = new ChromeBookmarks(browser);
+    browser.bookmarks.update([
+      createTestFolderBookmark({
+        id: 'one',
+        title: 'one',
+        children: [url('a'), url('b'), url('c')],
+      } as Partial<IBookmark>),
+      createTestFolderBookmark({ id: 'two', title: 'two' }),
+      url('d'),
+    ]);
+    emitted.length = 0;
+    vi.spyOn(browser.extensions.chrome.events, 'emit').mockImplementation((name, params) => {
+      emitted.push([name, params as Record<string, unknown>]);
+    });
+  });
+
+  test('finds a folder that is not the first one', async () => {
+    const [node] = await api.getSubTree(null, testExtension, 'two');
+    expect(node.id).toBe('two');
+  });
+
+  test('reorders children one by one and only reports the moved ones', async () => {
+    await api.move(null, testExtension, 'c', { parentId: 'one', index: 0 });
+
+    expect(await titles('one')).toEqual(['c', 'a', 'b']);
+    expect(emitted).toEqual([
+      [
+        'bookmarks.onMoved',
+        { id: 'c', moveInfo: { parentId: 'one', index: 0, oldParentId: 'one', oldIndex: 2 } },
+      ],
+    ]);
+  });
+
+  test('counts the index before taking the bookmark out, like Chrome', async () => {
+    await api.move(null, testExtension, 'a', { parentId: 'one', index: 1 });
+    expect(await titles('one')).toEqual(['a', 'b', 'c']);
+
+    await api.move(null, testExtension, 'a', { parentId: 'one', index: 2 });
+    expect(await titles('one')).toEqual(['b', 'a', 'c']);
+  });
+
+  test('moves to the end of another folder by default', async () => {
+    const moved = await api.move(null, testExtension, 'a', { parentId: 'two' });
+
+    expect(moved.parentId).toBe('two');
+    expect(await titles('one')).toEqual(['b', 'c']);
+    expect(await titles('two')).toEqual(['a']);
+  });
+
+  test('refuses to move a folder into itself or a descendant', async () => {
+    await api.move(null, testExtension, 'two', { parentId: 'one' });
+    await expect(api.move(null, testExtension, 'one', { parentId: 'two' })).rejects.toThrow();
+    await expect(api.move(null, testExtension, 'one', { parentId: 'one' })).rejects.toThrow();
+  });
+
+  test('keeps the bookmarks bar apart from the other bookmarks', async () => {
+    await api.create(null, testExtension, { parentId: '1', title: 'bar', url: 'https://bar.com/' });
+
+    expect(await titles('1')).toEqual(['bar']);
+    expect(await titles('2')).toEqual(['one', 'two', 'd']);
+    expect(emitted.map(([name]) => name)).toEqual(['bookmarks.onCreated']);
+  });
+
+  test('ignores the stored bookmarks bar when it computes positions', async () => {
+    browser.bookmarks.update([
+      createTestFolderBookmark({ id: '1', title: 'bar' }),
+      ...browser.bookmarks.all,
+    ]);
+    await api.move(null, testExtension, 'd', { parentId: '2', index: 0 });
+
+    expect(await titles('2')).toEqual(['d', 'one', 'two']);
+  });
+
+  test('updates title and url', async () => {
+    await api.update(null, testExtension, 'a', { title: 'A', url: 'https://new.com/' });
+
+    const [node] = await api.get(null, testExtension, 'a');
+    expect(node).toMatchObject({ title: 'A', url: 'https://new.com/' });
+    expect(emitted).toEqual([
+      ['bookmarks.onChanged', { id: 'a', changeInfo: { title: 'A', url: 'https://new.com/' } }],
+    ]);
+  });
+
+  test('only removeTree removes a folder with bookmarks', async () => {
+    await expect(api.remove(null, testExtension, 'one')).rejects.toThrow('non-empty');
+    await api.removeTree(null, testExtension, 'one');
+
+    expect(await titles('2')).toEqual(['two', 'd']);
+  });
+
+  test('never modifies the permanent folders', async () => {
+    await expect(api.removeTree(null, testExtension, '2')).rejects.toThrow();
+    await expect(api.update(null, testExtension, '1', { title: 'x' })).rejects.toThrow();
+    await expect(api.create(null, testExtension, { parentId: '0', title: 'x' })).rejects.toThrow();
+  });
+
+  test('searches by exact url and by words', async () => {
+    const byUrl = await api.search(null, testExtension, { url: 'https://a.com' });
+    const byWords = await api.search(null, testExtension, 'B.com');
+
+    expect(byUrl.map((n) => n.id)).toEqual(['a']);
+    expect(byWords.map((n) => n.id)).toEqual(['b']);
   });
 });

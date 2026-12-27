@@ -38,6 +38,11 @@
     "detail": "La extensión dejará de ejecutarse hasta que la vuelvas a habilitar.",
     "confirm": "Inhabilitar"
   },
+  "extensionPermissions": {
+    "title": "Permisos de la extensión",
+    "message": "«{{name}}» solicita permisos adicionales",
+    "confirm": "Permitir"
+  },
   "picker": {
     "empty": "Sin resultados",
     "navigate": "Navegar",

@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { IExtension } from '~/types';
-import { canAccessCookie, canAccessUrl, matchesHostPattern } from './access';
+import {
+  canAccessCookie,
+  canAccessUrl,
+  coversOriginPattern,
+  hasApiPermission,
+  matchesHostPattern,
+} from './access';
 import { visibleTab } from './tabs';
 
 function extension(permissions: string[], hostPermissions: string[] = []): IExtension {
@@ -80,5 +86,38 @@ describe('visibleTab', () => {
   test('shows the active tab with activeTab only', () => {
     expect(visibleTab(extension(['activeTab']), { ...tab, active: true }).url).toBe(tab.url);
     expect(visibleTab(extension(['activeTab']), tab).url).toBeUndefined();
+  });
+});
+
+describe('coversOriginPattern', () => {
+  test.each([
+    ['*://*/*', 'https://cloud.example.com/', true],
+    ['*://*/*', 'https://cloud.example.com:8443/nextcloud/', true],
+    ['*://*/*', 'http://192.168.1.10:8080/', true],
+    ['*://*/*', 'http://[::1]:8080/', true],
+    ['*://*/*', '*://*/*', true],
+    ['*://*/*', 'file:///etc/', false],
+    ['*://*/*', '<all_urls>', false],
+    ['<all_urls>', 'https://a.com/', true],
+    ['<all_urls>', 'chrome://settings/', false],
+    ['https://*.a.com/*', 'https://b.a.com/', true],
+    ['https://*.a.com/*', 'https://*.b.a.com/*', true],
+    ['https://*.a.com/*', 'https://evila.com/', false],
+    ['https://*.a.com/*', 'http://a.com/', false],
+    ['https://a.com/*', 'https://*.a.com/*', false],
+    ['https://a.com:8443/*', 'https://a.com/', false],
+    ['https://a.com/*', 'not a pattern', false],
+  ])('%s covers %s is %s', (granted, requested, expected) => {
+    expect(coversOriginPattern(granted, requested)).toBe(expected);
+  });
+});
+
+describe('optional permissions', () => {
+  test('count only while the manifest still declares them', () => {
+    const ext = { ...extension([]), grantedPermissions: ['history'] };
+
+    expect(hasApiPermission(ext, 'history')).toBe(false);
+    ext.manifest.optional_permissions = ['history'];
+    expect(hasApiPermission(ext, 'history')).toBe(true);
   });
 });

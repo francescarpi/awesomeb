@@ -133,6 +133,7 @@
     "id": "ID",
     "version": "Versió",
     "bookmarksBar": "Barra de marcadors",
+    "tabGroup": "Grup de pestanyes",
     "otherBookmarks": "Altres marcadors",
     "uninstall": "Desinstal·la",
     "uninstallConfirm": "Vols desinstal·lar aquesta extensió?",

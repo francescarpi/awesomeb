@@ -74,6 +74,7 @@ describe('Extensions IPC', () => {
       scriptURL: 'chrome-extension:test/service-worker.js',
       ipc: {
         handle: (channel: string, handler: unknown) => serviceWorkerHandlers.set(channel, handler),
+        on: (channel: string, handler: unknown) => serviceWorkerHandlers.set(channel, handler),
       },
     };
     const serviceWorkers = {
@@ -85,5 +86,6 @@ describe('Extensions IPC', () => {
     setupExtensionsServiceWorkerIPC(new Browser(), { serviceWorkers } as never);
 
     expect(serviceWorkerHandlers.has('extensions:crx-message')).toBe(true);
+    expect(serviceWorkerHandlers.has('extensions:crx-listen')).toBe(true);
   });
 });

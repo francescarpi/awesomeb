@@ -19,6 +19,12 @@ Las siguientes APIs de extensiones están disponibles con estos comportamientos:
 * Las URL relativas que reciba `tabs.create` se resolverán respecto al origen de la extensión.
 * Los parámetros de consulta de AwesomeB, `partitionId` y `winId`, se añadirán de forma segura antes de cualquier fragmento de la URL.
 * `tabs.create` rechazará los esquemas de URL no compatibles.
+* `bookmarks` puede leer, buscar, crear, editar, mover y eliminar marcadores, y avisa de cada cambio con sus eventos.
+* `tabs`, `windows` y `tabGroups` pueden gestionar pestañas. Un grupo de pestañas es un escritorio con nombre. Las pestañas de ventanas privadas y de escritorios bloqueados quedan ocultas, y `tabGroups.move` no cambia la posición de un escritorio.
+* `permissions.contains` acepta cualquier URL cubierta por los permisos de sitios de la extensión. `permissions.request` te pregunta antes de conceder un permiso opcional, pero todavía no se puede conceder acceso opcional a más sitios web.
+* `identity.launchWebAuthFlow` abre una ventana de inicio de sesión. Siempre necesita tu interacción.
+* `history` y `notifications` están disponibles para las extensiones que tengan esos permisos.
+* `action` puede mostrar un distintivo en el icono de la extensión y abrir su popup.
 
 :::note
 Sé que existen algunas librerías para incorporar extensiones a *Electron*, así como para descargarlas del *Chrome Store*, pero hay algunas limitaciones de licencias y he preferido hacer mi propia implementación.

@@ -19,7 +19,7 @@ import type {
   IConfig,
   IContextualModalParams,
   TExtensionId,
-  IExtension,
+  IToolbarExtension,
   TDesktopId,
   TTabPreviewAction,
   ILayoutData,
@@ -294,6 +294,9 @@ const abBookmarks = {
   copyToClipboard: async (bookmarkId: string) => {
     ipcRenderer.send('bookmarks:copy-to-clipboard', { bookmarkId });
   },
+  onDidChange: (callback: () => void) => {
+    ipcRenderer.on('bookmarks:did-change', () => callback());
+  },
 };
 
 //--------------------------------------------------------------------------------------
@@ -435,7 +438,7 @@ const abExtensions = {
   uninstall: (id: TExtensionId) => {
     return ipcRenderer.invoke('extensions:uninstall', { id });
   },
-  onRefresh: (callback: (event: IpcRendererEvent, extensions: IExtension[]) => void) => {
+  onRefresh: (callback: (event: IpcRendererEvent, extensions: IToolbarExtension[]) => void) => {
     ipcRenderer.on('extensions:on-refresh', callback);
   },
   openPopup: (winId: TWindowId, extensionId: TExtensionId, x: number, y: number) => {

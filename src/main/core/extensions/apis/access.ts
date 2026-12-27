@@ -46,13 +46,63 @@ export function matchesHostPattern(pattern: string, url: string): boolean {
   return pathRegExp.test(`${parsed.pathname}${parsed.search}`);
 }
 
+interface IOriginPattern {
+  scheme: string;
+  host: string;
+  port: string;
+}
+
+const ALL_URLS_SCHEMES = new Set(['*', 'http', 'https', 'ws', 'wss', 'ftp', 'file']);
+
+function parseOriginPattern(pattern: string): IOriginPattern | null {
+  const match = /^([a-z*][a-z\d+.-]*):\/\/([^/]*)(?:\/.*)?$/i.exec(pattern);
+  if (!match) return null;
+  const [, scheme, authority] = match;
+  const [, host, port = '*'] = /^(.*?)(?::(\d+|\*))?$/.exec(authority) ?? [];
+  if (!host && scheme !== 'file') return null;
+  return { scheme: scheme.toLowerCase(), host: host.toLowerCase(), port };
+}
+
+export function coversOriginPattern(granted: string, requested: string): boolean {
+  if (granted === requested) return true;
+  if (requested === '<all_urls>') return false;
+
+  const target = parseOriginPattern(requested);
+  if (!target) return false;
+  if (granted === '<all_urls>') return ALL_URLS_SCHEMES.has(target.scheme);
+
+  const source = parseOriginPattern(granted);
+  if (!source) return false;
+
+  const sameScheme =
+    source.scheme === target.scheme || (source.scheme === '*' && WEB_SCHEMES.has(target.scheme));
+  if (!sameScheme) return false;
+  if (source.port !== '*' && source.port !== target.port) return false;
+  if (source.host === '*' || source.host === target.host) return true;
+  if (!source.host.startsWith('*.')) return false;
+
+  const base = source.host.slice(2);
+  const host = target.host.replace(/^\*\./, '');
+  return host === base || host.endsWith(`.${base}`);
+}
+
+export function optionalPermissionsOf(extension: IExtension): string[] {
+  const optional = extension.manifest.optional_permissions;
+  if (!Array.isArray(optional)) return [];
+  return optional.filter((p): p is string => typeof p === 'string' && !isHostPattern(p));
+}
+
 export function hostPatternsOf(extension: IExtension): string[] {
   const { permissions = [], host_permissions = [] } = extension.manifest;
   return [...permissions.filter(isHostPattern), ...host_permissions];
 }
 
 export function hasApiPermission(extension: IExtension, permission: string): boolean {
-  return extension.manifest.permissions?.includes(permission) ?? false;
+  return (
+    (extension.manifest.permissions?.includes(permission) ?? false) ||
+    ((extension.grantedPermissions?.includes(permission) ?? false) &&
+      optionalPermissionsOf(extension).includes(permission))
+  );
 }
 
 export function canAccessUrl(extension: IExtension, url: string | null | undefined): boolean {

@@ -38,6 +38,11 @@
     "detail": "The extension will stop running until you enable it again.",
     "confirm": "Disable"
   },
+  "extensionPermissions": {
+    "title": "Extension permissions",
+    "message": "\"{{name}}\" requests additional permissions",
+    "confirm": "Allow"
+  },
   "picker": {
     "empty": "No matches",
     "navigate": "Navigate",

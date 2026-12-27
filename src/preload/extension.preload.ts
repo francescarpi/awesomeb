@@ -13,6 +13,7 @@ contextBridge.executeInMainWorld({
       eventName: string,
       callback: (event: IpcRendererEvent, params: T) => void,
     ) => void,
+    crxListen: (extensionId: string, eventName: string) => void,
   ) => {
     if (!isExtension) {
       return;
@@ -47,213 +48,237 @@ contextBridge.executeInMainWorld({
       return;
     }
 
-    const extensionId = chrome.runtime?.id;
+    const extensionId = chrome?.runtime?.id;
+    if (!extensionId) {
+      return;
+    }
+
+    const manifest = chrome.runtime.getManifest() as {
+      permissions?: string[];
+      optional_permissions?: string[];
+    };
+    const declared = new Set([
+      ...(manifest.permissions ?? []),
+      ...(manifest.optional_permissions ?? []),
+    ]);
+
+    type TListener = (...args: unknown[]) => void;
+    type TApi = Record<string, unknown>;
 
     function createChromeEventApi(eventName: string) {
-      return {
-        addListener(cb: (...args: unknown[]) => void) {
-          crxEvent(eventName, (_e: unknown, params: unknown) => {
-            if (params && typeof params === 'object') {
-              cb(...Object.values(params as Record<string, unknown>));
-            } else {
-              cb();
+      const listeners = new Set<TListener>();
+      let connected = false;
+
+      const connect = () => {
+        connected = true;
+        crxEvent(eventName, (_e: unknown, params: unknown) => {
+          const args = params && typeof params === 'object' ? Object.values(params) : [];
+          for (const listener of listeners) {
+            try {
+              listener(...args);
+            } catch (error) {
+              console.error(error);
             }
-          });
+          }
+        });
+        crxListen(extensionId, eventName);
+      };
+
+      return {
+        addListener(listener: TListener) {
+          listeners.add(listener);
+          if (!connected) connect();
         },
-        removeListener(_cb: (...args: unknown[]) => void) {
-          /* no-op: extension reload clears listeners */
+        removeListener(listener: TListener) {
+          listeners.delete(listener);
         },
-        hasListener(_cb: (...args: unknown[]) => void) {
-          return false;
+        hasListener(listener: TListener) {
+          return listeners.has(listener);
         },
         hasListeners() {
-          return false;
+          return listeners.size > 0;
         },
       };
     }
 
-    const apis = {
+    function createEvents(api: string, names: string[]): TApi {
+      return Object.fromEntries(
+        names.map((name) => [name, createChromeEventApi(`${api}.${name}`)]),
+      );
+    }
+
+    function withLastError(message: string, callback: () => void) {
+      const original = Object.getOwnPropertyDescriptor(chrome.runtime, 'lastError');
+      Object.defineProperty(chrome.runtime, 'lastError', {
+        value: { message },
+        configurable: true,
+      });
+      try {
+        callback();
+      } finally {
+        if (original) {
+          Object.defineProperty(chrome.runtime, 'lastError', original);
+        } else {
+          Reflect.deleteProperty(chrome.runtime, 'lastError');
+        }
+      }
+    }
+
+    function createMethod(
+      name: string,
+      arity: number,
+      normalize: (args: unknown[]) => unknown[] = (args) => args,
+    ) {
+      return (...input: unknown[]) => {
+        const last = input.at(-1);
+        const callback = typeof last === 'function' ? (last as TListener) : null;
+        const given = normalize(callback ? input.slice(0, -1) : input);
+        const args = Array.from({ length: arity }, (_, index) => given[index]);
+
+        const result = crxMessage<unknown>(extensionId, name, ...args).catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          throw new Error(message.replace(/^Error invoking remote method '[^']*': (Error: )?/, ''));
+        });
+        if (!callback) return result;
+
+        result.then(
+          (value) => callback(value),
+          (error: Error) => withLastError(error.message, () => callback()),
+        );
+        return undefined;
+      };
+    }
+
+    function createMethods(api: string, arities: Record<string, number>): TApi {
+      return Object.fromEntries(
+        Object.entries(arities).map(([name, arity]) => [
+          name,
+          createMethod(`${api}.${name}`, arity),
+        ]),
+      );
+    }
+
+    const optionalFirst = (type: string) => (args: unknown[]) =>
+      typeof args[0] === type || args[0] == null ? args : [undefined, ...args];
+
+    const apis: Record<string, TApi> = {
       tabs: {
-        query: async (info: chrome.tabs.QueryInfo, callback?: CallableFunction) => {
-          const tabs = await crxMessage(extensionId, 'tabs.query', info);
-          if (callback) {
-            callback(tabs);
-          }
-          return tabs;
-        },
-        create: async (createProperties: chrome.tabs.CreateProperties) => {
-          await crxMessage(extensionId, 'tabs.create', createProperties);
-        },
-        update: async (
-          tabId: number | undefined,
-          updateProperties: chrome.tabs.UpdateProperties,
-        ) => {
-          await crxMessage(extensionId, 'tabs.update', { tabId, ...updateProperties });
-        },
-        duplicate: async (tabId: number, callback?: (tab: chrome.tabs.Tab) => void) => {
-          const tab = await crxMessage<chrome.tabs.Tab>(extensionId, 'tabs.duplicate', tabId);
-          if (callback) {
-            callback(tab);
-          }
-        },
-        reload: async (tabData: number | undefined | chrome.tabs.ReloadProperties) => {
-          await crxMessage(extensionId, 'tabs.reload', { tabData });
-        },
-        getCurrent: async (): Promise<chrome.tabs.Tab | undefined> => {
-          return await crxMessage(extensionId, 'tabs.getCurrent', {});
-        },
-        onCreated: createChromeEventApi('tabs.onCreated'),
-        onUpdated: createChromeEventApi('tabs.onUpdated'),
-        onRemoved: createChromeEventApi('tabs.onRemoved'),
-        onMoved: createChromeEventApi('tabs.onMoved'),
-        onDetached: createChromeEventApi('tabs.onDetached'),
-        onAttached: createChromeEventApi('tabs.onAttached'),
-        onActivated: createChromeEventApi('tabs.onActivated'),
-        onHighlighted: createChromeEventApi('tabs.onHighlighted'),
-        onReplaced: createChromeEventApi('tabs.onReplaced'),
-        onZoomChange: createChromeEventApi('tabs.onZoomChange'),
+        ...createMethods('tabs', {
+          query: 1,
+          get: 1,
+          create: 1,
+          duplicate: 1,
+          remove: 1,
+          move: 2,
+          group: 1,
+          ungroup: 1,
+        }),
+        update: createMethod('tabs.update', 1, (args) => {
+          const [tabId, properties] = optionalFirst('number')(args);
+          return [{ ...(properties as object), tabId }];
+        }),
+        reload: createMethod('tabs.reload', 1, ([tabData]) => [{ tabData }]),
+        getCurrent: createMethod('tabs.getCurrent', 0),
+        TAB_ID_NONE: -1,
+        TAB_INDEX_NONE: -1,
+        ...createEvents('tabs', [
+          'onCreated',
+          'onUpdated',
+          'onRemoved',
+          'onMoved',
+          'onDetached',
+          'onAttached',
+          'onActivated',
+          'onHighlighted',
+          'onReplaced',
+          'onZoomChange',
+        ]),
       },
       tabGroups: {
-        query: async (_options: unknown) => [],
-        get: async (_groupId: number) => null,
-        move: async (_groupId: number, _moveProperties: unknown) => {},
-        update: async (_groupId: number, _updateProperties: unknown) => {},
-        onCreated: createChromeEventApi('tabGroups.onCreated'),
-        onMoved: createChromeEventApi('tabGroups.onMoved'),
-        onRemoved: createChromeEventApi('tabGroups.onRemoved'),
-        onUpdated: createChromeEventApi('tabGroups.onUpdated'),
+        ...createMethods('tabGroups', { query: 1, get: 1, move: 2, update: 2 }),
+        TAB_GROUP_ID_NONE: -1,
+        ...createEvents('tabGroups', ['onCreated', 'onMoved', 'onRemoved', 'onUpdated']),
+      },
+      windows: {
+        get: createMethod('windows.get', 2),
+        remove: createMethod('windows.remove', 1),
+        ...createMethods('windows', { getAll: 1, getCurrent: 1, getLastFocused: 1, create: 1 }),
+        WINDOW_ID_NONE: -1,
+        WINDOW_ID_CURRENT: -2,
+        ...createEvents('windows', ['onCreated', 'onRemoved', 'onFocusChanged', 'onBoundsChanged']),
       },
       history: {
-        search: async (_query: unknown) => [],
-        getVisits: async (_url: string) => [],
-        onVisited: createChromeEventApi('history.onVisited'),
-        onVisitRemoved: createChromeEventApi('history.onVisitRemoved'),
+        ...createMethods('history', { search: 1, getVisits: 1 }),
+        ...createEvents('history', ['onVisited', 'onVisitRemoved']),
       },
-      alarms: {
-        get: async (_name?: string) => null,
-        getAll: async () => [],
-        clear: async (_name: string) => true,
-        create: async (_name: string, _alarmInfo: unknown) => {},
-        onAlarm: createChromeEventApi('alarms.onAlarm'),
-      },
-      cookies: {
-        getAll: async (
-          details: chrome.cookies.GetAllDetails,
-          callback?: (cookies: chrome.cookies.Cookie[]) => void,
-        ) => {
-          const cookies = await crxMessage<chrome.cookies.Cookie[]>(
-            extensionId,
-            'cookies.getAll',
-            details,
-          );
-          if (callback) {
-            callback(cookies);
-          }
-          return cookies;
-        },
-      },
-      action: {
-        setIcon: async (details: chrome.action.TabIconDetails, callback?: () => void) => {
-          await crxMessage(extensionId, 'action.setIcon', details);
-          if (callback) {
-            callback();
-          }
-        },
-      },
+      cookies: createMethods('cookies', { getAll: 1 }),
+      action: createMethods('action', {
+        setIcon: 1,
+        setBadgeText: 1,
+        getBadgeText: 1,
+        setBadgeBackgroundColor: 1,
+        setBadgeTextColor: 1,
+        openPopup: 1,
+      }),
       bookmarks: {
-        getTree: async () => {
-          return await crxMessage<chrome.bookmarks.BookmarkTreeNode[]>(
-            extensionId,
-            'bookmarks.getTree',
-          );
-        },
-        getSubTree: async (
-          id: string,
-          callback?: (results: chrome.bookmarks.BookmarkTreeNode[]) => void,
-        ): Promise<chrome.bookmarks.BookmarkTreeNode[]> => {
-          const resp = await crxMessage<chrome.bookmarks.BookmarkTreeNode[]>(
-            extensionId,
-            'bookmarks.getSubTree',
-            id,
-          );
-          if (callback) {
-            callback(resp);
-          }
-          return resp;
-        },
-        get: async (
-          idOrIdList: string | [string, ...string[]],
-        ): Promise<chrome.bookmarks.BookmarkTreeNode[]> => {
-          return await crxMessage<chrome.bookmarks.BookmarkTreeNode[]>(
-            extensionId,
-            'bookmarks.get',
-            idOrIdList,
-          );
-        },
-        create: async (
-          bookmark: chrome.bookmarks.CreateDetails,
-          callback?: (result: chrome.bookmarks.BookmarkTreeNode) => void,
-        ): Promise<chrome.bookmarks.BookmarkTreeNode> => {
-          const resp = await crxMessage<chrome.bookmarks.BookmarkTreeNode>(
-            extensionId,
-            'bookmarks.create',
-            bookmark,
-          );
-          if (callback) {
-            callback(resp);
-          }
-          return resp;
-        },
-        onChanged: createChromeEventApi('bookmarks.onChanged'),
-        onCreated: createChromeEventApi('bookmarks.onCreated'),
-        onRemoved: createChromeEventApi('bookmarks.onRemoved'),
-        onMoved: createChromeEventApi('bookmarks.onMoved'),
-        onChildrenReordered: createChromeEventApi('bookmarks.onChildrenReordered'),
-        onImportBegan: createChromeEventApi('bookmarks.onImportBegan'),
-        onImportEnded: createChromeEventApi('bookmarks.onImportEnded'),
+        ...createMethods('bookmarks', {
+          getTree: 0,
+          getSubTree: 1,
+          getChildren: 1,
+          getRecent: 1,
+          get: 1,
+          search: 1,
+          create: 1,
+          update: 2,
+          move: 2,
+          remove: 1,
+          removeTree: 1,
+        }),
+        ...createEvents('bookmarks', [
+          'onChanged',
+          'onCreated',
+          'onRemoved',
+          'onMoved',
+          'onChildrenReordered',
+          'onImportBegan',
+          'onImportEnded',
+        ]),
       },
       permissions: {
-        contains: async (
-          permissions: chrome.permissions.Permissions,
-          callback?: (result: boolean) => void,
-        ) => {
-          const result = await crxMessage<boolean>(
-            extensionId,
-            'permissions.contains',
-            permissions,
-          );
-          if (callback) {
-            callback(result);
-          }
-          return result;
-        },
-        request: async (
-          permissions: chrome.permissions.Permissions,
-          callback?: (granted: boolean) => void,
-        ) => {
-          const result = await crxMessage<boolean>(extensionId, 'permissions.request', permissions);
-          if (callback) {
-            callback(result);
-          }
-          return result;
-        },
-        remove: async (
-          permissions: chrome.permissions.Permissions,
-          callback?: (removed: boolean) => void,
-        ) => {
-          const result = await crxMessage<boolean>(extensionId, 'permissions.remove', permissions);
-          if (callback) {
-            callback(result);
-          }
-          return result;
-        },
+        ...createMethods('permissions', { contains: 1, request: 1, remove: 1, getAll: 0 }),
+        ...createEvents('permissions', ['onAdded', 'onRemoved']),
       },
     };
+
+    if (declared.has('identity')) {
+      apis.identity = {
+        getRedirectURL: (path = '') =>
+          `https://${extensionId}.chromiumapp.org/${String(path).replace(/^\//, '')}`,
+        launchWebAuthFlow: createMethod('identity.launchWebAuthFlow', 1),
+      };
+    }
+
+    if (declared.has('notifications')) {
+      apis.notifications = {
+        ...createMethods('notifications', { update: 2, clear: 1, getAll: 0 }),
+        create: createMethod('notifications.create', 2, optionalFirst('string')),
+        ...createEvents('notifications', ['onClicked', 'onClosed', 'onButtonClicked']),
+      };
+    }
+
+    const runtimeEvents = createEvents('runtime', ['onInstalled', 'onStartup']);
 
     for (const target of targets) {
       for (const [key, methods] of Object.entries(apis)) {
         Object.defineProperty(target, key, {
-          value: { ...target[key], ...methods },
+          value: { ...(target as unknown as Record<string, object>)[key], ...methods },
+          enumerable: true,
+          configurable: true,
+        });
+      }
+      for (const [name, event] of Object.entries(runtimeEvents)) {
+        Object.defineProperty(target.runtime, name, {
+          value: event,
           enumerable: true,
           configurable: true,
         });
@@ -282,6 +307,9 @@ contextBridge.executeInMainWorld({
     },
     (eventName: string, callback: (event: IpcRendererEvent, params: unknown) => void) => {
       ipcRenderer.on(`extensions:crx-event:${eventName}`, callback);
+    },
+    (extensionId: string, eventName: string) => {
+      ipcRenderer.send('extensions:crx-listen', { extensionId, eventName });
     },
   ],
 });

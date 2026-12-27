@@ -57,6 +57,7 @@ export class Browser {
   private readonly _webContentsIndex: Map<number, TTabId> = new Map();
   private readonly _tabContainerIndex: Map<TTabContainerId, IWinDesCon> = new Map();
   private _welcomeWindow: WelcomeWindow | null = null;
+  private _lastActiveWindowId: TWindowId | null = null;
   private _menuRefreshScheduled = false;
   private _closedTabsTrim: Promise<void> | null = null;
   private _bookmarksMenuCache: MenuItemConstructorOptions[] | null = null;
@@ -154,7 +155,7 @@ export class Browser {
         `(Total windows: ${BrowserWindow.getAllWindows().length})`,
     );
 
-    this._activeWindowId = w.id;
+    this.setActiveWindowId(w.id);
 
     if (props?.withDesktops) {
       w.createDefaultDesktops();
@@ -247,6 +248,9 @@ export class Browser {
   }
 
   setActiveWindowId(id: TWindowId | null) {
+    if (id !== null) {
+      this._lastActiveWindowId = id;
+    }
     this._activeWindowId = id;
   }
 
@@ -255,6 +259,12 @@ export class Browser {
       return null;
     }
     return this.getWindow(this._activeWindowId);
+  }
+
+  get lastActiveWindow(): Window | null {
+    const last =
+      this._lastActiveWindowId === null ? null : this.getWindow(this._lastActiveWindowId);
+    return this.activeWindow ?? last ?? this.windows.at(-1) ?? null;
   }
 
   async performCommand(

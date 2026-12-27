@@ -1,7 +1,7 @@
 import Store from 'electron-store';
 import fs from 'fs';
 import path from 'path';
-import { net } from 'electron';
+import { net, type Session } from 'electron';
 import { ExtensionsStoreScheme, type IExtensionsStore, type IExtension } from './schemes';
 import { userDataPath, extensionsPath } from '@/paths';
 import { TExtensionId } from '~/types';
@@ -114,6 +114,7 @@ export class Extensions {
       existing[extension.id] = {
         ...extension,
         enabled: stored?.enabled ?? false,
+        ...(stored?.grantedPermissions && { grantedPermissions: stored.grantedPermissions }),
         source: replaced ? 'unpacked' : (stored?.source ?? extension.source),
       };
     }
@@ -343,6 +344,39 @@ export class Extensions {
     }
   }
 
+  setGrantedPermissions(extensionId: TExtensionId, grantedPermissions: string[]): void {
+    const extensions = this._store.get('extensions');
+    if (!Object.hasOwn(extensions, extensionId)) return;
+    extensions[extensionId] = { ...extensions[extensionId], grantedPermissions };
+    ExtensionsStoreScheme.parse({ extensions });
+    this._store.set('extensions', extensions);
+  }
+
+  private hasServiceWorker(extension: IExtension): boolean {
+    const background = extension.manifest.background as { service_worker?: string } | undefined;
+    return typeof background?.service_worker === 'string';
+  }
+
+  notifyStartup(ses: Session): void {
+    for (const extension of this.active) {
+      if (!this.hasServiceWorker(extension)) continue;
+      void this.chrome.events.emitToWorker(ses, extension.id, 'runtime.onStartup', {});
+    }
+  }
+
+  private notifyInstalled(extension: IExtension, previousVersion?: string): void {
+    if (!extension.enabled || !this.hasServiceWorker(extension) || isThemeExtension(extension)) {
+      return;
+    }
+    const details = previousVersion ? { reason: 'update', previousVersion } : { reason: 'install' };
+    void this.chrome.events.emitToWorker(
+      partitions.default.ses,
+      extension.id,
+      'runtime.onInstalled',
+      { details },
+    );
+  }
+
   async installFromWebStore(
     id: TExtensionId,
     confirmedManifest?: Record<string, unknown>,
@@ -405,6 +439,9 @@ export class Extensions {
           icon: loadIcon(manifestPath, staged.manifest.action?.default_icon),
           enabled,
           source: 'webstore',
+          ...(previous?.grantedPermissions && {
+            grantedPermissions: previous.grantedPermissions,
+          }),
         };
         try {
           const extensions = this._store.get('extensions');
@@ -430,6 +467,7 @@ export class Extensions {
         }
         this._browser.eventsChannel.emit('extensions:enabled-changed');
         this._browser.eventsChannel.emit('extensions:installed', id);
+        this.notifyInstalled(extension, previous?.manifest.version);
         scopeLog.info(`Installed extension ${id} (${staged.manifest.version})`);
 
         return extension;
@@ -455,6 +493,11 @@ export class Extensions {
     }
     if (isThemeExtension(extension)) {
       return;
+    }
+
+    if (action === 'unload') {
+      this.chrome.events.unsubscribeAll(extensionId);
+      this.chrome.action.clearBadges(extensionId);
     }
 
     for (const partition of partitions.allForExtensions) {
