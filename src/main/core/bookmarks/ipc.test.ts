@@ -87,18 +87,18 @@ describe('Bookmarks IPC', () => {
 
     expect(refreshSpy).not.toHaveBeenCalled();
     expect(invalidateSpy).not.toHaveBeenCalled();
-    expect(browser.bookmarks.all.length).toBe(0);
+    expect(browser.bookmarks.plainList.length).toBe(0);
 
     const handler = handlers.get('bookmarks:add')!;
     await handler(fakeEvent, {
       winId: 1,
-      parentFolderId: 'root',
+      parentFolderId: '2',
       newFolderName: null,
       entries: [{ title: 'New Bookmark', url: 'https://new.example.com' }],
     });
 
-    expect(browser.bookmarks.all.length).toBe(1);
-    expect(browser.bookmarks.all[0].title).toBe('New Bookmark');
+    expect(browser.bookmarks.plainList.length).toBe(1);
+    expect(browser.bookmarks.plainList[0].name).toBe('New Bookmark');
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(refreshSpy).toHaveBeenCalledTimes(1);
     expect(notificationSpy).toHaveBeenCalledWith('Bookmark Added', 'Bookmark added successfully');
@@ -111,14 +111,14 @@ describe('Bookmarks IPC', () => {
     invalidateSpy.mockClear();
 
     const newList: IBookmark[] = [makeUrlBookmark({ id: 'replaced-1', title: 'Replaced' })];
-    expect(browser.bookmarks.all.length).toBe(0);
+    expect(browser.bookmarks.plainList.length).toBe(0);
 
     const handler = handlers.get('bookmarks:update')!;
     const result = await handler(fakeEvent, { bookmarksList: newList });
 
     expect(result).toBeUndefined();
-    expect(browser.bookmarks.all.length).toBe(1);
-    expect(browser.bookmarks.all[0].id).toBe('replaced-1');
+    expect(browser.bookmarks.plainList.length).toBe(1);
+    expect(browser.bookmarks.plainList[0].id).toBe('replaced-1');
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(refreshSpy).toHaveBeenCalledTimes(1);
     expect(notificationSpy).toHaveBeenCalledWith(
@@ -134,13 +134,13 @@ describe('Bookmarks IPC', () => {
     const handler = handlers.get('bookmarks:add')!;
     const result = await handler(fakeEvent, {
       winId: 1,
-      parentFolderId: 'root',
+      parentFolderId: '2',
       newFolderName: null,
       entries: [{ title: 'Wont be added', url: 'https://wont.example.com' }],
     });
 
     expect(result).toBeUndefined();
-    expect(browser.bookmarks.all.length).toBe(0);
+    expect(browser.bookmarks.plainList.length).toBe(0);
     expect(invalidateSpy).not.toHaveBeenCalled();
     expect(refreshSpy).not.toHaveBeenCalled();
     expect(notificationSpy).not.toHaveBeenCalled();

@@ -125,7 +125,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
 
     chromeBookmarks.notifyChanged({
       kind: 'created',
-      parentId: 'root',
+      parentId: '2',
       items: [url],
     });
 
@@ -142,20 +142,6 @@ describe('ChromeBookmarks.notifyChanged', () => {
     expect(popup2.webContents.send).toHaveBeenCalledWith(expectedChannel, expectedParams);
     expect(sw1.send).toHaveBeenCalledWith(expectedChannel, expectedParams);
     expect(sw2.send).toHaveBeenCalledWith(expectedChannel, expectedParams);
-  });
-
-  test("maps internal 'root' parentId to OTHER_ID ('2') in the emitted BookmarkTreeNode", () => {
-    const url = createTestUrlBookmark({ id: 'new-url' });
-
-    chromeBookmarks.notifyChanged({
-      kind: 'created',
-      parentId: 'root',
-      items: [url],
-    });
-
-    const call = popup1.webContents.send.mock.calls[0];
-    const params = call[1];
-    expect(params.bookmark.parentId).toBe('2');
   });
 
   test('preserves non-root parentId in the emitted BookmarkTreeNode', () => {
@@ -179,7 +165,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
 
     chromeBookmarks.notifyChanged({
       kind: 'created',
-      parentId: 'root',
+      parentId: '2',
       items: [url1, url2],
     });
 
@@ -202,7 +188,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
 
     chromeBookmarks.notifyChanged({
       kind: 'created',
-      parentId: 'root',
+      parentId: '2',
       items: [folder],
     });
 
@@ -236,7 +222,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
     expect(() =>
       chromeBookmarks.notifyChanged({
         kind: 'created',
-        parentId: 'root',
+        parentId: '2',
         items: [createTestUrlBookmark({ id: 'x' })],
       }),
     ).not.toThrow();
@@ -256,7 +242,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
     expect(() =>
       chromeBookmarks.notifyChanged({
         kind: 'created',
-        parentId: 'root',
+        parentId: '2',
         items: [createTestUrlBookmark({ id: 'x' })],
       }),
     ).not.toThrow();
@@ -277,7 +263,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
     expect(() =>
       chromeBookmarks.notifyChanged({
         kind: 'created',
-        parentId: 'root',
+        parentId: '2',
         items: [createTestUrlBookmark({ id: 'x' })],
       }),
     ).not.toThrow();
@@ -298,7 +284,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
     expect(() =>
       chromeBookmarks.notifyChanged({
         kind: 'created',
-        parentId: 'root',
+        parentId: '2',
         items: [createTestUrlBookmark({ id: 'x' })],
       }),
     ).not.toThrow();
@@ -317,7 +303,7 @@ describe('ChromeBookmarks.notifyChanged', () => {
     expect(() =>
       chromeBookmarks.notifyChanged({
         kind: 'created',
-        parentId: 'root',
+        parentId: '2',
         items: [createTestUrlBookmark({ id: 'x' })],
       }),
     ).not.toThrow();
@@ -782,11 +768,20 @@ describe('ChromeBookmarks editing', () => {
   test('ignores the stored bookmarks bar when it computes positions', async () => {
     browser.bookmarks.update([
       createTestFolderBookmark({ id: '1', title: 'bar' }),
-      ...browser.bookmarks.all,
+      ...browser.bookmarks.all.filter((folder) => folder.id !== '1'),
     ]);
     await api.move(null, testExtension, 'd', { parentId: '2', index: 0 });
 
     expect(await titles('2')).toEqual(['d', 'one', 'two']);
+  });
+
+  test('exposes the permanent folders with their type, like Chrome', async () => {
+    const [root] = await api.getTree(null, testExtension);
+
+    expect(root.children).toMatchObject([
+      { id: '1', parentId: '0', index: 0, folderType: 'bookmarks-bar' },
+      { id: '2', parentId: '0', index: 1, folderType: 'other' },
+    ]);
   });
 
   test('updates title and url', async () => {

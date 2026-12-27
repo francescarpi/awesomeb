@@ -1,5 +1,34 @@
-import { EBookmarkType, type IBookmark } from '~/types';
+import {
+  BOOKMARKS_BAR_ID,
+  EBookmarkType,
+  OTHER_BOOKMARKS_ID,
+  type IBookmark,
+  type IFolderBookmark,
+} from '~/types';
 import type { IBookmarkChanges } from './types';
+
+const PERMANENT_FOLDERS = [
+  { id: BOOKMARKS_BAR_ID, title: 'Bookmarks bar' },
+  { id: OTHER_BOOKMARKS_ID, title: 'Other bookmarks' },
+];
+
+export function isPermanentFolder(id: string): boolean {
+  return PERMANENT_FOLDERS.some((folder) => folder.id === id);
+}
+
+export function withPermanentFolders(tree: IBookmark[]): IBookmark[] {
+  let rest = tree;
+  const [bar, other] = PERMANENT_FOLDERS.map(({ id, title }): IFolderBookmark => {
+    const { tree: remaining, detached } = detachBookmark(rest, id);
+    if (detached?.type === EBookmarkType.Folder) {
+      rest = remaining;
+      return detached;
+    }
+    return { id, type: EBookmarkType.Folder, title, dateAdded: Date.now(), children: [] };
+  });
+
+  return [bar, { ...other, children: [...other.children, ...rest] }];
+}
 
 function insertAt(nodes: IBookmark[], items: IBookmark[], index?: number): IBookmark[] {
   const position = index ?? nodes.length;
@@ -12,9 +41,6 @@ export function insertBookmarks(
   items: IBookmark[],
   index?: number,
 ): IBookmark[] {
-  if (parentId === 'root') {
-    return insertAt(tree, items, index);
-  }
   return tree.map((node) => {
     if (node.type !== EBookmarkType.Folder) return node;
     return {
@@ -31,7 +57,7 @@ export function detachBookmark(
   tree: IBookmark[],
   id: string,
 ): { tree: IBookmark[]; detached: IBookmark | null } {
-  let detached: IBookmark | null = null;
+  let detached = null as IBookmark | null;
 
   const walk = (nodes: IBookmark[]): IBookmark[] =>
     nodes.flatMap((node) => {

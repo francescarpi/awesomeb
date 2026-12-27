@@ -10,7 +10,13 @@ import Title from '#/components/common/Title.astro';
 
 <script>
   import { Renderer, h, getSearchParams, type VNode, confirmButtons, modalFooter } from '#/scripts';
-  import type { ITabEntity, IBookmarkEntity, TTabId } from '~/types';
+  import {
+    BOOKMARKS_BAR_ID,
+    OTHER_BOOKMARKS_ID,
+    type ITabEntity,
+    type IBookmarkEntity,
+    type TTabId,
+  } from '~/types';
 
   const { winId, searchParams } = getSearchParams();
 
@@ -21,7 +27,8 @@ import Title from '#/components/common/Title.astro';
     { key: 'pages:bookmarksDesktopToBookmarks.createFolder' },
     { key: 'pages:bookmarksDesktopToBookmarks.folderName' },
     { key: 'pages:bookmarksDesktopToBookmarks.close' },
-    { key: 'pages:bookmarks.root' },
+    { key: 'pages:bookmarks.bookmarksBar' },
+    { key: 'pages:bookmarks.otherBookmarks' },
   ]);
 
   const renderer = new Renderer(h('div', { class: 'text-sm' }, t['common:loading'])).render(
@@ -39,12 +46,15 @@ import Title from '#/components/common/Title.astro';
     .filter((b) => b.folderId)
     .reduce<{ path: string; id: string }[]>(
       (prev, curr) => {
-        if (!prev.find((i) => i.path === (curr.extra as string))) {
+        if (!prev.find((i) => i.id === curr.folderId)) {
           prev.push({ path: curr.extra as string, id: curr.folderId });
         }
         return prev;
       },
-      [{ path: t['pages:bookmarks.root'], id: 'root' }],
+      [
+        { path: t['pages:bookmarks.otherBookmarks'], id: OTHER_BOOKMARKS_ID },
+        { path: t['pages:bookmarks.bookmarksBar'], id: BOOKMARKS_BAR_ID },
+      ],
     );
 
   const {
