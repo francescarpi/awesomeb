@@ -148,6 +148,18 @@ describe('Config IPC', () => {
       expect(refreshLayoutData).toHaveBeenCalledWith(browser.getWindow(1));
     });
 
+    test('keeps the bookmarks bar as it is now, not as it was when the settings page opened', async () => {
+      const event = await settingsEvent();
+      vi.spyOn(browser, 'refreshMainMenu').mockResolvedValue(undefined);
+      const opened = { ...config.config, bookmarksBarVisible: false };
+      config.set('bookmarksBarVisible', true);
+
+      await handlers.get('config:save')!(event, { config: opened });
+
+      expect(config.getProperty('bookmarksBarVisible')).toBe(true);
+      config.set('bookmarksBarVisible', false);
+    });
+
     test('finishes saving when applying the profile changes fails', async () => {
       const event = await settingsEvent();
       vi.spyOn(partitions, 'sync').mockImplementation(() => {

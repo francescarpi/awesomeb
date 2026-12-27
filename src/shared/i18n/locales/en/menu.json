@@ -62,7 +62,8 @@
   "bookmarks": {
     "label": "Bookmarks",
     "manage": "Manage bookmarks",
-    "open": "Open bookmark"
+    "open": "Open bookmark",
+    "showBar": "Show bookmarks bar"
   },
   "tools": {
     "label": "Tools",

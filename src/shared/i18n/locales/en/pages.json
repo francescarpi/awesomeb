@@ -509,6 +509,10 @@
     "emptyFolder": "This folder is empty",
     "copyUrl": "Copy URL"
   },
+  "bookmarksBar": {
+    "empty": "Add bookmarks to the \"Bookmarks bar\" folder to see them here.",
+    "more": "More bookmarks"
+  },
   "certificateInfo": {
     "title": "Certificate information",
     "commonName": "Common name",

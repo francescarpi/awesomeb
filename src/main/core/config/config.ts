@@ -33,6 +33,7 @@ export class Config extends Store<IConfig> {
       adBlockEnabled: true,
       safeBrowsingEnabled: true,
       sidebarHoverPeek: true,
+      bookmarksBarVisible: false,
       askBeforeDownload: true,
       aggressiveShortcuts: false,
     };

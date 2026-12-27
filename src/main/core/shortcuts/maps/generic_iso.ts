@@ -256,6 +256,11 @@ export function getShortcuts(): IShortcutMap {
         label: t('menu:history.open'),
         group: EShortcutGroup.Navigation,
       },
+      toggleBookmarksBar: {
+        key: 'CmdOrCtrl+Shift+B',
+        label: t('menu:bookmarks.showBar'),
+        group: EShortcutGroup.Bookmarks,
+      },
       openBookmark: {
         key: 'CmdOrCtrl+B',
         label: t('menu:bookmarks.open'),

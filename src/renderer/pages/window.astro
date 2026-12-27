@@ -1,6 +1,7 @@
 ---
 import Layout from '#/layouts/Base.astro';
 import UrlBarContainer from '#/components/window/UrlBarContainer.astro';
+import BookmarksBar from '#/components/window/BookmarksBar.astro';
 import TabContainer from '#/components/window/TabContainer.astro';
 import SidebarContainer from '#/components/window/SidebarContainer.astro';
 ---
@@ -13,8 +14,9 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
       class="absolute top-0 bottom-0 z-10 w-2 cursor-col-resize"
       style="left: var(--sidebar-width, 255px)"
     ></div>
-    <div id="url-and-tab-container" class="w-full flex flex-col gap-2">
+    <div id="url-and-tab-container" class="w-full min-w-0 flex flex-col gap-2">
       <UrlBarContainer />
+      <BookmarksBar />
       <TabContainer />
     </div>
     <div id="split-resizer-primary" class="split-resizer hidden"></div>
@@ -38,6 +40,7 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
     initSidebarPeekTrigger,
     startSidebar,
     initSplitResizers,
+    startBookmarksBar,
   } from '#/scripts/window';
   import type { IURLTabData, ILayoutData } from '~/types';
 
@@ -96,5 +99,6 @@ import SidebarContainer from '#/components/window/SidebarContainer.astro';
   reducedMotionQuery.addEventListener('change', reportReducedMotion);
   reportReducedMotion();
 
+  startBookmarksBar(winId);
   await startSidebar(winId);
 </script>

@@ -24,6 +24,7 @@ const validConfig = {
   adBlockEnabled: true,
   safeBrowsingEnabled: true,
   sidebarHoverPeek: true,
+  bookmarksBarVisible: false,
   askBeforeDownload: true,
   aggressiveShortcuts: false,
 };
@@ -169,6 +170,12 @@ describe('ConfigScheme', () => {
     const config = { ...validConfig };
     delete (config as Record<string, unknown>).sidebarHoverPeek;
     expect(ConfigScheme.parse(config).sidebarHoverPeek).toBe(true);
+  });
+
+  test('missing bookmarksBarVisible is valid and defaults to false', () => {
+    const config = { ...validConfig };
+    delete (config as Record<string, unknown>).bookmarksBarVisible;
+    expect(ConfigScheme.parse(config).bookmarksBarVisible).toBe(false);
   });
 
   test('missing askBeforeDownload is valid and defaults to true', () => {

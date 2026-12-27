@@ -58,6 +58,7 @@ export const ConfigScheme = z
     adBlockEnabled: z.boolean().default(true),
     safeBrowsingEnabled: z.boolean().default(true),
     sidebarHoverPeek: z.boolean().default(true),
+    bookmarksBarVisible: z.boolean().default(false),
     askBeforeDownload: z.boolean().default(true),
     aggressiveShortcuts: z.boolean().default(false),
   })

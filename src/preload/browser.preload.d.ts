@@ -43,6 +43,7 @@ import type {
   IAppUpdaterInfo,
   IConfigInfo,
   IBookmarkEntry,
+  IBookmarksBarItem,
   IWebStoreInstallPrompt,
   IFloatingTabData,
   TFloatingTabAction,
@@ -159,6 +160,9 @@ declare global {
     open: (bookmarkId: string) => Promise<void>;
     copyToClipboard: (bookmarkId: string) => Promise<void>;
     onDidChange: (callback: () => void) => void;
+    getBar: (winId: TWindowId) => Promise<IBookmarksBarItem[]>;
+    openFromBar: (winId: TWindowId, bookmarkId: string, currentTab: boolean) => void;
+    onRefreshBar: (callback: (items: IBookmarksBarItem[]) => void) => void;
   };
 
   //--------------------------------------------------------------------------------------

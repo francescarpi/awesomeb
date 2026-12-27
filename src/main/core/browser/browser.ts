@@ -76,6 +76,7 @@ export class Browser {
     onByUrlChange: () => {
       this.invalidateBookmarksMenuCache();
       this.invalidateHistoryMenuCache();
+      this.toRenderer.refreshBookmarksBar();
     },
   });
   public readonly tabTags = tabTags;
@@ -216,6 +217,21 @@ export class Browser {
         }
       }, 0);
     });
+  }
+
+  toggleBookmarksBar(): void {
+    config.save({
+      ...config.config,
+      bookmarksBarVisible: !config.getProperty('bookmarksBarVisible'),
+    });
+
+    this.toRenderer.refreshBookmarksBar();
+    for (const window of this.windows) {
+      this.eventsChannel.emit('window:layout-did-change', window, {
+        animate: !window.reducedMotion,
+      });
+    }
+    this.refreshMainMenu();
   }
 
   invalidateBookmarksMenuCache(): void {

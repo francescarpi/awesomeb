@@ -3,13 +3,14 @@ import { BrowserWindow, WebContents, app, Rectangle } from 'electron';
 import { UIModalManager } from './modal';
 import { loadPage, openDevTools } from './helpers';
 import EventEmitter from 'events';
-import { partitions, Window } from '@/core';
+import { config, partitions, Window } from '@/core';
 import { UIView } from './view';
 import { TViewId } from './types';
 import { TabSwitcher, TabMarks, DesktopLock } from './views';
 import log from 'electron-log';
 import type { TWindowId } from '~/types';
 import {
+  BOOKMARKS_BAR_HEIGHT,
   LAYOUT_MARGIN,
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
@@ -232,13 +233,18 @@ export class UIWindow {
     }
 
     const x = LAYOUT_MARGIN + this.sidebarWidth;
-    const y = LAYOUT_MARGIN + URLBAR_HEIGHT + LAYOUT_MARGIN;
+    const bookmarksBarHeight = this.bookmarksBarVisible ? BOOKMARKS_BAR_HEIGHT + LAYOUT_MARGIN : 0;
+    const y = LAYOUT_MARGIN + URLBAR_HEIGHT + LAYOUT_MARGIN + bookmarksBarHeight;
     return {
       x,
       y,
       width: bounds.width - x - LAYOUT_MARGIN,
       height: bounds.height - y - LAYOUT_MARGIN,
     };
+  }
+
+  get bookmarksBarVisible(): boolean {
+    return config.getProperty('bookmarksBarVisible') && !this._areaMaximized;
   }
 
   get sidebarCollapsed(): boolean {

@@ -62,7 +62,8 @@
   "bookmarks": {
     "label": "Marcadores",
     "manage": "Gestionar marcadores",
-    "open": "Abrir marcador"
+    "open": "Abrir marcador",
+    "showBar": "Mostrar barra de marcadores"
   },
   "tools": {
     "label": "Herramientas",

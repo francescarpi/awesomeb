@@ -65,6 +65,8 @@ export const DEFAULT_SHORTCUTS_MAP = 'generic-ansi';
 
 export const URLBAR_HEIGHT = 36;
 
+export const BOOKMARKS_BAR_HEIGHT = 28;
+
 export const LAYOUT_MARGIN = 8;
 
 export const EXTENSION_ICON_SIZE = 20;

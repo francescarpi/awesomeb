@@ -295,6 +295,10 @@
     "name": "Mostra/amaga l'obertura de pestanyes com a filles",
     "description": "Alterna si les noves pestanyes obertes des d'aquesta pestanya es converteixen en les seves filles."
   },
+  "toggleBookmarksBar": {
+    "name": "Commuta la barra de marcadors",
+    "description": "Mostra o amaga la barra de marcadors a totes les finestres."
+  },
   "toggleSidebar": {
     "name": "Mostra/amaga la barra lateral",
     "description": "Alterna la visibilitat de la barra lateral a la finestra enfocada."

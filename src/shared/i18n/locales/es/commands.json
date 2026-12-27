@@ -295,6 +295,10 @@
     "name": "Alternar abrir pestañas como hijas",
     "description": "Alterna si las nuevas pestañas abiertas desde esta pestaña se convierten en sus hijas."
   },
+  "toggleBookmarksBar": {
+    "name": "Alternar barra de marcadores",
+    "description": "Muestra u oculta la barra de marcadores en todas las ventanas."
+  },
   "toggleSidebar": {
     "name": "Alternar barra lateral",
     "description": "Alterna la visibilidad de la barra lateral en la ventana enfocada."

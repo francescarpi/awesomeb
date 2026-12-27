@@ -7,6 +7,7 @@ function buildLayoutData(overrides: Partial<ILayoutData> = {}): ILayoutData {
   return {
     sidebarCollapsed: false,
     areaMaximized: false,
+    bookmarksBarVisible: false,
     hasVisibleTabs: true,
     selectedTabBounds: { x: 100, y: 50, width: 800, height: 600 },
     selectedTabPartitionColor: '#ff0000',

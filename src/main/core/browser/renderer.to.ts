@@ -165,6 +165,15 @@ export class BrowserToRenderer {
     }
   }
 
+  refreshBookmarksBar() {
+    if (!config.getProperty('bookmarksBarVisible')) return;
+
+    const items = this._browser.renderer.bookmarksBar();
+    for (const window of this._browser.windows) {
+      window.sendMessage('bookmarks:refresh-bar', items);
+    }
+  }
+
   refreshConfig() {
     for (const window of this._browser.windows) {
       window.sendMessage('config:refresh', config.config);

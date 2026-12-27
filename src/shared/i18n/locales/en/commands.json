@@ -295,6 +295,10 @@
     "name": "Toggle Open Tabs As Child",
     "description": "Toggles whether new tabs opened from this tab become its children."
   },
+  "toggleBookmarksBar": {
+    "name": "Toggle Bookmarks Bar",
+    "description": "Shows or hides the bookmarks bar in all windows."
+  },
   "toggleSidebar": {
     "name": "Toggle Sidebar",
     "description": "Toggles the visibility of the sidebar in the focused window."
