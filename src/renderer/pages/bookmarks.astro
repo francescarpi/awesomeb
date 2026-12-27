@@ -3,6 +3,12 @@ import InternalPage from '#/layouts/InternalPage.astro';
 ---
 
 <InternalPage title="pages:bookmarks.title">
+  <button
+    slot="actions"
+    id="bookmarks-import"
+    class="btn btn-sm bg-base-300 border-base-content/10"
+    data-i18n="pages:bookmarksImport.button"
+  ></button>
   <div id="content"></div>
 </InternalPage>
 
@@ -16,6 +22,7 @@ import InternalPage from '#/layouts/InternalPage.astro';
     icon,
     btnIcon,
     editBookmark,
+    dialogImportBookmarks,
     dialogConfirm,
     dialogWithSelect,
     type IOption,
@@ -53,6 +60,8 @@ import InternalPage from '#/layouts/InternalPage.astro';
 
   const renderer = new Renderer(h('div', null)).render('content');
   let originalBookmarks: IBookmark[] = [];
+
+  document.getElementById('bookmarks-import')!.addEventListener('click', dialogImportBookmarks);
 
   await reload();
   abBookmarks.onDidChange(() => reload());

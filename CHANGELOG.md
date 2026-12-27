@@ -9,6 +9,7 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Import your bookmarks from Chrome, Firefox, Safari, Brave, Edge and other browsers installed on your computer, or from an HTML file. Use the new Import button on the bookmarks page, or the new step of the welcome screen the first time you open AwesomeB.
 - New bookmarks bar below the address bar, with the bookmarks and folders of the *Bookmarks bar* folder. It is hidden by default: show it from the Bookmarks menu or with `Cmd+Shift+B` on macOS or `Ctrl+Shift+B` on Windows and Linux.
 - Bookmarks are now organized like in Chrome, in two fixed folders: *Bookmarks bar* and *Other bookmarks*. The bookmarks you already had are moved to *Other bookmarks*, with the same folders and order.
 

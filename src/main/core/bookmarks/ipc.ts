@@ -3,8 +3,11 @@ import { t } from '~/i18n';
 import { createHandler, windowChecker, internalPageChecker, modalChecker } from '@/utils';
 import { EBookmarkType, IBookmark, IWinDesConTab } from '~/types';
 import { clipboard } from 'electron';
+import { setupBookmarksImportIPC } from './import';
 
 export function setupBookmarksIPC(browser: Browser) {
+  setupBookmarksImportIPC(browser);
+
   //--------------------------------------------------------------------------------------
   createHandler<{
     parentFolderId: string;

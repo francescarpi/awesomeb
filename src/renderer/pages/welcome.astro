@@ -38,13 +38,19 @@ import logo from '#/assets/icon.png';
       </div>
       <button class="welcome-action" id="welcome-save" disabled></button>
     </section>
+    <section class="welcome-panel welcome-import">
+      <h2 id="welcome-import-title"></h2>
+      <p id="welcome-import-note"></p>
+      <div id="welcome-import-sources"></div>
+      <button class="welcome-action" id="welcome-enter"></button>
+    </section>
     <button id="welcome-skip"></button>
     <div class="welcome-flash"></div>
   </div>
 </Layout>
 
 <script>
-  import { Renderer, h } from '#/scripts';
+  import { Renderer, h, renderBookmarksImport } from '#/scripts';
   import {
     createAurora,
     isValidSearchEngine,
@@ -52,7 +58,7 @@ import logo from '#/assets/icon.png';
     type IAuroraLook,
   } from '#/scripts/welcome';
 
-  type TStage = 'dark' | 'aurora' | 'trace' | 'solid' | 'welcome' | 'setup' | 'done';
+  type TStage = 'dark' | 'aurora' | 'trace' | 'solid' | 'welcome' | 'setup' | 'import' | 'done';
 
   const CUSTOM = 'custom';
   const CUSTOM_COLOR = '#d9e4f2';
@@ -70,6 +76,7 @@ import logo from '#/assets/icon.png';
     solid: { power: 1.15, focus: 0.35, lift: 0, stars: 1 },
     welcome: { power: 0.95, focus: 0, lift: 0.06, stars: 1 },
     setup: { power: 0.6, focus: 0, lift: 0.16, stars: 0.8 },
+    import: { power: 0.6, focus: 0, lift: 0.16, stars: 0.8 },
     done: { power: 2.4, focus: 0.6, lift: 0, stars: 1 },
   };
 
@@ -84,6 +91,9 @@ import logo from '#/assets/icon.png';
     { key: 'pages:welcome.urlPlaceholder' },
     { key: 'pages:welcome.note' },
     { key: 'pages:welcome.save' },
+    { key: 'pages:welcome.continue' },
+    { key: 'pages:welcome.importTitle' },
+    { key: 'pages:welcome.importNote' },
   ]);
 
   const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -93,6 +103,7 @@ import logo from '#/assets/icon.png';
   const urlInput = byId<HTMLInputElement>('searchEngine');
   const startButton = byId<HTMLButtonElement>('welcome-start');
   const saveButton = byId<HTMLButtonElement>('welcome-save');
+  const enterButton = byId<HTMLButtonElement>('welcome-enter');
   const skipButton = byId<HTMLButtonElement>('welcome-skip');
 
   byId('welcome-title').textContent = t['pages:welcome.title'];
@@ -100,7 +111,10 @@ import logo from '#/assets/icon.png';
   byId('welcome-engine-title').textContent = t['pages:welcome.searchEngineTitle'];
   byId('welcome-note').textContent = t['pages:welcome.note'];
   startButton.textContent = t['pages:welcome.start'];
-  saveButton.textContent = t['pages:welcome.save'];
+  byId('welcome-import-title').textContent = t['pages:welcome.importTitle'];
+  byId('welcome-import-note').textContent = t['pages:welcome.importNote'];
+  saveButton.textContent = t['pages:welcome.continue'];
+  enterButton.textContent = t['pages:welcome.save'];
   skipButton.textContent = t['pages:welcome.skip'];
   nameInput.placeholder = t['pages:welcome.namePlaceholder'];
   nameInput.ariaLabel = t['pages:welcome.namePlaceholder'];
@@ -116,7 +130,8 @@ import logo from '#/assets/icon.png';
   const engines = new Renderer(renderEngines()).render('welcome-engines');
 
   startButton.addEventListener('click', () => setStage('setup'));
-  saveButton.addEventListener('click', save);
+  saveButton.addEventListener('click', () => setStage('import'));
+  enterButton.addEventListener('click', save);
   skipButton.addEventListener('click', skipIntro);
   custom.addEventListener('input', updateSaveButton);
   document.addEventListener('keydown', (e) => {
@@ -124,6 +139,7 @@ import logo from '#/assets/icon.png';
   });
 
   abWelcome.ready();
+  renderBookmarksImport('welcome-import-sources');
 
   if (reducedMotion) {
     setStage('welcome');
@@ -138,7 +154,7 @@ import logo from '#/assets/icon.png';
   }
 
   function skipIntro() {
-    if (['welcome', 'setup', 'done'].includes(root.dataset.stage!)) return;
+    if (['welcome', 'setup', 'import', 'done'].includes(root.dataset.stage!)) return;
     introTimers.forEach(clearTimeout);
     setStage('welcome');
   }
@@ -296,7 +312,13 @@ import logo from '#/assets/icon.png';
       fill-opacity 0.45s 1.75s;
   }
 
-  :is([data-stage='solid'], [data-stage='welcome'], [data-stage='setup'], [data-stage='done'])
+  :is(
+      [data-stage='solid'],
+      [data-stage='welcome'],
+      [data-stage='setup'],
+      [data-stage='import'],
+      [data-stage='done']
+    )
     .welcome-logo
     img {
     opacity: 1;
@@ -314,7 +336,7 @@ import logo from '#/assets/icon.png';
     transform: translate(-50%, calc(-50% - 13vh)) scale(0.5);
   }
 
-  [data-stage='setup'] .welcome-logo {
+  :is([data-stage='setup'], [data-stage='import']) .welcome-logo {
     transform: translate(-50%, calc(-50% - 37vh)) scale(0.2);
   }
 
@@ -339,7 +361,8 @@ import logo from '#/assets/icon.png';
   }
 
   [data-stage='welcome'] .welcome-hello,
-  [data-stage='setup'] .welcome-setup {
+  [data-stage='setup'] .welcome-setup,
+  [data-stage='import'] .welcome-import {
     opacity: 1;
     visibility: visible;
     transition:
@@ -416,18 +439,21 @@ import logo from '#/assets/icon.png';
     cursor: default;
   }
 
-  .welcome-setup {
+  .welcome-setup,
+  .welcome-import {
     top: 25%;
     width: min(640px, calc(100vw - 48px));
   }
 
-  .welcome-setup h2 {
+  .welcome-setup h2,
+  .welcome-import h2 {
     font-size: 27px;
     letter-spacing: -0.02em;
     line-height: 1.3;
   }
 
-  .welcome-setup > p {
+  .welcome-setup > p,
+  .welcome-import > p {
     margin: 8px 0 24px;
     color: #c5d5e8;
     font-size: 14px;
@@ -520,8 +546,22 @@ import logo from '#/assets/icon.png';
     user-select: text;
   }
 
-  .welcome-setup .welcome-action {
+  .welcome-setup .welcome-action,
+  .welcome-import .welcome-action {
     margin-top: 20px;
+  }
+
+  #welcome-import-sources {
+    --color-base-100: #07101f;
+    --color-base-200: #07101fb8;
+    --color-base-300: #1b2a40;
+    --color-base-content: #fff;
+    --color-success: #86ffd3;
+    --color-error: #ff9d9d;
+    max-height: 46vh;
+    overflow-y: auto;
+    border-radius: 12px;
+    text-align: left;
   }
 
   #welcome-skip {

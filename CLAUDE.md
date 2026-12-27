@@ -108,6 +108,10 @@ The popup view loads visible, transparent, at the maximum width and one pixel hi
 
 The bar shows the children of the permanent folder `1` and is part of the `window` page, not a view of its own. `bookmarksBarVisible` in config applies to all windows; `UIWindow.tabsArea` reserves its height, so tab bounds follow it. Folders and the `»` overflow open native menus (`menu/bookmarks-bar.ts`), because tab views cover any HTML dropdown. `config:save` keeps the current `bookmarksBarVisible`, since the settings page saves a copy of the config from when it opened.
 
+## Importing bookmarks
+
+`src/main/core/bookmarks/import/` finds the bookmark files of other browsers (`browsers.ts` lists their folders for each system) and has one reader per format: Chromium JSON, Firefox SQLite, Safari binary plist and exported HTML. Firefox keeps recent changes in the WAL, so `places.sqlite` is copied with it to a temporary folder before it is opened. The renderer only sends the id of a detected source, never a path. `mergeBookmarks()` skips what already exists in the same folder, so importing twice adds nothing. macOS blocks Safari's file without Full Disk Access, which returns `no-access`. `renderBookmarksImport()` is the shared list of the bookmarks page and the welcome window; the latter recolors it with daisyUI variables.
+
 ## Request filter
 
 `src/main/core/requests/` owns the only `session.webRequest.onBeforeRequest` listener of each tab session: `installRequestFilter()` runs the ad blocker first (registered with `setContentBlocker()`, never `enableBlockingInSession()`, which would replace the listener) and then the local network rule. That rule asks for the `local-network` permission when `initiatorOrigin` is in a more public address space (public < local < loopback) than the target. Names are resolved with `session.resolveHost()`, and each host keeps the most public space it was ever loaded from, so DNS rebinding cannot upgrade it. Main-frame navigations, extensions and requests without an initiator are allowed. Favicons are fetched from the main process and check `canFetchForPage()` instead.
