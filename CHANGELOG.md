@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.33.0-alpha - 2026-12-27
+
 - Drag bookmarks and folders on the bookmarks page to move them to another folder or to change their order.
 - The bookmarks page adapts better to narrow windows and split views, and the menu of the settings and library pages shrinks to icons to leave more room for the content.
 - Import your bookmarks from Chrome, Firefox, Safari, Brave, Edge and other browsers installed on your computer, or from an HTML file. Use the new Import button on the bookmarks page, or the new step of the welcome screen the first time you open AwesomeB.
