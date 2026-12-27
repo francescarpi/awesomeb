@@ -13,6 +13,7 @@ export interface IOpenUrlProps {
 
 export interface IMoveTabProps {
   selectTab?: boolean;
+  window?: Window;
   /**
    * Destination parent tab container for `'move-as-child'` targetId.
    * When provided, the moved tab is placed inside a brand-new child of the

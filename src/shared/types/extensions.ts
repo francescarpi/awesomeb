@@ -7,6 +7,16 @@ export interface IExtensions {
 
 export type TExtensionId = string;
 
+export interface IExtensionBadge {
+  text: string;
+  color: string | null;
+  textColor: string | null;
+}
+
+export interface IToolbarExtension extends IExtension {
+  badge: IExtensionBadge;
+}
+
 export interface IWebStoreInstallPrompt {
   id: TExtensionId;
   name: string;

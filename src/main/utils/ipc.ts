@@ -173,6 +173,20 @@ export function windowActiveChecker(
 }
 
 //--------------------------------------------------------------------------------
+export function extensionWindowChecker(
+  browser: Browser,
+  _event: IpcMainInvokeEvent,
+  _args: Record<string, unknown>,
+): { win: Window } | null {
+  const win = browser.lastActiveWindow;
+  if (!win) {
+    scopeLog.warn('[ExtensionWindowChecker] There is not any open window');
+    return null;
+  }
+  return { win };
+}
+
+//--------------------------------------------------------------------------------
 export function viewChecker(
   viewsIds: string[],
   _browser: Browser,

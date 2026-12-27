@@ -271,74 +271,87 @@ describe('Extensions', () => {
     expect(extensions.getExtension('non-existent')).toBeNull();
   });
 
-  test('limits preferred size changes to one additional change per burst', () => {
-    vi.useFakeTimers();
-    partitions.init();
+  describe('popup size', () => {
+    type TSizeListener = (event: unknown, size: { width: number; height: number }) => void;
+    let finishLoad: () => void;
+    let resize: (width: number, height: number) => void;
+    let bounds: () => Electron.Rectangle | undefined;
 
-    let onPreferredSizeChanged:
-      | ((event: unknown, size: { width: number; height: number }) => void)
-      | undefined;
-    const webContentsOn = vi.spyOn(webContents, 'on') as any;
-    webContentsOn.mockImplementation((...args: any[]) => {
-      const [event, listener] = args;
-      if (event === 'preferred-size-changed') {
-        onPreferredSizeChanged = listener;
-      }
-      return webContents;
+    function openPopup(x: number, windowHeight = 900): void {
+      const listeners: TSizeListener[] = [];
+      const loadListeners: (() => void)[] = [];
+      vi.spyOn(webContents, 'on').mockImplementation(((name: string, listener: TSizeListener) => {
+        if (name === 'preferred-size-changed') listeners.push(listener);
+        if (name === 'did-finish-load') loadListeners.push(listener as never);
+        return webContents;
+      }) as never);
+      const setBounds = vi.spyOn(ExtensionPopup.prototype, 'setBounds');
+      const popup = new ExtensionPopup(browser, partitions.internal, x, 10);
+      popup.registerPreferredSizeEvent({ bounds: { width: 1200, height: windowHeight } } as never);
+      resize = (width, height) => listeners.forEach((fn) => fn(null, { width, height }));
+      finishLoad = () => loadListeners.forEach((fn) => fn());
+      bounds = () => setBounds.mock.lastCall?.[0];
+    }
+
+    beforeEach(() => {
+      partitions.init();
     });
 
-    const setSize = vi.spyOn(ExtensionPopup.prototype, 'setSize');
-    const registerPreferredSizeEvent = vi.spyOn(
-      ExtensionPopup.prototype,
-      'registerPreferredSizeEvent',
-    );
-    vi.spyOn(ExtensionPopup.prototype, 'refreshBounds').mockImplementation(() => {});
-    vi.spyOn(ExtensionPopup.prototype, 'setVisible');
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
 
-    const filePath = getExtensionsFilePath();
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(
-      filePath,
-      JSON.stringify({ extensions: { 'test-ext': createValidExtensionJson('test-ext') } }),
-    );
+    test('loads visible and one pixel high, because hidden views load slowly', () => {
+      const setVisible = vi.spyOn(ExtensionPopup.prototype, 'setVisible');
+      openPopup(1000);
 
-    const extensions = new Extensions(browser);
-    const window = {
-      id: 1,
-      addView: vi.fn(),
-      getView: () => ({ bounds: { width: 100 } }),
-      renderViews: vi.fn(),
-      removeView: vi.fn(),
-    };
+      expect(setVisible.mock.calls).toEqual([[true]]);
+      expect(bounds()).toMatchObject({ width: 800, height: 1 });
+    });
 
-    extensions.openPopup('test-ext', window as never, partitions.internal, 0, 0);
+    test('follows every size change and keeps the right edge', () => {
+      openPopup(1000);
+      const right = bounds()!.x + bounds()!.width;
 
-    expect(registerPreferredSizeEvent).toHaveBeenCalledWith(window);
-    expect(onPreferredSizeChanged).toBeDefined();
+      for (const [width, height] of [
+        [384, 485],
+        [384, 546],
+        [498, 546],
+        [200, 100],
+      ]) {
+        resize(width, height);
+        expect(bounds()).toEqual({ x: right - width, y: 40, width, height });
+      }
+    });
 
-    onPreferredSizeChanged!(null, { width: 0, height: 100 });
-    onPreferredSizeChanged!(null, { width: Number.NaN, height: 100 });
-    expect(setSize).not.toHaveBeenCalled();
+    test('limits the size like Chrome', () => {
+      openPopup(1000);
+      resize(1200, 1500);
+      expect(bounds()).toMatchObject({ width: 800, height: 600 });
+      resize(3, 3);
+      expect(bounds()).toMatchObject({ width: 25, height: 25 });
+    });
 
-    onPreferredSizeChanged!(null, { width: 225, height: 100 });
-    onPreferredSizeChanged!(null, { width: 300, height: 150 });
-    onPreferredSizeChanged!(null, { width: 400, height: 200 });
+    test.each([
+      ['uses a default size when the content has none', false, { width: 225, height: 100 }],
+      ['keeps the measured size after loading', true, { width: 384, height: 485 }],
+    ])('%s', (_name, measured, expected) => {
+      vi.useFakeTimers();
+      openPopup(1000);
+      if (measured) resize(384, 485);
+      finishLoad();
+      vi.advanceTimersByTime(200);
 
-    expect(setSize).toHaveBeenCalledTimes(2);
+      expect(bounds()).toMatchObject(expected);
+      vi.useRealTimers();
+    });
 
-    vi.advanceTimersByTime(100);
-    onPreferredSizeChanged!(null, { width: 500, height: 250 });
-    expect(setSize).toHaveBeenCalledTimes(3);
-
-    extensions.closePopup(window as never);
-    extensions.openPopup('test-ext', window as never, partitions.internal, 0, 0);
-    expect(onPreferredSizeChanged).toBeDefined();
-    onPreferredSizeChanged!(null, { width: 600, height: 300 });
-    onPreferredSizeChanged!(null, { width: 700, height: 350 });
-    expect(setSize).toHaveBeenCalledTimes(5);
-
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    test('ignores invalid sizes', () => {
+      openPopup(1000);
+      resize(0, 100);
+      resize(Number.NaN, 100);
+      expect(bounds()).toMatchObject({ width: 800, height: 1 });
+    });
   });
 });
 

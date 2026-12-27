@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { Browser, Window } from '@/core';
+import { dialog } from 'electron';
+import { Browser, partitions, Window } from '@/core';
 import type { IExtension, IWinDesConTab } from '~/types';
 import { Chrome } from './chrome';
 
@@ -54,6 +55,8 @@ describe('Chrome.dispatch', () => {
     'constructor.freeze',
     '__proto__.hasOwnProperty',
     'tabs.constructor',
+    'bookmarks.notifyChanged',
+    'tabGroups.allocate',
   ])('refuses %s instead of reaching a built-in', async (action) => {
     const assign = vi.spyOn(Object, 'assign');
     const freeze = vi.spyOn(Object, 'freeze');
@@ -81,6 +84,80 @@ describe('Chrome.dispatch', () => {
     });
 
     expect(result).toBe(false);
+  });
+});
+
+describe('Chrome.dispatch permissions', () => {
+  let browser: Browser;
+  let chrome: Chrome;
+
+  beforeEach(() => {
+    partitions.init();
+    browser = new Browser();
+    chrome = new Chrome(browser);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function optionalHistory(): IExtension {
+    const extension = createExtension();
+    extension.manifest.optional_permissions = ['history'];
+    return extension;
+  }
+
+  test.each(['bookmarks.getTree', 'history.search', 'notifications.getAll', 'tabGroups.query'])(
+    'rejects %s without its permission',
+    async (action) => {
+      vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(createExtension());
+      await expect(chrome.dispatch(null, EXTENSION_ID, action, [] as never)).rejects.toThrow(
+        'permission',
+      );
+    },
+  );
+
+  test('works without a window for bookmarks but not for tabs', async () => {
+    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(createExtension(['bookmarks']));
+
+    expect(await chrome.dispatch(null, EXTENSION_ID, 'bookmarks.getTree', {})).toHaveLength(1);
+    await expect(chrome.dispatch(null, EXTENSION_ID, 'tabs.query', { 0: {} })).rejects.toThrow(
+      'No current window.',
+    );
+  });
+
+  test.each([
+    [0, true],
+    [1, false],
+  ])('asks before granting an optional permission (button %i)', async (response, granted) => {
+    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(optionalHistory());
+    vi.spyOn(dialog, 'showMessageBox').mockResolvedValue({ response } as never);
+    vi.spyOn(browser.extensions.chrome.events, 'emitTo').mockReturnValue();
+    const save = vi.spyOn(browser.extensions, 'setGrantedPermissions').mockReturnValue();
+
+    const result = await chrome.dispatch(null, EXTENSION_ID, 'permissions.request', {
+      0: { permissions: ['history'] },
+    });
+
+    expect(result).toBe(granted);
+    expect(save.mock.calls).toEqual(granted ? [[EXTENSION_ID, ['history']]] : []);
+  });
+
+  test('never asks on behalf of a service worker', async () => {
+    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(optionalHistory());
+    const ask = vi.spyOn(dialog, 'showMessageBox');
+
+    await expect(
+      chrome.dispatch(
+        null,
+        EXTENSION_ID,
+        'permissions.request',
+        { 0: { permissions: ['history'] } },
+        undefined,
+        { worker: true },
+      ),
+    ).rejects.toThrow('user gesture');
+    expect(ask).not.toHaveBeenCalled();
   });
 });
 

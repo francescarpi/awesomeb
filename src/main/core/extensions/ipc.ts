@@ -1,14 +1,19 @@
 import { Browser, Window } from '@/core';
 import { TExtensionId, TWindowId, IWinDesConTab, IExtension } from '~/types';
-import { type IpcMainServiceWorkerInvokeEvent, type Session } from 'electron';
+import {
+  type IpcMainInvokeEvent,
+  type IpcMainServiceWorkerEvent,
+  type IpcMainServiceWorkerInvokeEvent,
+  type Session,
+} from 'electron';
 import log from 'electron-log';
 import {
   internalPageChecker,
   createHandler,
   viewChecker,
   extensionChecker,
+  extensionWindowChecker,
   windowChecker,
-  windowActiveChecker,
 } from '@/utils';
 
 const scopeLog = log.scope('ExtensionsIPC');
@@ -87,18 +92,8 @@ export function setupExtensionsIPC(browser: Browser) {
   );
 
   //--------------------------------------------------------------------------------
-  createHandler<{ win: Window; winId: TWindowId; width: number; height: number }>(
-    'extensions:ini-popup',
-    'on',
-    browser,
-    [windowActiveChecker, viewChecker.bind(null, ['extension-popup'])],
-    async ({ win, width, height }) => {
-      browser.extensions.iniPopup(win, width, height);
-    },
-  );
-
-  //--------------------------------------------------------------------------------
   createHandler<{
+    event: IpcMainInvokeEvent;
     win: Window;
     extension: IExtension;
     action: { method: string; args: Record<string, unknown> };
@@ -107,15 +102,27 @@ export function setupExtensionsIPC(browser: Browser) {
     'extensions:crx-message',
     'handle',
     browser,
-    [windowActiveChecker, extensionChecker],
-    async ({ win, extension, action, callerUrl }) => {
+    [extensionWindowChecker, extensionChecker],
+    async ({ event, win, extension, action, callerUrl }) => {
       return await browser.extensions.chrome.dispatch(
         win,
         extension.id,
         action.method,
         action.args,
         callerUrl ?? undefined,
+        { ses: event.sender.session },
       );
+    },
+  );
+
+  //--------------------------------------------------------------------------------
+  createHandler<{ extension: IExtension; eventName: string }>(
+    'extensions:crx-listen',
+    'on',
+    browser,
+    [extensionWindowChecker, extensionChecker],
+    async ({ extension, eventName }) => {
+      browser.extensions.chrome.events.subscribe(extension.id, eventName);
     },
   );
 }
@@ -139,8 +146,8 @@ export function setupExtensionsServiceWorkerIPC(browser: Browser, ses: Session) 
         },
       ) => {
         const { extensionId, action } = rawArgs;
-        const win = browser.activeWindow;
-        if (!win || !extensionId || !action) {
+        const win = browser.lastActiveWindow;
+        if (!extensionId || !action) {
           scopeLog.warn('[extensions:crx-message] Invalid service worker request');
           return;
         }
@@ -166,7 +173,17 @@ export function setupExtensionsServiceWorkerIPC(browser: Browser, ses: Session) 
           action.method,
           action.args,
           worker.scriptURL,
+          { ses, worker: true },
         );
+      },
+    );
+    worker.ipc.on(
+      'extensions:crx-listen',
+      (_event: IpcMainServiceWorkerEvent, rawArgs: { eventName?: string }) => {
+        const extensionId = new URL(worker.scriptURL).hostname;
+        if (typeof rawArgs?.eventName !== 'string') return;
+        if (!browser.extensions.getExtension(extensionId)) return;
+        browser.extensions.chrome.events.subscribe(extensionId, rawArgs.eventName, ses);
       },
     );
   };

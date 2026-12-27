@@ -38,6 +38,11 @@
     "detail": "L'extensió deixarà d'executar-se fins que la tornis a activar.",
     "confirm": "Desactiva"
   },
+  "extensionPermissions": {
+    "title": "Permisos de l'extensió",
+    "message": "«{{name}}» sol·licita permisos addicionals",
+    "confirm": "Permet"
+  },
   "picker": {
     "empty": "Cap resultat",
     "navigate": "Navega",

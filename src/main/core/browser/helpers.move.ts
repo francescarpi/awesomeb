@@ -159,6 +159,7 @@ export function moveToTarget(
     targetId,
     partitionId: sourceData.tab.partition.id,
     tabContainer: sourceData.tabContainer,
+    window: props?.window,
   });
 
   if (!targetData) {

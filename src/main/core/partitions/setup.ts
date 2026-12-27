@@ -34,7 +34,7 @@ export function setupPartitionSession(browser: Browser, partition: Partition): P
 
   return Promise.all(
     browser.extensions.active.map((ext) => loadExtensionToSession(partition.ses, ext)),
-  ).then(() => undefined);
+  ).then(() => browser.extensions.notifyStartup(partition.ses));
 }
 
 export function setupPrivateSession(browser: Browser, partition: Partition): void {

@@ -21,6 +21,7 @@ import type {
   IConfig,
   IConfigTag,
   IExtension,
+  IToolbarExtension,
   TExtensionId,
   TTabPreviewAction,
   ILayoutData,
@@ -157,6 +158,7 @@ declare global {
     update: (bookmarks: IBookmark[]) => Promise<void>;
     open: (bookmarkId: string) => Promise<void>;
     copyToClipboard: (bookmarkId: string) => Promise<void>;
+    onDidChange: (callback: () => void) => void;
   };
 
   //--------------------------------------------------------------------------------------
@@ -243,7 +245,9 @@ declare global {
     refresh: () => Promise<IExtensions>;
     toggle: (id: TExtensionId) => Promise<IExtension[]>;
     uninstall: (id: TExtensionId) => Promise<IExtensions>;
-    onRefresh: (callback: (event: IpcRendererEvent, extensions: IExtension[]) => void) => void;
+    onRefresh: (
+      callback: (event: IpcRendererEvent, extensions: IToolbarExtension[]) => void,
+    ) => void;
     openPopup: (winId: TWindowId, extensionId: TExtensionId, x: number, y: number) => Promise<void>;
     closePopup: (winId: TWindowId) => Promise<void>;
   };

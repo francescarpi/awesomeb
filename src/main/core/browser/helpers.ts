@@ -105,7 +105,7 @@ export function parseTarget(
   const targetId = props?.targetId || 'current-desktop-window';
   const partitionId = props?.partitionId;
 
-  let window = props?.window ?? browser.activeWindow;
+  let window = props?.window ?? browser.lastActiveWindow;
   if (!window) {
     scopeLog.error('No active window found for targetId "current-desktop-window"');
     return null;

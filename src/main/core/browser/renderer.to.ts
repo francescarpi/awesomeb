@@ -146,7 +146,23 @@ export class BrowserToRenderer {
       return;
     }
 
-    window.sendMessage('extensions:on-refresh', this._browser.extensions.active);
+    const { active, chrome } = this._browser.extensions;
+    window.sendMessage(
+      'extensions:on-refresh',
+      active.map((extension) => ({
+        ...extension,
+        badge: chrome.action.badge(extension.id, selectedTab.tab.id),
+      })),
+    );
+  }
+
+  refreshBookmarks() {
+    const pageUrl = `${INTERNAL_PROTOCOL}://bookmarks/`;
+    for (const { tab } of this._browser.tabs) {
+      if (tab.isInternal && !tab.isDestroyed && tab.url?.startsWith(pageUrl)) {
+        tab.webContents.send('bookmarks:did-change');
+      }
+    }
   }
 
   refreshConfig() {

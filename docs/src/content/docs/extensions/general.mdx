@@ -19,6 +19,12 @@ The following extension APIs are available with these behaviors:
 * Relative URLs passed to `tabs.create` will resolve against the extension origin.
 * AwesomeB query parameters, `partitionId` and `winId`, will be added safely before any fragment in the URL.
 * `tabs.create` will reject unsupported URL schemes.
+* `bookmarks` can read, search, create, edit, move and remove bookmarks, and reports every change with its events.
+* `tabs`, `windows` and `tabGroups` can manage tabs. A tab group is a desktop with a name. Tabs in private windows and locked desktops are hidden, and `tabGroups.move` does not change the position of a desktop.
+* `permissions.contains` accepts any URL covered by the extension's host permissions. `permissions.request` asks you before granting an optional permission, but optional access to more websites cannot be granted yet.
+* `identity.launchWebAuthFlow` opens a sign-in window. It always needs your interaction.
+* `history` and `notifications` are available to extensions that have those permissions.
+* `action` can show a badge on the extension icon and open its popup.
 
 :::note
 I know there are some libraries to add extensions to *Electron* and to download them from the *Chrome Web Store*, but there are some licensing limitations and I preferred to roll my own implementation.

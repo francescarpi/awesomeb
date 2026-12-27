@@ -21,6 +21,7 @@ import { validateStore } from '@/core/validation';
 export class VisitHistory {
   private readonly _store: Store<IVisitHistory>;
   private _onChange: (() => void) | null = null;
+  private _onVisit: ((item: IHistoryItem) => void) | null = null;
 
   constructor(cwd: string = userDataPath()) {
     const defaults: IVisitHistory = { history: [] };
@@ -60,6 +61,10 @@ export class VisitHistory {
 
   onChange(listener: () => void): void {
     this._onChange = listener;
+  }
+
+  onVisit(listener: (item: IHistoryItem) => void): void {
+    this._onVisit = listener;
   }
 
   private save(history: IHistoryItem[]): void {
@@ -110,6 +115,9 @@ export class VisitHistory {
     }
 
     this.save(updatedHistory);
+
+    const visited = updatedHistory.find((item) => item.url === details.url);
+    if (visited) this._onVisit?.(visited);
   }
 
   cleanupOldEntries(retentionDays: number): void {

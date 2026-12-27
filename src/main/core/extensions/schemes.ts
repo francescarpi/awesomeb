@@ -23,6 +23,7 @@ export const ExtensionManifestScheme = z
     manifest_version: z.number(),
     name: z.string(),
     permissions: z.array(z.string()).optional(),
+    optional_permissions: z.array(z.string()).optional(),
     origins: z.array(z.string()).optional(),
     update_url: z.string().optional(),
     version: z.string(),
@@ -37,6 +38,7 @@ export const ExtensionScheme = z
     icon: z.string().nullable().optional(),
     enabled: z.boolean(),
     source: z.enum(['webstore', 'unpacked']).default('unpacked'),
+    grantedPermissions: z.array(z.string()).optional(),
   })
   .strict();
 

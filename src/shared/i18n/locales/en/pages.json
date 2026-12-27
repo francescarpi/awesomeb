@@ -133,6 +133,7 @@
     "id": "ID",
     "version": "Version",
     "bookmarksBar": "Bookmarks bar",
+    "tabGroup": "Tab group",
     "otherBookmarks": "Other bookmarks",
     "uninstall": "Uninstall",
     "uninstallConfirm": "Uninstall this extension?",

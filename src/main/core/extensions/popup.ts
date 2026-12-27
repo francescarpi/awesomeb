@@ -1,10 +1,20 @@
 import { UIPageView, UIView, loadPage, type IViewBoundsOptions } from '@/ui';
 import { Window, Partition, windowOpenHadler, Browser } from '@/core';
 import { TWindowId } from '~/types';
-import { type HandlerDetails } from 'electron';
-import { MAX_PREFERRED_SIZE_CHANGES, PREFERRED_SIZE_BURST_QUIET_PERIOD } from './constants';
-import type { PopupPreferredSizeGuard } from './types';
+import type { HandlerDetails, Size } from 'electron';
+import {
+  POPUP_CSS,
+  POPUP_FALLBACK_DELAY,
+  POPUP_FALLBACK_SIZE,
+  POPUP_MAX_SIZE,
+  POPUP_MIN_SIZE,
+  POPUP_TOP_OFFSET,
+} from './constants';
 import { EXTENSION_ICON_SIZE, EXTENSION_POPUP_GAP } from '~/constants';
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(value, max));
+}
 
 export class ExtensionPopupOverlay extends UIPageView {
   constructor(winId: TWindowId) {
@@ -26,7 +36,7 @@ export class ExtensionPopupOverlay extends UIPageView {
 }
 
 export class ExtensionPopup extends UIView {
-  private preferredSizeGuard?: PopupPreferredSizeGuard;
+  private measured = false;
 
   constructor(
     browser: Browser,
@@ -36,19 +46,17 @@ export class ExtensionPopup extends UIView {
   ) {
     super('extension-popup', {
       session: partition.ses,
-      backgroundColor: '#fff',
-      visible: false,
       preferredSizeMode: true,
     });
 
-    this.webContents.on('did-finish-load', () => {
-      this.webContents.insertCSS(
-        'body { border: 1px solid rgba(0,0,0,0.5); box-sizing: border-box; margin: 0 !important; }',
-      );
+    this.applySize(POPUP_MAX_SIZE.width, 1);
 
-      this.webContents.setWindowOpenHandler((details: HandlerDetails) => {
-        return windowOpenHadler(browser, details);
-      });
+    this.webContents.on('did-navigate', () => {
+      this.webContents.insertCSS(POPUP_CSS);
+    });
+
+    this.webContents.setWindowOpenHandler((details: HandlerDetails) => {
+      return windowOpenHadler(browser, details);
     });
 
     this.webContents.on('did-fail-load', (_event, _errorCode, _errorDescription, validatedURL) => {
@@ -62,62 +70,41 @@ export class ExtensionPopup extends UIView {
   }
 
   registerPreferredSizeEvent(window: Window) {
-    this.resetPopupPreferredSizeGuard();
-
     this.webContents.on('preferred-size-changed', (_event, size) => {
-      const width = Math.ceil(size.width);
-      const height = Math.ceil(size.height);
-
-      if (
-        !Number.isFinite(width) ||
-        !Number.isFinite(height) ||
-        width <= 0 ||
-        height <= 0 ||
-        (this.width === width && this.height === height)
-      ) {
-        return;
+      if (size.width > 0 && size.height > 0) {
+        this.reveal(window, size);
       }
+    });
 
-      const guard = this.preferredSizeGuard || { changes: 0 };
-      this.preferredSizeGuard = guard;
-
-      if (guard.quietPeriodTimeout) {
-        clearTimeout(guard.quietPeriodTimeout);
-      }
-      guard.quietPeriodTimeout = setTimeout(() => {
-        guard.changes = 0;
-        guard.quietPeriodTimeout = undefined;
-      }, PREFERRED_SIZE_BURST_QUIET_PERIOD);
-
-      if (guard.changes >= MAX_PREFERRED_SIZE_CHANGES) {
-        return;
-      }
-
-      this.setSize(width, height);
-      this.refreshBounds(window);
-      this.setVisible(true);
-      guard.changes += 1;
+    this.webContents.on('did-finish-load', () => {
+      setTimeout(() => {
+        if (!this.measured && !this.isDestroyed) {
+          this.reveal(window, POPUP_FALLBACK_SIZE);
+        }
+      }, POPUP_FALLBACK_DELAY);
     });
   }
 
-  private resetPopupPreferredSizeGuard() {
-    if (this.preferredSizeGuard?.quietPeriodTimeout) {
-      clearTimeout(this.preferredSizeGuard.quietPeriodTimeout);
-    }
-    this.preferredSizeGuard = undefined;
+  private reveal(window: Window, size: Size) {
+    this.measured = true;
+    const maxWidth = Math.min(POPUP_MAX_SIZE.width, this.right);
+    const maxHeight = Math.min(POPUP_MAX_SIZE.height, window.bounds.height - this.top);
+    this.applySize(
+      clamp(Math.ceil(size.width), POPUP_MIN_SIZE, maxWidth),
+      clamp(Math.ceil(size.height), POPUP_MIN_SIZE, maxHeight),
+    );
+    this.setBackgroundColor('#fff');
+  }
+
+  private get right(): number {
+    return this.x + EXTENSION_ICON_SIZE + EXTENSION_POPUP_GAP;
+  }
+
+  private applySize(width: number, height: number) {
+    this.setBounds({ x: this.right - width, y: this.y + POPUP_TOP_OFFSET, width, height });
   }
 
   refreshBounds(_window: Window, _options?: IViewBoundsOptions) {
-    const bounds = this.webContentsView.getBounds();
-
-    const x = this.x + EXTENSION_ICON_SIZE + EXTENSION_POPUP_GAP - bounds.width;
-    const y = this.y + 30;
-
-    this.webContentsView.setBounds({
-      x,
-      y,
-      width: bounds.width,
-      height: bounds.height,
-    });
+    this.applySize(this.width, this.height);
   }
 }

@@ -133,6 +133,7 @@
     "id": "ID",
     "version": "Versión",
     "bookmarksBar": "Barra de marcadores",
+    "tabGroup": "Grupo de pestañas",
     "otherBookmarks": "Otros marcadores",
     "uninstall": "Desinstalar",
     "uninstallConfirm": "¿Desinstalar esta extensión?",
