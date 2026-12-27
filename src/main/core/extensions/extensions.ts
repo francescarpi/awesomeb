@@ -290,9 +290,9 @@ export class Extensions {
 
     popup.registerPreferredSizeEvent(window);
 
-    popup.webContents.loadURL(popupUrl);
-
     window.addView(popup);
+
+    popup.webContents.loadURL(popupUrl);
 
     // popup.webContents.openDevTools({ mode: 'detach' });
 
@@ -302,16 +302,6 @@ export class Extensions {
   closePopup(window: Window) {
     window.removeView('extension-popup-overlay');
     window.removeView('extension-popup');
-  }
-
-  iniPopup(window: Window, width: number, height: number) {
-    const popup = window.getView<ExtensionPopup>('extension-popup');
-    if (popup) {
-      popup.setSize(width || 225, height || 100);
-      popup.refreshBounds(window);
-      popup.setVisible(true);
-      // popup.webContents.openDevTools({ mode: 'detach' });
-    }
   }
 
   updateIcon(extensionId: TExtensionId, details: chrome.action.TabIconDetails, callerUrl?: string) {

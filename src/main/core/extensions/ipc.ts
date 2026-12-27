@@ -14,7 +14,6 @@ import {
   extensionChecker,
   extensionWindowChecker,
   windowChecker,
-  windowActiveChecker,
 } from '@/utils';
 
 const scopeLog = log.scope('ExtensionsIPC');
@@ -89,17 +88,6 @@ export function setupExtensionsIPC(browser: Browser) {
     [windowChecker, viewChecker.bind(null, ['extension-popup-overlay'])],
     async ({ win }) => {
       browser.extensions.closePopup(win);
-    },
-  );
-
-  //--------------------------------------------------------------------------------
-  createHandler<{ win: Window; winId: TWindowId; width: number; height: number }>(
-    'extensions:ini-popup',
-    'on',
-    browser,
-    [windowActiveChecker, viewChecker.bind(null, ['extension-popup'])],
-    async ({ win, width, height }) => {
-      browser.extensions.iniPopup(win, width, height);
     },
   );
 

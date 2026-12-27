@@ -7,7 +7,6 @@ type ExtensionTarget =
 contextBridge.executeInMainWorld({
   func: (
     isExtension: boolean,
-    iniPopup: (width: number, height: number) => void,
     crxMessage: <T>(extensionId: string, method: string, ...args: unknown[]) => Promise<T>,
     crxEvent: <T>(
       eventName: string,
@@ -17,22 +16,6 @@ contextBridge.executeInMainWorld({
   ) => {
     if (!isExtension) {
       return;
-    }
-
-    // Ini extension popup
-    if (typeof document !== 'undefined') {
-      document.addEventListener('DOMContentLoaded', async () => {
-        const elements = [document.documentElement, document.body].filter(
-          (element): element is HTMLElement => element !== null,
-        );
-        const width = Math.ceil(
-          Math.max(...elements.flatMap((element) => [element.scrollWidth, element.offsetWidth])),
-        );
-        const height = Math.ceil(
-          Math.max(...elements.flatMap((element) => [element.scrollHeight, element.offsetHeight])),
-        );
-        iniPopup(width, height);
-      });
     }
 
     // Chrome APIS
@@ -286,15 +269,7 @@ contextBridge.executeInMainWorld({
     }
   },
   args: [
-    process.type === 'service-worker' ||
-      location.href.startsWith('chrome-extension://') ||
-      /\/extension-popup-failed\/?\?/.test(location.href),
-    (width: number, height: number) => {
-      return ipcRenderer.send('extensions:ini-popup', {
-        width,
-        height,
-      });
-    },
+    process.type === 'service-worker' || location.href.startsWith('chrome-extension://'),
     (extensionId: string, method: string, ...args: unknown[]) => {
       return ipcRenderer.invoke('extensions:crx-message', {
         extensionId,
