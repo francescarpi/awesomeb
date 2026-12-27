@@ -462,7 +462,7 @@
   },
   "welcome": {
     "title": "Te damos la bienvenida a",
-    "subtitle": "Solo falta un detalle para empezar a navegar.",
+    "subtitle": "Solo faltan un par de detalles para empezar a navegar.",
     "start": "Empezar",
     "skip": "Saltar intro",
     "searchEngineTitle": "¿Con qué quieres buscar?",
@@ -470,7 +470,10 @@
     "custom": "Personalizado",
     "namePlaceholder": "Nombre",
     "urlPlaceholder": "URL",
-    "save": "Entrar en AwesomeB"
+    "save": "Entrar en AwesomeB",
+    "importTitle": "¿Quieres traer tus marcadores?",
+    "importNote": "También podrás hacerlo más tarde desde la página de marcadores.",
+    "continue": "Continuar"
   },
   "window": {
     "newTabSuffix": "abrir una nueva pestaña",
@@ -512,6 +515,22 @@
   "bookmarksBar": {
     "empty": "Añade marcadores a la carpeta «Barra de marcadores» para verlos aquí.",
     "more": "Más marcadores"
+  },
+  "bookmarksImport": {
+    "button": "Importar",
+    "title": "Importar marcadores",
+    "desc": "Se añaden a los que ya tienes, con sus carpetas. Los que ya tienes no se repiten.",
+    "fromFile": "Desde un archivo HTML",
+    "action": "Importar",
+    "importing": "Importando…",
+    "added_one": "{{count}} marcador añadido",
+    "added_other": "{{count}} marcadores añadidos",
+    "nothingNew": "No hay nada nuevo que añadir",
+    "error": "No se han podido leer los marcadores",
+    "noAccess": "macOS no permite que AwesomeB lea estos marcadores. Activa el acceso total al disco y reinicia AwesomeB, o expórtalos a un archivo HTML desde el otro navegador y elige aquí ese archivo.",
+    "openSettings": "Abrir Ajustes del Sistema",
+    "mobileFolder": "Marcadores del móvil",
+    "close": "Cerrar"
   },
   "certificateInfo": {
     "title": "Información del certificado",

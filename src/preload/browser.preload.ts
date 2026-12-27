@@ -14,6 +14,8 @@ import type {
   IFindInPageResult,
   IBookmark,
   IBookmarksBarItem,
+  IBookmarksImportResult,
+  IBookmarksImportSource,
   IDownloads,
   ITabSwitcherTab,
   TMarksAction,
@@ -297,6 +299,18 @@ const abBookmarks = {
   },
   onDidChange: (callback: () => void) => {
     ipcRenderer.on('bookmarks:did-change', () => callback());
+  },
+  importSources: async (): Promise<IBookmarksImportSource[]> => {
+    return await ipcRenderer.invoke('bookmarks:import-sources', {});
+  },
+  importFrom: async (sourceId: string): Promise<IBookmarksImportResult> => {
+    return await ipcRenderer.invoke('bookmarks:import', { sourceId });
+  },
+  importFile: async (): Promise<IBookmarksImportResult> => {
+    return await ipcRenderer.invoke('bookmarks:import-file', {});
+  },
+  openDiskAccessSettings: () => {
+    ipcRenderer.send('bookmarks:open-disk-access-settings', {});
   },
   getBar: async (winId: TWindowId): Promise<IBookmarksBarItem[]> => {
     return await ipcRenderer.invoke('bookmarks:get-bar', { winId });

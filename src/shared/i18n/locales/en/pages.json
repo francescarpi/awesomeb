@@ -462,7 +462,7 @@
   },
   "welcome": {
     "title": "Welcome to",
-    "subtitle": "Just one thing left before you start browsing.",
+    "subtitle": "Just a couple of things left before you start browsing.",
     "start": "Get started",
     "skip": "Skip intro",
     "searchEngineTitle": "What do you want to search with?",
@@ -470,7 +470,10 @@
     "custom": "Custom",
     "namePlaceholder": "Name",
     "urlPlaceholder": "URL",
-    "save": "Enter AwesomeB"
+    "save": "Enter AwesomeB",
+    "importTitle": "Do you want to bring your bookmarks?",
+    "importNote": "You can also do it later from the bookmarks page.",
+    "continue": "Continue"
   },
   "window": {
     "newTabSuffix": "open a new tab",
@@ -512,6 +515,22 @@
   "bookmarksBar": {
     "empty": "Add bookmarks to the \"Bookmarks bar\" folder to see them here.",
     "more": "More bookmarks"
+  },
+  "bookmarksImport": {
+    "button": "Import",
+    "title": "Import bookmarks",
+    "desc": "They are added to the ones you already have, keeping their folders. The ones you already have are not repeated.",
+    "fromFile": "From an HTML file",
+    "action": "Import",
+    "importing": "Importing…",
+    "added_one": "{{count}} bookmark added",
+    "added_other": "{{count}} bookmarks added",
+    "nothingNew": "Nothing new to add",
+    "error": "The bookmarks could not be read",
+    "noAccess": "macOS doesn't let AwesomeB read these bookmarks. Allow Full Disk Access and restart AwesomeB, or export them to an HTML file from the other browser and choose that file here.",
+    "openSettings": "Open System Settings",
+    "mobileFolder": "Mobile bookmarks",
+    "close": "Close"
   },
   "certificateInfo": {
     "title": "Certificate information",

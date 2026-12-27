@@ -21,6 +21,16 @@ export interface IBookmarksBarItem {
   favicon: string | null;
 }
 
+export interface IBookmarksImportSource {
+  id: string;
+  browser: string;
+  profile: string | null;
+}
+
+export type IBookmarksImportResult =
+  | { status: 'ok'; added: number }
+  | { status: 'no-access' | 'error' | 'canceled' };
+
 export interface IBookmarkEntry {
   title: string;
   url: string;

@@ -44,6 +44,8 @@ import type {
   IConfigInfo,
   IBookmarkEntry,
   IBookmarksBarItem,
+  IBookmarksImportResult,
+  IBookmarksImportSource,
   IWebStoreInstallPrompt,
   IFloatingTabData,
   TFloatingTabAction,
@@ -160,6 +162,10 @@ declare global {
     open: (bookmarkId: string) => Promise<void>;
     copyToClipboard: (bookmarkId: string) => Promise<void>;
     onDidChange: (callback: () => void) => void;
+    importSources: () => Promise<IBookmarksImportSource[]>;
+    importFrom: (sourceId: string) => Promise<IBookmarksImportResult>;
+    importFile: () => Promise<IBookmarksImportResult>;
+    openDiskAccessSettings: () => void;
     getBar: (winId: TWindowId) => Promise<IBookmarksBarItem[]>;
     openFromBar: (winId: TWindowId, bookmarkId: string, currentTab: boolean) => void;
     onRefreshBar: (callback: (items: IBookmarksBarItem[]) => void) => void;

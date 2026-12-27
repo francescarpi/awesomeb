@@ -462,7 +462,7 @@
   },
   "welcome": {
     "title": "Et donem la benvinguda a",
-    "subtitle": "Només falta un detall per començar a navegar.",
+    "subtitle": "Només falten un parell de detalls per començar a navegar.",
     "start": "Comença",
     "skip": "Salta la intro",
     "searchEngineTitle": "Amb què vols cercar?",
@@ -470,7 +470,10 @@
     "custom": "Personalitzat",
     "namePlaceholder": "Nom",
     "urlPlaceholder": "URL",
-    "save": "Entra a AwesomeB"
+    "save": "Entra a AwesomeB",
+    "importTitle": "Vols portar les teves adreces d'interès?",
+    "importNote": "També ho podràs fer més tard des de la pàgina d'adreces d'interès.",
+    "continue": "Continua"
   },
   "window": {
     "newTabSuffix": "obrir una pestanya nova",
@@ -512,6 +515,22 @@
   "bookmarksBar": {
     "empty": "Afegeix marcadors a la carpeta «Barra de marcadors» per veure'ls aquí.",
     "more": "Més marcadors"
+  },
+  "bookmarksImport": {
+    "button": "Importa",
+    "title": "Importa adreces d'interès",
+    "desc": "S'afegeixen a les que ja tens, amb les seves carpetes. Les que ja tens no es repeteixen.",
+    "fromFile": "Des d'un fitxer HTML",
+    "action": "Importa",
+    "importing": "S'està important…",
+    "added_one": "{{count}} adreça afegida",
+    "added_other": "{{count}} adreces afegides",
+    "nothingNew": "No hi ha res de nou per afegir",
+    "error": "No s'han pogut llegir les adreces d'interès",
+    "noAccess": "macOS no permet que AwesomeB llegeixi aquestes adreces d'interès. Activa l'accés total al disc i reinicia AwesomeB, o exporta-les a un fitxer HTML des de l'altre navegador i tria aquí aquest fitxer.",
+    "openSettings": "Obre la Configuració del Sistema",
+    "mobileFolder": "Adreces d'interès del mòbil",
+    "close": "Tanca"
   },
   "certificateInfo": {
     "title": "Informació del certificat",

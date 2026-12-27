@@ -6,12 +6,14 @@ import {
   IPlainBookmark,
   type IBookmark,
   type IBookmarkEntry,
+  type IFolderBookmark,
 } from '~/types';
 import { t } from '~/i18n';
 import { BookmarksStoreScheme, type IBookmarks } from './schemes';
 import { validateStore } from '@/core/validation';
 import { Browser } from '@/core';
 import type { BookmarksChangePayload, IBookmarkChanges, IBookmarkInsert } from './types';
+import { mergeBookmarks, type IImportedBookmarks } from './import';
 import {
   detachBookmark,
   editBookmark,
@@ -109,6 +111,21 @@ export class Bookmarks {
     BookmarksStoreScheme.parse({ bookmarks });
     const tree = withPermanentFolders(bookmarks);
     this._persist(tree, { kind: 'updated', tree, previousTree });
+  }
+
+  import(sources: IImportedBookmarks[]): number {
+    const [bar, other] = this.all as IFolderBookmark[];
+    let added = 0;
+    for (const source of sources) {
+      const mergedBar = mergeBookmarks(bar.children, source.bar);
+      const mergedOther = mergeBookmarks(other.children, source.other);
+      bar.children = mergedBar.bookmarks;
+      other.children = mergedOther.bookmarks;
+      added += mergedBar.added + mergedOther.added;
+    }
+
+    if (added > 0) this.update([bar, other]);
+    return added;
   }
 
   insert(parentId: string, item: IBookmarkInsert, index?: number): IBookmark {

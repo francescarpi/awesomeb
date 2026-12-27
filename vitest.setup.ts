@@ -78,6 +78,7 @@ const mockElectron = vi.hoisted(() => {
       commandLine: { appendSwitch: noopFn, appendArgument: noopFn },
     },
     BrowserWindow: class {
+      static fromWebContents = () => null;
       constructor() {}
       loadFile = (): Promise<void> => Promise.resolve();
       loadURL = (): Promise<void> => Promise.resolve();
