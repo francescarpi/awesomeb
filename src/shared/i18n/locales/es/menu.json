@@ -69,6 +69,11 @@
     "label": "Herramientas",
     "extensions": "Extensiones"
   },
+  "help": {
+    "label": "Ayuda",
+    "documentation": "Documentación",
+    "changelog": "Novedades"
+  },
   "split": {
     "swapTabs": "Intercambiar pestañas",
     "unsplitTabs": "Desdividir pestañas",

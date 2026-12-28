@@ -115,6 +115,14 @@
     "name": "Go Forward",
     "description": "Navigates forward in the browsing history of the specified tab."
   },
+  "openDocumentation": {
+    "name": "Documentation",
+    "description": "Open the AwesomeB documentation in a new tab"
+  },
+  "openChangelog": {
+    "name": "What's New",
+    "description": "See what has changed in each version of AwesomeB"
+  },
   "manageExtensions": {
     "name": "Manage Extensions",
     "description": "Open the extension management interface."

@@ -115,6 +115,14 @@
     "name": "Endavant",
     "description": "Navega endavant a l'historial de la pestanya especificada."
   },
+  "openDocumentation": {
+    "name": "Documentació",
+    "description": "Obre la documentació d'AwesomeB en una pestanya nova"
+  },
+  "openChangelog": {
+    "name": "Novetats",
+    "description": "Consulta què ha canviat a cada versió d'AwesomeB"
+  },
   "manageExtensions": {
     "name": "Gestiona les extensions",
     "description": "Obre la interfície de gestió d'extensions."

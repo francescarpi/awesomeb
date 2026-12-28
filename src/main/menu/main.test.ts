@@ -331,6 +331,55 @@ describe('Tools menu', () => {
   });
 });
 
+describe('Help menu', () => {
+  test.each([
+    ['en', 'Help', ['Documentation', "What's New"]],
+    ['es', 'Ayuda', ['Documentación', 'Novedades']],
+    ['ca', 'Ajuda', ['Documentació', 'Novetats']],
+  ])('is the last menu and has two items in "%s"', async (lng, menuLabel, itemLabels) => {
+    await i18next.changeLanguage(lng);
+    const help = (await buildTemplate()).at(-1);
+
+    expect(help?.role).toBe('help');
+    expect(help?.label).toBe(menuLabel);
+    expect(help?.submenu?.map((item) => item.label)).toEqual(itemLabels);
+  });
+
+  test.each([
+    ['en', 'https://awesomeb.app/'],
+    ['es', 'https://awesomeb.app/es/'],
+    ['ca', 'https://awesomeb.app/ca/'],
+  ])('opens the website in the app language "%s"', async (lng, home) => {
+    await i18next.changeLanguage(lng);
+    const window = browser.activeWindow!;
+    const openSpy = vi.spyOn(browser, 'openURL').mockResolvedValue(null);
+    const help = (await buildTemplate()).at(-1);
+
+    for (const item of help!.submenu!) {
+      await (item as TemplateItem & { click: () => Promise<void> }).click();
+    }
+
+    expect(openSpy.mock.calls).toEqual([
+      [home, { selectTab: true, window }],
+      [`${home}changelog/`, { selectTab: true, window }],
+    ]);
+  });
+
+  test('links to a version without its suffix and ignores invalid ones', async () => {
+    await i18next.changeLanguage('en');
+    const window = browser.activeWindow!;
+    const openSpy = vi.spyOn(browser, 'openURL').mockResolvedValue(null);
+
+    await browser.performCommand(window, 'open-changelog', { version: '0.33.0-alpha' });
+    await browser.performCommand(window, 'open-changelog', { version: 'nope' });
+
+    expect(openSpy.mock.calls.map(([url]) => url)).toEqual([
+      'https://awesomeb.app/changelog/#0.33.0',
+      'https://awesomeb.app/changelog/',
+    ]);
+  });
+});
+
 describe('File menu Open File item (issue #596)', () => {
   test('performs the tab-open-file command when clicked', async () => {
     await i18next.changeLanguage('en');

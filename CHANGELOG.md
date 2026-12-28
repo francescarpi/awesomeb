@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- New Help menu to open the documentation and the new changelog page, where you can see what has changed in each version. You can also open them from the command palette, and the changelog from the About window.
+
 ## 0.33.0-alpha - 2026-12-27
 
 - Drag bookmarks and folders on the bookmarks page to move them to another folder or to change their order.

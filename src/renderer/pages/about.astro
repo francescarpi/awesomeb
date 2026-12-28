@@ -40,6 +40,7 @@ import logo from '../assets/icon.png';
         version: data.chromeVersion,
       },
     },
+    { key: 'pages:about.whatsNew' },
   ]);
 
   const developedBy = document.getElementById('developedBy') as HTMLParagraphElement;
@@ -70,6 +71,17 @@ import logo from '../assets/icon.png';
               abCommands.perform(winId, 'copy-version');
             },
           }),
+          h(
+            'a',
+            {
+              class: 'text-xs link link-info',
+              href: '#',
+              onclick: () => {
+                abCommands.perform(winId, 'open-changelog', { version: data.version });
+              },
+            },
+            t['pages:about.whatsNew'],
+          ),
         ),
         h('p', { class: 'text-xs' }, t['pages:about.chromeVersion']),
         h(

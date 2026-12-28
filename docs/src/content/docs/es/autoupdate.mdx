@@ -2,6 +2,8 @@
 title: Actualizaciones automáticas
 ---
 
+import FeatureAccess from '../../../components/FeatureAccess.astro'
+
 Cuando haya una nueva actualización disponible, la verás indicada con un botón sobre los escritorios.
 
 También podrás usar el comando **Buscar actualizaciones** desde la paleta de comandos para comprobarlo manualmente mientras AwesomeB está abierto. En macOS, la misma acción está disponible en el menú de la aplicación (**AwesomeB** → **Buscar actualizaciones…**). El comando solo comprueba si hay actualizaciones; no las descarga ni las instala.
@@ -27,3 +29,11 @@ Haz clic en **Update now** para descargarla. El progreso de la descarga lo verá
 Cuando haya terminado la descarga, verás el botón de **Quit & Install** para proceder con la instalación.
 
 ![Salir e instalar](../../../assets/auto-update-4.png)
+
+## Ver las novedades
+
+Podrás ver qué ha cambiado en todas las versiones, no solo en las nuevas, en la [página del registro de cambios](/es/changelog/).
+
+<FeatureAccess entity="las novedades" menu="help.changelog" command="openChangelog" />
+
+La ventana **Acerca de** también tiene un enlace **Novedades** junto a la versión, que te llevará a los cambios de la versión que estás usando.

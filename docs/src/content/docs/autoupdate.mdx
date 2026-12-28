@@ -2,6 +2,8 @@
 title: Auto update
 ---
 
+import FeatureAccess from '../../components/FeatureAccess.astro'
+
 When a new update is available, you'll see a button above the desktops.
 
 You can also use the **Check for Updates** command from the command palette to check manually while AwesomeB is running. On macOS, the same action is available in the app menu (**AwesomeB** → **Check for Updates…**). The command only checks for updates; it does not download or install them.
@@ -27,3 +29,11 @@ Click **Update now** to download it. The download progress will appear in the sa
 When the download finishes, you'll see the **Quit & Install** button to proceed with the installation.
 
 ![Quit and install](../../assets/auto-update-4.png)
+
+## See what's new
+
+You'll be able to see what has changed in every version, not only in the new ones, on the [changelog page](/changelog/).
+
+<FeatureAccess entity="the changelog" menu="help.changelog" command="openChangelog" />
+
+The **About** window also has a **What's New** link next to the version, which takes you to the changes of the version you're using.

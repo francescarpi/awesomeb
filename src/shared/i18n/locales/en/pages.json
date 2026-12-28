@@ -6,7 +6,8 @@
   "about": {
     "developedBy": "Developed by {{name}} <i>({{email}})</i>",
     "version": "Version {{version}}",
-    "chromeVersion": "Chrome version: {{version}}"
+    "chromeVersion": "Chrome version: {{version}}",
+    "whatsNew": "What's New"
   },
   "addBookmark": {
     "title": "Add bookmark",
