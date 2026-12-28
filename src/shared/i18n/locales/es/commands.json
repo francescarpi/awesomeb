@@ -115,6 +115,14 @@
     "name": "Adelante",
     "description": "Navega hacia adelante en el historial de la pestaña especificada."
   },
+  "openDocumentation": {
+    "name": "Documentación",
+    "description": "Abre la documentación de AwesomeB en una pestaña nueva"
+  },
+  "openChangelog": {
+    "name": "Novedades",
+    "description": "Consulta qué ha cambiado en cada versión de AwesomeB"
+  },
   "manageExtensions": {
     "name": "Gestionar extensiones",
     "description": "Abre la interfaz de gestión de extensiones."

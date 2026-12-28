@@ -69,6 +69,11 @@
     "label": "Eines",
     "extensions": "Extensions"
   },
+  "help": {
+    "label": "Ajuda",
+    "documentation": "Documentació",
+    "changelog": "Novetats"
+  },
   "split": {
     "swapTabs": "Intercanvia les pestanyes",
     "unsplitTabs": "Treu la divisió",

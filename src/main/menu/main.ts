@@ -29,6 +29,7 @@ export async function mainMenu(browser: Browser, showRootIcon: boolean) {
     historyMenu(browser, showRootIcon, window),
     await bookmarksMenu(browser, showRootIcon, window),
     toolsMenu(browser, showRootIcon, window),
+    helpMenu(browser, showRootIcon, window),
   ]);
 
   return menu;
@@ -744,6 +745,40 @@ function toolsMenu(
         click: async () => {
           if (window) {
             await browser.performCommand(window, 'manage-extensions');
+          }
+        },
+      },
+    ],
+  };
+}
+
+function helpMenu(
+  browser: Browser,
+  showRootIcon: boolean,
+  window: Window | null,
+): MenuItemConstructorOptions {
+  return {
+    role: 'help',
+    label: t('menu:help.label'),
+    icon: showRootIcon ? getIcon(EIcon.Info) : undefined,
+    submenu: [
+      {
+        label: t('menu:help.documentation'),
+        icon: getIcon(EIcon.Open),
+        enabled: !!window,
+        click: async () => {
+          if (window) {
+            await browser.performCommand(window, 'open-documentation');
+          }
+        },
+      },
+      {
+        label: t('menu:help.changelog'),
+        icon: getIcon(EIcon.Notification),
+        enabled: !!window,
+        click: async () => {
+          if (window) {
+            await browser.performCommand(window, 'open-changelog');
           }
         },
       },

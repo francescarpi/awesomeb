@@ -2,6 +2,8 @@
 title: Actualitzacions automàtiques
 ---
 
+import FeatureAccess from '../../../components/FeatureAccess.astro'
+
 Quan hi hagi una nova actualització disponible, la veuràs indicada amb un botó sobre els escriptoris.
 
 També podràs utilitzar el comandament **Comprova si hi ha actualitzacions** des de la paleta de comandaments per a comprovar-ho manualment mentre AwesomeB està obert. A macOS, la mateixa acció està disponible al menú de l'aplicació (**AwesomeB** → **Comprova si hi ha actualitzacions…**). El comandament només comprova si hi ha actualitzacions; no les descarrega ni les instal·la.
@@ -27,3 +29,11 @@ Fes clic a **Update now** per a descarregar-la. El progrés de la descàrrega el
 Quan hagi acabat la descàrrega, veuràs el botó de **Quit & Install** per a procedir amb la instal·lació.
 
 ![Sortir i instal·lar](../../../assets/auto-update-4.png)
+
+## Veure les novetats
+
+Podràs veure què ha canviat a totes les versions, no només a les noves, a la [pàgina del registre de canvis](/ca/changelog/).
+
+<FeatureAccess entity="les novetats" menu="help.changelog" command="openChangelog" />
+
+La finestra **Quant a** també té un enllaç **Novetats** al costat de la versió, que et portarà als canvis de la versió que estàs utilitzant.

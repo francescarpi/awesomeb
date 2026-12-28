@@ -6,7 +6,8 @@
   "about": {
     "developedBy": "Desenvolupat per {{name}} <i>({{email}})</i>",
     "version": "Versió {{version}}",
-    "chromeVersion": "Versió de Chrome: {{version}}"
+    "chromeVersion": "Versió de Chrome: {{version}}",
+    "whatsNew": "Novetats"
   },
   "addBookmark": {
     "title": "Afegeix una adreça d'interès",

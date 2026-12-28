@@ -69,6 +69,11 @@
     "label": "Tools",
     "extensions": "Extensions"
   },
+  "help": {
+    "label": "Help",
+    "documentation": "Documentation",
+    "changelog": "What's New"
+  },
   "split": {
     "swapTabs": "Swap tabs",
     "unsplitTabs": "Unsplit tabs",
