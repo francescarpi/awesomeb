@@ -1,0 +1,299 @@
+---
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { getReleases, groupReleases, type IRelease } from '../../../scripts/changelog';
+import Download from '../home/Download.astro';
+import Changes from './Changes.astro';
+import Release from './Release.astro';
+import { formatDate, useTranslations } from './translations';
+
+const { locale } = Astro.locals.starlightRoute;
+const t = useTranslations(locale);
+
+const [latest, ...older] = await getReleases();
+const groups = groupReleases(older);
+
+const count = (type: string) =>
+  older.reduce((sum, { changes }) => sum + changes.filter((c) => c.type === type).length, 0);
+const filters = [
+  { id: 'all' },
+  { id: 'new', total: count('new') },
+  { id: 'fix', total: count('fix') },
+  { id: 'security', total: count('security') },
+  { id: 'chrome', total: older.filter(({ chrome }) => chrome).length },
+];
+
+const more = (patches: IRelease[]) =>
+  patches.length === 1 ? t('morePatch') : t('morePatches').replace('$', String(patches.length));
+const range = (patches: IRelease[]) =>
+  patches.length === 1
+    ? patches[0].version
+    : `${patches[patches.length - 1].version} – ${patches[0].version}`;
+
+const shader = await fs.readFile(
+  path.resolve('../src/renderer/scripts/welcome/aurora.frag.glsl'),
+  'utf-8',
+);
+---
+
+<div class="changelog not-content" data-pagefind-ignore>
+  <section class="cl-latest" id={latest.version}>
+    <div class="cl-banner">
+      <canvas data-shader={shader} aria-hidden="true"></canvas>
+      <p>{t('latest')}</p>
+      <h2>{latest.version}</h2>
+      <p class="cl-banner-meta">
+        <time datetime={latest.date}>{formatDate(latest.date, locale, 'long')}</time>
+        {latest.chrome && <span>Chrome {latest.chrome}</span>}
+        <a href={latest.url}>{t('notes')}</a>
+      </p>
+      <Download />
+    </div>
+    <div class="cl-body cl-latest-body">
+      <Changes release={latest} />
+    </div>
+  </section>
+
+  <div class="cl-toolbar">
+    <div class="cl-filters" role="group" aria-label={t('filter')} hidden>
+      {
+        filters.map(({ id, total }) => (
+          <button type="button" data-filter={id} aria-pressed={id === 'all' ? 'true' : 'false'}>
+            {t(id)}
+            {total !== undefined && <span>{total}</span>}
+          </button>
+        ))
+      }
+    </div>
+    <a href="/changelog.xml">{t('rss')}</a>
+  </div>
+
+  {
+    groups.map(({ lead, patches }) => (
+      <section class="cl-group">
+        <Release release={lead} />
+        {patches.length > 0 && (
+          <details>
+            <summary>
+              {more(patches)} <span>{range(patches)}</span>
+            </summary>
+            {patches.map((release) => (
+              <Release release={release} patch />
+            ))}
+          </details>
+        )}
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import { startAurora } from '../../scripts/aurora';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.cl-banner canvas');
+  if (canvas?.dataset.shader) startAurora(canvas, canvas.dataset.shader);
+
+  const filters = document.querySelector<HTMLElement>('.cl-filters');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.cl-filters button');
+  const groups = document.querySelectorAll<HTMLElement>('.cl-group');
+
+  const applyFilter = (filter: string) => {
+    const all = filter === 'all';
+    buttons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    });
+
+    groups.forEach((group) => {
+      let groupMatches = false;
+
+      group.querySelectorAll<HTMLElement>('.cl-release').forEach((release) => {
+        const isChrome = filter === 'chrome' && release.dataset.chrome !== undefined;
+        let matches = all || isChrome;
+
+        release.querySelectorAll<HTMLElement>('[data-type]').forEach((change) => {
+          change.hidden = !all && change.dataset.type !== filter;
+          if (!change.hidden) matches = true;
+        });
+        release.querySelectorAll<HTMLElement>('.cl-note, .cl-figure').forEach((extra) => {
+          extra.hidden = !all;
+        });
+
+        release.hidden = !matches;
+        if (matches) groupMatches = true;
+      });
+
+      group.hidden = !groupMatches;
+      const details = group.querySelector('details');
+      if (!details) return;
+      details.open = !all;
+      details.hidden = !details.querySelector('.cl-release:not([hidden])');
+    });
+  };
+
+  const revealHash = () => {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!target?.closest('.changelog')) return;
+    if (target.hidden) applyFilter('all');
+    const details = target.closest('details');
+    if (details) details.open = true;
+    target.scrollIntoView();
+  };
+
+  if (filters) filters.hidden = false;
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => applyFilter(button.dataset.filter ?? 'all'));
+  });
+  addEventListener('hashchange', revealHash);
+  if (location.hash) revealHash();
+</script>
+
+<style>
+  .changelog {
+    margin-top: 2rem;
+  }
+
+  .changelog :global([hidden]) {
+    display: none !important;
+  }
+
+  .cl-latest {
+    scroll-margin-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height, 0rem) + 1.5rem);
+  }
+
+  .cl-latest {
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+  }
+
+  .cl-banner {
+    --home-button-bg: #fff;
+    --home-button-text: #050b24;
+    position: relative;
+    isolation: isolate;
+    padding: clamp(1.5rem, 5vw, 3rem);
+    background: linear-gradient(120deg, #030513, #06182f 45%, #0a5a4c);
+    color: #fff;
+  }
+
+  .cl-banner canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  .cl-banner canvas[data-ready] {
+    opacity: 1;
+  }
+
+  .cl-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(3 5 19 / 75%), rgb(3 5 19 / 35%));
+  }
+
+  .cl-banner h2 {
+    color: #fff;
+    font-size: clamp(3rem, 10vw, 5rem);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .cl-banner-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-block: 0.5rem 1.75rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  .cl-banner-meta a {
+    color: #fff;
+  }
+
+  .cl-body {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+
+  .cl-latest-body {
+    padding: clamp(1.25rem, 4vw, 2rem);
+  }
+
+  .cl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  .cl-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .cl-filters button {
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .cl-filters button:hover {
+    border-color: var(--sl-color-gray-3);
+  }
+
+  .cl-filters button[aria-pressed='true'] {
+    border-color: var(--sl-color-white);
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+  }
+
+  .cl-filters span {
+    margin-inline-start: 0.25rem;
+    opacity: 0.7;
+  }
+
+  .cl-group {
+    padding-block: 2.5rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+
+  details {
+    margin-top: 2rem;
+  }
+
+  summary {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  summary span {
+    margin-inline-start: 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-weight: 400;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cl-banner canvas {
+      transition: none;
+    }
+  }
+</style>

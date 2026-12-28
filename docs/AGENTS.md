@@ -65,6 +65,14 @@ Four `../` because the page sits four directories below `src/`.
 
 **Alt text must describe the image, not be copied from another page.** Past bug: the permissions page inherited `Configuració de temes` as alt text because it was copied from the themes page. Use the convention `Configuració de <secció>` (ca) / `Configuración de <sección>` (es) / `<Section> configuration` (en).
 
+### Changelog page
+
+The changelog page and its RSS feed (`/changelog.xml`) are built from the root `CHANGELOG.md` by `scripts/changelog.ts`, so never copy changes into the pages. The changes stay in English in the three locales; only the interface is translated (`src/components/changelog/translations.ts`). The type of each change (new, fix or security) is guessed from its text.
+
+The page is linked from the top bar (`src/components/SocialIcons.astro`), so it has no sidebar entry on purpose.
+
+To show a screenshot under a version, add it to `src/data/changelog-highlights.ts` with its alt text in the three languages and the page it links to.
+
 ### Writing style
 
 - Tone: informal but precise. Second person, future tense for capabilities: "podràs...", "veuràs...", "podrás...", "verás...", "you'll see..."

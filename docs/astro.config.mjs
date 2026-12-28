@@ -23,6 +23,7 @@ export default defineConfig({
       ],
       components: {
         Hero: './src/components/Hero.astro',
+        SocialIcons: './src/components/SocialIcons.astro',
       },
       head: [
         {
