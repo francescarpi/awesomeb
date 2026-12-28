@@ -1,0 +1,129 @@
+---
+import type { IRelease } from '../../../scripts/changelog';
+import { highlights } from '../../data/changelog-highlights';
+import Shot from '../home/Shot.astro';
+import { useTranslations } from './translations';
+
+interface Props {
+  release: IRelease;
+}
+
+const { release } = Astro.props;
+const { locale } = Astro.locals.starlightRoute;
+const t = useTranslations(locale);
+const highlight = highlights[release.version];
+---
+
+{release.notes.map((note) => <p class="cl-note" lang="en" set:html={note} />)}
+{
+  release.changes.length > 0 && (
+    <ul class="cl-changes">
+      {release.changes.map(({ type, html }) => (
+        <li data-type={type}>
+          <span class:list={['cl-type', type]}>{t(type)}</span>
+          <span class="cl-text" lang="en" set:html={html} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+{
+  highlight && (
+    <figure class="cl-figure">
+      <Shot
+        src={highlight.image}
+        alt={highlight.alt[(locale || 'root') as keyof typeof highlight.alt]}
+        crop={highlight.crop}
+        sizes="(min-width: 50rem) 36rem, 100vw"
+      />
+      <figcaption>
+        <a href={`${locale ? `/${locale}` : ''}/${highlight.page}/`}>{t('guide')}</a>
+      </figcaption>
+    </figure>
+  )
+}
+
+<style>
+  .cl-note {
+    padding: 0.75rem 1rem;
+    border-inline-start: 3px solid var(--sl-color-orange);
+    background: var(--sl-color-orange-low);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+  }
+
+  .cl-changes {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cl-changes li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+
+  .cl-type {
+    justify-self: start;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cl-type.new {
+    background: var(--sl-color-green-low);
+    color: var(--sl-color-green-high);
+  }
+
+  .cl-type.fix {
+    background: var(--sl-color-blue-low);
+    color: var(--sl-color-blue-high);
+  }
+
+  .cl-type.security {
+    background: var(--sl-color-purple-low);
+    color: var(--sl-color-purple-high);
+  }
+
+  .cl-text {
+    color: var(--sl-color-gray-1);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .cl-text :global(kbd),
+  .cl-text :global(code) {
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.3rem;
+    background: var(--sl-color-gray-6);
+    font-family: var(--__sl-font-mono);
+    font-size: 0.8em;
+    white-space: nowrap;
+  }
+
+  .cl-text :global(kbd) {
+    border-bottom-width: 2px;
+  }
+
+  .cl-figure {
+    margin: 0;
+  }
+
+  .cl-figure figcaption {
+    margin-top: 0.75rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  @media (max-width: 40rem) {
+    .cl-changes li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+    }
+  }
+</style>

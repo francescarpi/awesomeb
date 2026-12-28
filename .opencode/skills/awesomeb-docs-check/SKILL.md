@@ -2,12 +2,13 @@
 name: awesomeb-docs-check
 description: >
   Checks if staged/committed code changes affect user-visible documentation
-  and creates/updates pages in docs/ for all languages (en, es, ca).
+  and creates/updates pages in docs/ for all languages (en, es, ca), and adds
+  the user-visible changes to CHANGELOG.md.
   Trigger: Automatically before every commit as a mandatory agent workflow step.
 license: Apache-2.0
 metadata:
   author: francescarpi
-  version: "1.0"
+  version: "1.1"
 allowed-tools: Read, Glob, Grep, Bash, Edit, Write, question
 ---
 
@@ -42,10 +43,20 @@ Every page MUST exist in all three locales. Never create a page in only one lang
 | Spanish | `docs/src/content/docs/es/<page>` |
 | Catalan | `docs/src/content/docs/ca/<page>` |
 
+### Changelog
+
+`CHANGELOG.md` feeds the GitHub release notes, the update dialog of the app and the changelog page of the docs. The rules for its entries are in `AGENTS.md` → Changelog; do not duplicate them here.
+
+- Every user-visible feature or fix needs a line under `## Unreleased`, even when no docs page changes (for example, a bug fix).
+- Never edit the changelog pages (`docs/src/content/docs/**/changelog.mdx`) to add a change: they are built from `CHANGELOG.md`.
+- Do not translate the entries. They stay in English in the three locales.
+- Changes that only affect the docs site, internal refactors, tests and CI do not need an entry.
+- For a notable feature with a screenshot in the docs, suggest adding it to `docs/src/data/changelog-highlights.ts` once its version number is known.
+
 ### Changes That Do NOT Require Doc Updates
 
 - Internal refactors (variable renames, code reorganization)
-- Bug fixes that don't change visible behavior
+- Bug fixes that don't change what the docs describe (they may still need a changelog entry)
 - Test files, build configs, CI pipelines
 - Type-only changes in `src/shared/types/` without API surface changes
 - Dependency bumps
@@ -96,6 +107,7 @@ For each changed file, determine:
    - New keyboard shortcuts
    - New IPC APIs exposed to renderer
 3. **Internal-only?** If the change is purely internal (refactor, bug fix without behavior change, tests, CI), report no docs needed and stop.
+4. **Does it need a changelog entry?** Decide it separately from the docs pages, following the Changelog section above.
 
 ### Step 3: Report Classification
 
@@ -103,15 +115,18 @@ For each changed file, determine:
 [docs-check] Analyzing changed files...
 [docs-check] Files analyzed: X
 [docs-check] Documentation impact: Y pages affected
+[docs-check] Changelog entry: needed | already present | not needed
 ```
 
-If no impact:
+If there is no impact on the docs and no changelog entry is needed:
 
 ```
 [docs-check] No documentation changes needed. All changes are internal.
 ```
 
-Stop here. Do not create or modify any docs files.
+Stop here. Do not create or modify any files.
+
+If only the changelog entry is needed, go straight to Step 8.
 
 ### Step 4: Verify Three-Locale Coverage
 
@@ -151,12 +166,21 @@ Add entry to `docs/astro.config.mjs` sidebar array:
 { label: 'English Label', translations: { 'ca': 'Etiqueta en català', 'es': 'Etiqueta en español' }, slug: 'section/page-slug' }
 ```
 
-### Step 8: Final Report
+### Step 8: Update the Changelog
+
+```bash
+scripts/release-notes.sh Unreleased
+```
+
+If the section does not describe the change yet, add one line per user-visible change under `## Unreleased` in `CHANGELOG.md`. If it already has a line for the same unreleased feature, update that line instead of adding another. Stage the file with the rest of the commit.
+
+### Step 9: Final Report
 
 ```
 [docs-check] Pages created: section/page.mdx (en, es, ca)
 [docs-check] Pages updated: section/page.mdx (en, es, ca)
 [docs-check] Sidebar updated: 1 new entry added
+[docs-check] Changelog updated: 1 line added under Unreleased
 [docs-check] Done.
 ```
 
@@ -189,6 +213,7 @@ ls docs/src/content/docs/ca/tabs/
 
 ## Resources
 
+- **AGENTS.md** → Changelog — source of truth for changelog entries
 - **docs/AGENTS.md** — source of truth for writing rules, alt text conventions, callout usage, and common pitfalls
 - **docs/astro.config.mjs** — sidebar configuration with locale translations
 - **docs/src/content/docs/** — English documentation (root locale)

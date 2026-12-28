@@ -1,0 +1,31 @@
+---
+import DefaultSocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+
+const { id, locale } = Astro.locals.starlightRoute;
+const labels: Record<string, string> = { root: 'Changelog', es: 'Novedades', ca: 'Novetats' };
+const base = locale ? `${locale}/` : '';
+---
+
+<a
+  class="nav-changelog"
+  href={`/${base}changelog/`}
+  aria-current={id === `${base}changelog` ? 'page' : undefined}>{labels[locale || 'root']}</a
+>
+<DefaultSocialIcons />
+
+<style>
+  .nav-changelog {
+    color: var(--sl-color-gray-1);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav-changelog:hover,
+  .nav-changelog[aria-current='page'] {
+    color: var(--sl-color-white);
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+</style>

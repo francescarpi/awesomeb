@@ -1,0 +1,109 @@
+---
+import type { IRelease } from '../../../scripts/changelog';
+import Changes from './Changes.astro';
+import { formatDate, useTranslations } from './translations';
+
+interface Props {
+  release: IRelease;
+  patch?: boolean;
+}
+
+const { release, patch = false } = Astro.props;
+const { locale } = Astro.locals.starlightRoute;
+const t = useTranslations(locale);
+const Heading = patch ? 'h3' : 'h2';
+---
+
+<article
+  class:list={['cl-release', { 'cl-patch': patch }]}
+  id={release.version}
+  data-chrome={release.chrome}
+>
+  <header>
+    <Heading><a href={`#${release.version}`}>{release.version}</a></Heading>
+    <time datetime={release.date}>{formatDate(release.date, locale)}</time>
+    {release.chrome && <span class="cl-chrome">Chrome {release.chrome}</span>}
+    <a class="cl-github" href={release.url}>{t('notes')}</a>
+  </header>
+  <div class="cl-body">
+    <Changes release={release} />
+  </div>
+</article>
+
+<style>
+  .cl-release {
+    scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 1rem 2rem;
+  }
+
+  .cl-release header {
+    position: sticky;
+    top: calc(var(--sl-nav-height) + 1.5rem);
+    display: grid;
+    gap: 0.35rem;
+    align-self: start;
+    justify-items: start;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  .cl-release h2,
+  .cl-release h3 {
+    font-size: var(--sl-text-2xl);
+    line-height: 1.1;
+  }
+
+  .cl-release h3 {
+    font-size: var(--sl-text-lg);
+  }
+
+  .cl-release h2 a,
+  .cl-release h3 a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+
+  .cl-release h2 a:hover,
+  .cl-release h3 a:hover {
+    text-decoration: underline;
+  }
+
+  .cl-chrome {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    font-size: var(--sl-text-xs);
+    white-space: nowrap;
+  }
+
+  .cl-github {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .cl-patch {
+    margin-top: 2rem;
+  }
+
+  .cl-body {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+
+  @media (max-width: 50rem) {
+    .cl-release {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cl-release header {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.35rem 1rem;
+    }
+  }
+</style>
