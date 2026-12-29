@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.35.0-alpha - 2026-12-29
+
 - A one-time message explains how to support AwesomeB with a star on GitHub. Once you close it, it does not appear again.
 
 ## 0.34.2-alpha - 2026-12-29
