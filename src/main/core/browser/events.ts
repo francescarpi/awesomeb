@@ -178,6 +178,17 @@ export function registerBrowserEvents(browser: Browser) {
   });
 
   //--------------------------------------------------------------------------------------
+  const closeExtensionPopup = (window: Window) => {
+    setImmediate(() => {
+      if (!window.bw.isDestroyed()) {
+        browser.extensions.closePopup(window);
+      }
+    });
+  };
+  browser.eventsChannel.on('window:selected-tab-did-change', closeExtensionPopup);
+  browser.eventsChannel.on('window:selected-desktop-did-change', closeExtensionPopup);
+
+  //--------------------------------------------------------------------------------------
   browser.eventsChannel.on(
     'window:selected-tab-did-change',
     async (window: Window, tabData: IDesConTab) => {
