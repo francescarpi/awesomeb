@@ -1,0 +1,71 @@
+---
+import Modal from '#/layouts/Modal.astro';
+import logo from '../assets/icon.png';
+---
+
+<Modal size="md">
+  <div class="flex items-center gap-4 mb-6">
+    <img src={logo.src} alt="AwesomeB" width="56" height="56" />
+    <h1 class="text-xl font-semibold" id="star-title"></h1>
+  </div>
+  <div class="flex flex-col gap-4 text-sm leading-relaxed">
+    <p id="star-story"></p>
+    <p id="star-why"></p>
+    <ol class="list-decimal pl-5 flex flex-col gap-2">
+      <li>
+        <span class="mr-1" id="star-step-open"></span>
+        <button class="link link-info break-all text-left" id="star-url"></button>
+      </li>
+      <li id="star-step-sign-in"></li>
+      <li id="star-step-star"></li>
+    </ol>
+    <p id="star-thanks"></p>
+  </div>
+  <div class="flex justify-end items-center gap-2 mt-8 pt-6 border-t border-base-content/10">
+    <button class="btn btn-sm" id="star-close"></button>
+    <button class="btn btn-sm btn-primary" id="star-open"></button>
+  </div>
+</Modal>
+
+<script>
+  import { getSearchParams, onClick } from '#/scripts';
+
+  const { winId, searchParams } = getSearchParams();
+
+  const t = await abI18n.t({ winId }, [
+    { key: 'pages:starRequest.title' },
+    { key: 'pages:starRequest.story' },
+    { key: 'pages:starRequest.why' },
+    { key: 'pages:starRequest.stepOpen' },
+    { key: 'pages:starRequest.stepSignIn' },
+    { key: 'pages:starRequest.stepStar' },
+    { key: 'pages:starRequest.thanks' },
+    { key: 'pages:starRequest.close' },
+    { key: 'pages:starRequest.openRepo' },
+  ]);
+
+  const setText = (id: string, text: string) => {
+    document.getElementById(id)!.textContent = text;
+  };
+
+  setText('star-title', t['pages:starRequest.title']);
+  setText('star-story', t['pages:starRequest.story']);
+  setText('star-why', t['pages:starRequest.why']);
+  setText('star-step-open', t['pages:starRequest.stepOpen']);
+  setText('star-url', searchParams.get('repoUrl') ?? '');
+  setText('star-step-sign-in', t['pages:starRequest.stepSignIn']);
+  setText('star-step-star', t['pages:starRequest.stepStar']);
+  setText('star-thanks', t['pages:starRequest.thanks']);
+  setText('star-close', t['pages:starRequest.close']);
+  setText('star-open', t['pages:starRequest.openRepo']);
+
+  onClick('star-close', () => abStarRequest.close(winId, false));
+  onClick('star-url', () => abStarRequest.close(winId, true));
+  onClick('star-open', () => abStarRequest.close(winId, true));
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      abStarRequest.close(winId, false);
+    }
+  });
+</script>

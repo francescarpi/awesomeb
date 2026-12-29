@@ -461,6 +461,17 @@
       "newTag": "Nueva etiqueta"
     }
   },
+  "starRequest": {
+    "title": "¿Me echas una mano?",
+    "story": "¡Hola! Soy Francesc, el creador de AwesomeB. Empecé este proyecto hace tres años, con mucho esfuerzo e ilusión, y ahora le estoy dando un empujón para que llegue a más gente.",
+    "why": "Las estrellas de GitHub son muy importantes para mí: ayudan a que otras personas encuentren el proyecto y confíen en él. Si te gusta AwesomeB, darle una es gratis y solo te llevará unos segundos:",
+    "stepOpen": "Abre la página del proyecto:",
+    "stepSignIn": "Inicia sesión en GitHub o crea una cuenta gratuita.",
+    "stepStar": "Pulsa el botón Star, en la parte superior de la página.",
+    "thanks": "¡Muchas gracias! Este mensaje no volverá a aparecer.",
+    "close": "Cerrar",
+    "openRepo": "Ir a GitHub"
+  },
   "welcome": {
     "title": "Te damos la bienvenida a",
     "subtitle": "Solo faltan un par de detalles para empezar a navegar.",

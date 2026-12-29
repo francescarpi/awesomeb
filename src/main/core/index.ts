@@ -23,6 +23,7 @@ export * from './webauth';
 export * from './shortcuts';
 export * from './visit-history';
 export * from './welcome';
+export * from './star-request';
 export * from './media';
 export * from './appupdater';
 export * from './automation';

@@ -27,6 +27,7 @@ const validConfig = {
   bookmarksBarVisible: false,
   askBeforeDownload: true,
   aggressiveShortcuts: false,
+  starRequestSeen: false,
 };
 
 describe('ConfigScheme', () => {
@@ -176,6 +177,12 @@ describe('ConfigScheme', () => {
     const config = { ...validConfig };
     delete (config as Record<string, unknown>).bookmarksBarVisible;
     expect(ConfigScheme.parse(config).bookmarksBarVisible).toBe(false);
+  });
+
+  test('missing starRequestSeen is valid and defaults to false', () => {
+    const config = { ...validConfig };
+    delete (config as Record<string, unknown>).starRequestSeen;
+    expect(ConfigScheme.parse(config).starRequestSeen).toBe(false);
   });
 
   test('missing askBeforeDownload is valid and defaults to true', () => {

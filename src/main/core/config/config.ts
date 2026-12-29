@@ -36,6 +36,7 @@ export class Config extends Store<IConfig> {
       bookmarksBarVisible: false,
       askBeforeDownload: true,
       aggressiveShortcuts: false,
+      starRequestSeen: false,
     };
 
     // Validate defaults before passing to electron-store

@@ -104,6 +104,7 @@ export function seed({ instance, port, scale }) {
     ],
     locale: 'en',
     closedTabsMaxLength: 30,
+    starRequestSeen: true,
   });
   write('session.json', {
     windows: [

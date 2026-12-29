@@ -461,6 +461,17 @@
       "newTag": "Etiqueta nova"
     }
   },
+  "starRequest": {
+    "title": "Em dones un cop de mà?",
+    "story": "Hola! Soc en Francesc, el creador d'AwesomeB. Vaig començar aquest projecte fa tres anys, amb molt d'esforç i il·lusió, i ara li estic donant una empenta perquè arribi a més gent.",
+    "why": "Les estrelles de GitHub són molt importants per a mi: ajuden que altres persones trobin el projecte i hi confiïn. Si t'agrada AwesomeB, donar-n'hi una és gratis i només et portarà uns segons:",
+    "stepOpen": "Obre la pàgina del projecte:",
+    "stepSignIn": "Inicia la sessió a GitHub o crea un compte gratuït.",
+    "stepStar": "Prem el botó Star, a la part superior de la pàgina.",
+    "thanks": "Moltes gràcies! Aquest missatge no tornarà a aparèixer.",
+    "close": "Tanca",
+    "openRepo": "Ves a GitHub"
+  },
   "welcome": {
     "title": "Et donem la benvinguda a",
     "subtitle": "Només falten un parell de detalls per començar a navegar.",

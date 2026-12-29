@@ -160,6 +160,18 @@ describe('Config IPC', () => {
       config.set('bookmarksBarVisible', false);
     });
 
+    test('does not ask for a star again when the settings page opened before the answer', async () => {
+      const event = await settingsEvent();
+      vi.spyOn(browser, 'refreshMainMenu').mockResolvedValue(undefined);
+      const opened = { ...config.config, starRequestSeen: false };
+      config.set('starRequestSeen', true);
+
+      await handlers.get('config:save')!(event, { config: opened });
+
+      expect(config.getProperty('starRequestSeen')).toBe(true);
+      config.set('starRequestSeen', false);
+    });
+
     test('finishes saving when applying the profile changes fails', async () => {
       const event = await settingsEvent();
       vi.spyOn(partitions, 'sync').mockImplementation(() => {

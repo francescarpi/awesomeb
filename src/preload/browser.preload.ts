@@ -546,6 +546,13 @@ const abWelcome = {
 };
 
 //--------------------------------------------------------------------------------------
+const abStarRequest = {
+  close: (winId: TWindowId, openRepo: boolean): void => {
+    ipcRenderer.send('star-request:close', { winId, openRepo });
+  },
+};
+
+//--------------------------------------------------------------------------------------
 const abMedia = {
   onRefresh: (callback: (event: IpcRendererEvent, session: IMediaSession | null) => void) => {
     ipcRenderer.on('media:session-update', callback);
@@ -834,6 +841,7 @@ contextBridge.exposeInMainWorld('abShortcuts', abShortcuts);
 contextBridge.exposeInMainWorld('abDebug', abDebug);
 contextBridge.exposeInMainWorld('abBrowser', abBrowser);
 contextBridge.exposeInMainWorld('abWelcome', abWelcome);
+contextBridge.exposeInMainWorld('abStarRequest', abStarRequest);
 contextBridge.exposeInMainWorld('abMedia', abMedia);
 contextBridge.exposeInMainWorld('abAppUpdater', abAppUpdater);
 contextBridge.exposeInMainWorld('abI18n', abI18n);
