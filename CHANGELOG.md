@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Extension popups now close when you open or switch to another tab or desktop, instead of staying open behind the page.
+
 ## 0.34.0-alpha - 2026-12-28
 
 - New Help menu to open the documentation and the new changelog page, where you can see what has changed in each version. You can also open them from the command palette, and the changelog from the About window.

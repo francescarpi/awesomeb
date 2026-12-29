@@ -300,8 +300,11 @@ export class Extensions {
   }
 
   closePopup(window: Window) {
-    window.removeView('extension-popup-overlay');
-    window.removeView('extension-popup');
+    for (const viewId of ['extension-popup-overlay', 'extension-popup'] as const) {
+      if (window.hasView(viewId)) {
+        window.removeView(viewId);
+      }
+    }
   }
 
   updateIcon(extensionId: TExtensionId, details: chrome.action.TabIconDetails, callerUrl?: string) {

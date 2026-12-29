@@ -1,6 +1,15 @@
 import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
 import { Extensions } from './extensions';
-import { Browser, partitions, getThemes, getTheme, defaultTheme } from '@/core';
+import {
+  Browser,
+  partitions,
+  getThemes,
+  getTheme,
+  defaultTheme,
+  windowOpenHadler,
+  type Window,
+} from '@/core';
+import type { IWinDesConTab } from '~/types';
 import { ExtensionPopup } from './popup';
 import { webContents } from 'electron';
 import { userDataPath, extensionsPath } from '@/paths';
@@ -352,6 +361,73 @@ describe('Extensions', () => {
       resize(Number.NaN, 100);
       expect(bounds()).toMatchObject({ width: 800, height: 1 });
     });
+  });
+});
+
+describe('Extension popup and tab changes', () => {
+  let browser: Browser;
+  let window: Window;
+  let firstTab: IWinDesConTab;
+
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const isPopupOpen = () =>
+    window.hasView('extension-popup') || window.hasView('extension-popup-overlay');
+
+  beforeEach(async () => {
+    browser = new Browser();
+    partitions.init();
+    window = browser.createWindow(1);
+    window.createDefaultDesktops();
+    vi.spyOn(browser, 'activeWindow', 'get').mockReturnValue(window);
+    firstTab = (await browser.openURL('https://one.example.com', { selectTab: true }))!;
+    await flush();
+
+    vi.spyOn(browser.extensions, 'getExtension').mockReturnValue(
+      createValidExtensionJson('ext', true) as never,
+    );
+    browser.extensions.openPopup('ext', window, partitions.internal, 1000, 10);
+    expect(isPopupOpen()).toBe(true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('closes when a link of the popup opens a foreground tab', async () => {
+    windowOpenHadler(browser, {
+      url: 'https://two.example.com',
+      disposition: 'foreground-tab',
+      features: '',
+    } as never);
+    expect(isPopupOpen()).toBe(true);
+    await flush();
+    expect(isPopupOpen()).toBe(false);
+  });
+
+  test('stays open when the tab opens in the background', async () => {
+    windowOpenHadler(browser, {
+      url: 'https://two.example.com',
+      disposition: 'background-tab',
+      features: '',
+    } as never);
+    await flush();
+    expect(isPopupOpen()).toBe(true);
+  });
+
+  test('closes when another tab is selected', async () => {
+    const second = (await browser.openURL('https://two.example.com'))!;
+    await flush();
+    expect(isPopupOpen()).toBe(true);
+    await window.selectTab(second.tab.id);
+    await flush();
+    expect(isPopupOpen()).toBe(false);
+    expect(firstTab.tab.isClosed).toBe(false);
+  });
+
+  test('closes when another desktop is selected', async () => {
+    window.selectDesktop('next');
+    await flush();
+    expect(isPopupOpen()).toBe(false);
   });
 });
 
