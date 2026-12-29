@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.34.1-alpha - 2026-12-29
+
 - Extension popups now close when you open or switch to another tab or desktop, instead of staying open behind the page.
 
 ## 0.34.0-alpha - 2026-12-28
