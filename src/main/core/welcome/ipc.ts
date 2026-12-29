@@ -1,4 +1,4 @@
-import { Browser, WelcomeWindow, config } from '@/core';
+import { Browser, WelcomeWindow, config, scheduleStarRequest } from '@/core';
 import { createHandler, welcomeWindowChecker } from '@/utils';
 import slugify from 'slugify';
 
@@ -30,6 +30,7 @@ export function setupWelcomeIPC(browser: Browser) {
 
       await browser.loadSession();
       win.close();
+      scheduleStarRequest(browser);
     },
   );
 }

@@ -61,6 +61,7 @@ export const ConfigScheme = z
     bookmarksBarVisible: z.boolean().default(false),
     askBeforeDownload: z.boolean().default(true),
     aggressiveShortcuts: z.boolean().default(false),
+    starRequestSeen: z.boolean().default(false),
   })
   .strict();
 

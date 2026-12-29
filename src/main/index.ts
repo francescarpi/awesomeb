@@ -24,6 +24,8 @@ import {
   setupVisitHistoryIPC,
   config,
   setupWelcomeIPC,
+  setupStarRequestIPC,
+  scheduleStarRequest,
   setupMediaIPC,
   setupAppUpdaterIPC,
   setupAutomationIPC,
@@ -102,6 +104,7 @@ if (!gotTheLock) {
     setupPermissionsIPC(browser);
     setupShortcutsIPC(browser);
     setupWelcomeIPC(browser);
+    setupStarRequestIPC(browser);
     setupMediaIPC(browser);
     setupAppUpdaterIPC(browser);
     setupI18nIPC(browser);
@@ -111,6 +114,7 @@ if (!gotTheLock) {
     if (config.wasConfigured) {
       await browser.loadSession();
       attachOpenURL(browser);
+      scheduleStarRequest(browser);
     } else {
       browser.showWelcome();
       discardPendingOpenURLs();

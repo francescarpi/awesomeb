@@ -80,6 +80,7 @@ export function setupConfigIPC(browser: Browser) {
       config.save({
         ...newConfig,
         bookmarksBarVisible: config.getProperty('bookmarksBarVisible'),
+        starRequestSeen: config.getProperty('starRequestSeen'),
       });
 
       if (partitionsChanged) {

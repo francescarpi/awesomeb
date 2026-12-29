@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- A one-time message explains how to support AwesomeB with a star on GitHub. Once you close it, it does not appear again.
+
 ## 0.34.2-alpha - 2026-12-29
 
 - The browser responds faster: suspending tabs and desktops, switching tabs or desktops, and moving, opening and closing tabs keep the interface busy for much less time, above all when you have many tabs and a long history.

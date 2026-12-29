@@ -310,6 +310,11 @@ declare global {
   };
 
   //--------------------------------------------------------------------------------------
+  const abStarRequest: {
+    close: (winId: TWindowId, openRepo: boolean) => void;
+  };
+
+  //--------------------------------------------------------------------------------------
   const abMedia: {
     onRefresh: (callback: (event, session: IMediaSession | null) => void) => void;
     get: (winId: TWindowId) => Promise<IMediaSession | null>;
