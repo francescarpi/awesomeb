@@ -1,13 +1,20 @@
-import Store from 'electron-store';
-import { SessionHistoryScheme, type ISessionHistory, type ISessionHistoryTab } from './schemes';
+import { CachedStore } from '@/core/store';
+import {
+  SessionHistoryScheme,
+  SessionHistoryTabScheme,
+  type ISessionHistory,
+  type ISessionHistoryTab,
+} from './schemes';
 import { userDataPath } from '@/paths';
 import { Tab } from '@/core';
 import { TTabId } from '~/types';
 import { validateStore } from '@/core/validation';
 import { sanitizeHistory } from './helpers';
 
+const WRITE_DELAY = 1000;
+
 export class History {
-  private readonly _store: Store<ISessionHistory>;
+  private readonly _store: CachedStore<ISessionHistory>;
 
   constructor() {
     const defaults: ISessionHistory = {
@@ -17,10 +24,11 @@ export class History {
     // Validate defaults before passing to electron-store
     SessionHistoryScheme.parse(defaults);
 
-    this._store = new Store<ISessionHistory>({
+    this._store = new CachedStore<ISessionHistory>({
       name: 'history',
       cwd: userDataPath(),
       defaults,
+      writeDelay: WRITE_DELAY,
     });
 
     // Validate what electron-store loaded from disk, fall back to defaults if corrupted
@@ -32,37 +40,29 @@ export class History {
       return;
     }
 
-    const history = this.get(tab.id) || { index: 0, entries: [] };
-    const { index, entries } = sanitizeHistory(tab.webContents, tab.historyVisits);
-
-    history.entries = entries;
-    history.index = index;
-
-    const tabs = this._store.get('tabs');
-    tabs[tab.id] = history;
+    const history = sanitizeHistory(tab.webContents, tab.historyVisits);
 
     // Validate before persisting
-    SessionHistoryScheme.parse({ tabs });
+    SessionHistoryTabScheme.parse(history);
 
-    this._store.set('tabs', tabs);
+    this._store.set('tabs', { ...this._store.get('tabs'), [tab.id]: history });
   }
 
   get(tabId: TTabId): ISessionHistoryTab | null {
-    // Validate the full store on read
-    SessionHistoryScheme.parse(this._store.store);
-    return this._store.get(`tabs.${tabId}`) || null;
+    const history = this._store.get('tabs')[tabId];
+    return history ? SessionHistoryTabScheme.parse(history) : null;
   }
 
   clear() {
     // Validate before persisting
     SessionHistoryScheme.parse({ tabs: {} });
     this._store.set('tabs', {});
+    this._store.flush();
   }
 
   delete(tabId: TTabId) {
-    const tabs = this._store.get('tabs');
-    if (tabs[tabId]) {
-      delete tabs[tabId];
+    const { [tabId]: removed, ...tabs } = this._store.get('tabs');
+    if (removed) {
       this._store.set('tabs', tabs);
     }
   }

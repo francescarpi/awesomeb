@@ -1,4 +1,4 @@
-import Store from 'electron-store';
+import { CachedStore } from '@/core/store';
 import { nativeImage, type NativeImage } from 'electron';
 import {
   type TFaviconsStore,
@@ -16,12 +16,17 @@ import log from 'electron-log';
 
 const scopeLog = log.scope('Favicons');
 
+const WRITE_DELAY = 1000;
+const MAX_CACHED_IMAGES = 500;
+
 export interface IFaviconsOptions {
   onByUrlChange?: () => void;
 }
 
-export class Favicons extends Store<TFaviconsStore> {
+export class Favicons extends CachedStore<TFaviconsStore> {
   private readonly requestTokens = new Map<TTabId, number>();
+  private readonly images = new Map<string, { imgData: TFaviconData; image: NativeImage }>();
+  private readonly fallbackImages = new Map<number, NativeImage>();
   private requestSequence = 0;
   private readonly onByUrlChange?: () => void;
 
@@ -35,6 +40,7 @@ export class Favicons extends Store<TFaviconsStore> {
       // Lets electron-store recover on its own when favicons.json is corrupted
       // (invalid JSON or schema mismatch) instead of throwing during construction.
       clearInvalidConfig: true,
+      writeDelay: WRITE_DELAY,
     });
 
     this.store = validateStore(FaviconsStoreScheme, this.store, 'Favicons', defaults);
@@ -89,13 +95,11 @@ export class Favicons extends Store<TFaviconsStore> {
       return faviconImgData;
     }
 
-    const existingByTab = this.get(`byTab.${tabId}`) || { latest: faviconUrlHash, favicons: [] };
-    if (!existingByTab.favicons.includes(faviconUrlHash)) {
-      existingByTab.favicons.push(faviconUrlHash);
-    }
-    existingByTab.latest = faviconUrlHash;
-
-    this.set(`byTab.${tabId}`, existingByTab);
+    const known: string[] = this.get(`byTab.${tabId}`)?.favicons ?? [];
+    this.set(`byTab.${tabId}`, {
+      latest: faviconUrlHash,
+      favicons: known.includes(faviconUrlHash) ? known : [...known, faviconUrlHash],
+    });
 
     const normalizedTabUrl = this.makeUrlHash(tabUrl);
     if (this.get(`byUrl.${normalizedTabUrl}`) !== faviconUrlHash) {
@@ -212,7 +216,7 @@ export class Favicons extends Store<TFaviconsStore> {
       return null;
     }
 
-    return nativeImage.createFromDataURL(favicon.imgData).resize({ width: size, height: size });
+    return this.imageOf(faviconHash, favicon.imgData, size);
   }
 
   getFaviconByUrl(url: string, opts?: { size?: number }): NativeImage {
@@ -222,11 +226,30 @@ export class Favicons extends Store<TFaviconsStore> {
     }
 
     const size = opts?.size ?? 12;
-    const fallback = nativeImage
-      .createFromBuffer(DEFAULT_FAVICON)
-      .resize({ width: size, height: size });
-    fallback.setTemplateImage(true);
+    let fallback = this.fallbackImages.get(size);
+    if (!fallback) {
+      fallback = nativeImage
+        .createFromBuffer(DEFAULT_FAVICON)
+        .resize({ width: size, height: size });
+      fallback.setTemplateImage(true);
+      this.fallbackImages.set(size, fallback);
+    }
     return fallback;
+  }
+
+  private imageOf(hash: string, imgData: TFaviconData, size: number): NativeImage {
+    const key = `${hash}:${size}`;
+    const cached = this.images.get(key);
+    if (cached?.imgData === imgData) {
+      return cached.image;
+    }
+
+    if (this.images.size >= MAX_CACHED_IMAGES) {
+      this.images.clear();
+    }
+    const image = nativeImage.createFromDataURL(imgData).resize({ width: size, height: size });
+    this.images.set(key, { imgData, image });
+    return image;
   }
 
   makeUrlHash(url: string): string {

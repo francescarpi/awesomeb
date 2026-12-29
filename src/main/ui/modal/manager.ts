@@ -3,11 +3,16 @@ import { UIWindow } from '../window';
 import { IContextualModalParams, TPage } from '~/types';
 import { IProps } from './types';
 import { DEFAULT_MODALS_PROPS } from './constants';
+import { SpareModalWindow } from './spare';
 
 export class UIModalManager {
   private _modal: UIModal | null = null;
 
-  constructor(private readonly _win: UIWindow) {}
+  private readonly _spare: SpareModalWindow;
+
+  constructor(private readonly _win: UIWindow) {
+    this._spare = new SpareModalWindow(_win.bw);
+  }
 
   open(page: TPage, props?: IProps): UIModal {
     if (this._modal) {
@@ -23,7 +28,7 @@ export class UIModalManager {
       };
     }
 
-    this._modal = new UIModal(this._win, page, modalProps);
+    this._modal = new UIModal(this._win, page, { ...modalProps, spare: this._spare.take() });
 
     return this._modal;
   }

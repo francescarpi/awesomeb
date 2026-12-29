@@ -1,10 +1,10 @@
-import { ISOLATED_WEB_PREFERENCES } from '@/renderer-security';
-import { BrowserWindow } from 'electron';
+import type { BrowserWindow } from 'electron';
 import { UIWindow } from '../window';
 import { IContextualModalParams, TPage } from '~/types';
 import { loadPage, openDevTools } from '../helpers';
 import { IProps } from './types';
-import { partitions, Window } from '@/core';
+import { Window } from '@/core';
+import { createModalWindow } from './spare';
 import { UIPageView, type IViewBoundsOptions } from '../view';
 
 export class UIModal {
@@ -15,30 +15,11 @@ export class UIModal {
   constructor(
     private readonly parent: UIWindow,
     public readonly page: TPage,
-    props?: IProps,
+    props?: IProps & { spare?: BrowserWindow | null },
   ) {
     this.modal = props?.modal !== undefined ? props.modal : true;
-    const parentBounds = this.parent.bw.getBounds();
 
-    this.bw = new BrowserWindow({
-      width: parentBounds.width,
-      height: parentBounds.height,
-      frame: false,
-      parent: parent.bw,
-      transparent: true,
-      backgroundMaterial: 'none',
-      backgroundColor: '#00000000',
-      roundedCorners: true,
-      accentColor: '#00000000',
-      hasShadow: false,
-      resizable: false,
-      movable: false,
-      show: false,
-      webPreferences: {
-        ...ISOLATED_WEB_PREFERENCES,
-        session: partitions.internal.ses,
-      },
-    });
+    this.bw = props?.spare ?? createModalWindow(this.parent.bw);
 
     this.query = {
       winId: this.parent.winId.toString(),

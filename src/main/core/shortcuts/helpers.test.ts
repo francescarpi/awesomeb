@@ -1,7 +1,9 @@
 import { describe, expect, test, beforeEach, afterEach } from 'vitest';
+import i18next from 'i18next';
 import { getActiveMap, getShortcut } from './helpers';
 import { config } from '@/core';
 import { getShortcutMaps } from './index';
+import { initI18n } from '~/i18n';
 
 describe('getActiveMap', () => {
   let originalOverrides: Record<string, string> | undefined;
@@ -84,6 +86,27 @@ describe('getShortcut', () => {
     expect(getShortcut('newWindow').key).toBe(
       getShortcutMaps()['generic-ansi'].shortcuts.newWindow.key,
     );
+  });
+
+  test('follows changes of the language, the map and the overrides', async () => {
+    await initI18n();
+    const { shortcutMap } = config.config;
+    try {
+      expect(getShortcut('newTab').label).toBe(i18next.t('menu:file.newTab', { lng: 'en' }));
+
+      await i18next.changeLanguage('es');
+      expect(getShortcut('newTab').label).toBe(i18next.t('menu:file.newTab', { lng: 'es' }));
+      expect(getShortcut('newTab').label).not.toBe(i18next.t('menu:file.newTab', { lng: 'en' }));
+
+      config.save({ ...config.config, shortcutsOverrides: { newTab: 'CmdOrCtrl+Alt+N' } });
+      expect(getShortcut('newTab').key).toBe('CmdOrCtrl+Alt+N');
+
+      config.save({ ...config.config, shortcutsOverrides: {}, shortcutMap: 'generic-iso' });
+      expect(getShortcut('newTab')).toEqual(getShortcutMaps()['generic-iso'].shortcuts.newTab);
+    } finally {
+      await i18next.changeLanguage('en');
+      config.save({ ...config.config, shortcutMap });
+    }
   });
 
   test('throws for an unknown shortcut id', () => {

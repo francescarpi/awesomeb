@@ -1,4 +1,4 @@
-import Store from 'electron-store';
+import { CachedStore } from '@/core/store';
 import { userDataPath } from '@/paths';
 import { PermissionsStoreScheme, type IPermissionsStore } from './schemes';
 import type { THost, TPermission } from '~/types';
@@ -8,7 +8,7 @@ import log from 'electron-log';
 const scopeLog = log.scope('Permissions');
 
 export class Permissions {
-  private readonly _store: Store<IPermissionsStore>;
+  private readonly _store: CachedStore<IPermissionsStore>;
   private _cache: Map<THost, Record<string, boolean>> = new Map();
   private _allCache: IPermissionsStore['permissions'] | null = null;
 
@@ -20,7 +20,7 @@ export class Permissions {
     // Validate defaults before passing to electron-store
     PermissionsStoreScheme.parse(defaults);
 
-    this._store = new Store<IPermissionsStore>({
+    this._store = new CachedStore<IPermissionsStore>({
       name: 'permissions',
       cwd: userDataPath(),
       defaults,
@@ -77,11 +77,11 @@ export class Permissions {
   set(host: THost, permission: TPermission, granted: boolean): void {
     scopeLog.info(`Setting permission: host=${host}, permission=${permission}, granted=${granted}`);
 
-    const permissions = this._store.get('permissions') || {};
-    if (!permissions[host]) {
-      permissions[host] = {};
-    }
-    permissions[host][permission] = granted;
+    const current = this._store.get('permissions') || {};
+    const permissions = {
+      ...current,
+      [host]: { ...current[host], [permission]: granted },
+    };
 
     // Validate before persisting
     PermissionsStoreScheme.parse({ permissions });
@@ -103,10 +103,7 @@ export class Permissions {
   deleteHost(host: THost) {
     scopeLog.info(`Deleting all permissions for host: ${host}`);
 
-    const permissions = this._store.get('permissions') || {};
-    if (permissions[host]) {
-      delete permissions[host];
-    }
+    const { [host]: _removed, ...permissions } = this._store.get('permissions') || {};
 
     // Validate before persisting
     PermissionsStoreScheme.parse({ permissions });

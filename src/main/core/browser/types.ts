@@ -1,5 +1,6 @@
 import type { TPartitionId, TSearchEngineCode, TTabContainerId } from '~/types';
-import { TabContainer, Window } from '@/core';
+import type { MenuItemConstructorOptions } from 'electron';
+import { Tab, TabContainer, Window } from '@/core';
 
 export interface IOpenUrlProps {
   partitionId?: TPartitionId;
@@ -9,6 +10,12 @@ export interface IOpenUrlProps {
   parentTabContainer?: TabContainer;
   activeTabContainerId?: TTabContainerId;
   window?: Window;
+}
+
+export interface IInstalledMenu {
+  window: Window | null;
+  tab: Tab | null;
+  template: MenuItemConstructorOptions[];
 }
 
 export interface IMoveTabProps {
