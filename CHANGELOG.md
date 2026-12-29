@@ -3,11 +3,14 @@
 Versions follow [semantic versioning](https://semver.org) with an `-alpha` suffix. Before 1.0,
 the middle number goes up with new features and the last one with fixes.
 
-Write each user-visible change under *Unreleased*, for the people who use the browser. The
+Write each user-visible change under _Unreleased_, for the people who use the browser. The
 release turns that section into the next version, and its text becomes the notes of the
 GitHub release and of the update dialog in the app.
 
 ## Unreleased
+
+- The browser responds faster: suspending tabs and desktops, switching tabs or desktops, and moving, opening and closing tabs keep the interface busy for much less time, above all when you have many tabs and a long history.
+- The new tab dialog, the command palette and the other dialogs open about twice as fast.
 
 ## 0.34.1-alpha - 2026-12-29
 
@@ -22,8 +25,8 @@ GitHub release and of the update dialog in the app.
 - Drag bookmarks and folders on the bookmarks page to move them to another folder or to change their order.
 - The bookmarks page adapts better to narrow windows and split views, and the menu of the settings and library pages shrinks to icons to leave more room for the content.
 - Import your bookmarks from Chrome, Firefox, Safari, Brave, Edge and other browsers installed on your computer, or from an HTML file. Use the new Import button on the bookmarks page, or the new step of the welcome screen the first time you open AwesomeB.
-- New bookmarks bar below the address bar, with the bookmarks and folders of the *Bookmarks bar* folder. It is hidden by default: show it from the Bookmarks menu or with `Cmd+Shift+B` on macOS or `Ctrl+Shift+B` on Windows and Linux.
-- Bookmarks are now organized like in Chrome, in two fixed folders: *Bookmarks bar* and *Other bookmarks*. The bookmarks you already had are moved to *Other bookmarks*, with the same folders and order.
+- New bookmarks bar below the address bar, with the bookmarks and folders of the _Bookmarks bar_ folder. It is hidden by default: show it from the Bookmarks menu or with `Cmd+Shift+B` on macOS or `Ctrl+Shift+B` on Windows and Linux.
+- Bookmarks are now organized like in Chrome, in two fixed folders: _Bookmarks bar_ and _Other bookmarks_. The bookmarks you already had are moved to _Other bookmarks_, with the same folders and order.
 
 ## 0.32.0-alpha - 2026-12-27
 

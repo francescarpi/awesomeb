@@ -1,5 +1,6 @@
 import { expect, test, describe, beforeEach, afterEach } from 'vitest';
 import { VisitHistory } from './visit-history';
+import { flushStores } from '@/core/store';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -30,6 +31,7 @@ describe('VisitHistory', () => {
   });
 
   afterEach(() => {
+    flushStores();
     cleanVisitHistoryFile();
     fs.rmSync(testDir, { recursive: true, force: true });
   });
@@ -123,6 +125,7 @@ describe('VisitHistory', () => {
 
     // Manually manipulate visit time to be old
     const filePath = getVisitHistoryFilePath();
+    flushStores();
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
     data.history[0].lastVisitTime = now - 48 * 60 * 60 * 1000;
     data.history[0].visits[0].visitTime = now - 48 * 60 * 60 * 1000;
@@ -193,6 +196,7 @@ describe('VisitHistory', () => {
 
     // Manually set first visit to old time
     const filePath = getVisitHistoryFilePath();
+    flushStores();
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
     const oldTime = now - 48 * 60 * 60 * 1000;
     data.history[0].lastVisitTime = oldTime;
@@ -237,10 +241,30 @@ describe('VisitHistory', () => {
     expect(vh.getAll().length).toBe(0);
   });
 
+  test.each([
+    ['deleteAll()', (vh: VisitHistory) => vh.deleteAll()],
+    ['deleteUrls()', (vh: VisitHistory) => vh.deleteUrls(['https://secret.com'])],
+    ['deleteUrl()', (vh: VisitHistory) => vh.deleteUrl({ url: 'https://secret.com' })],
+    [
+      'deleteRange()',
+      (vh: VisitHistory) => vh.deleteRange({ startTime: 0, endTime: Date.now() + 1000 }),
+    ],
+  ])('%s removes the visits from the disk at once', (_name, remove) => {
+    const vh = createVisitHistory();
+    vh.addUrl({ url: 'https://secret.com' });
+    flushStores();
+    expect(fs.readFileSync(getVisitHistoryFilePath(), 'utf-8')).toContain('secret.com');
+
+    remove(vh);
+
+    expect(fs.readFileSync(getVisitHistoryFilePath(), 'utf-8')).not.toContain('secret.com');
+  });
+
   test('persistence: save with one instance, read with another', () => {
     const vh1 = createVisitHistory();
     vh1.addUrl({ url: 'https://example.com', title: 'Example' });
 
+    flushStores();
     const vh2 = createVisitHistory();
     const all = vh2.getAll();
     expect(all.length).toBe(1);
@@ -279,6 +303,7 @@ describe('VisitHistory', () => {
     // Add an entry with an old visit time
     vh.addUrl({ url: 'https://old.com', title: 'Old' });
     const filePath = getVisitHistoryFilePath();
+    flushStores();
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
     data.history[0].lastVisitTime = now - 8 * 24 * 60 * 60 * 1000;
     data.history[0].visits[0].visitTime = now - 8 * 24 * 60 * 60 * 1000;
@@ -298,6 +323,7 @@ describe('VisitHistory', () => {
     // Add an entry with a visit time 6 days ago
     vh.addUrl({ url: 'https://recent.com', title: 'Recent' });
     const filePath = getVisitHistoryFilePath();
+    flushStores();
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
     data.history[0].lastVisitTime = now - 6 * 24 * 60 * 60 * 1000;
     data.history[0].visits[0].visitTime = now - 6 * 24 * 60 * 60 * 1000;
@@ -318,6 +344,7 @@ describe('VisitHistory', () => {
     // Add an entry 15 days old
     vh.addUrl({ url: 'https://fifteen.com', title: 'Fifteen' });
     const filePath = getVisitHistoryFilePath();
+    flushStores();
     const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
     data.history[0].lastVisitTime = now - 15 * 24 * 60 * 60 * 1000;
     data.history[0].visits[0].visitTime = now - 15 * 24 * 60 * 60 * 1000;

@@ -14,12 +14,19 @@ const MAX_HISTORY_ITEMS = 10;
 export async function mainMenu(browser: Browser, showRootIcon: boolean) {
   scopeLog.info('Setting up main menu');
 
+  return Menu.buildFromTemplate(await mainMenuTemplate(browser, showRootIcon));
+}
+
+export async function mainMenuTemplate(
+  browser: Browser,
+  showRootIcon: boolean,
+): Promise<MenuItemConstructorOptions[]> {
   const window = browser.activeWindow;
   const desktop = window?.selectedDesktop || null;
   const tabContainer = desktop?.selectedTabContainer || null;
   const tab = tabContainer?.selectedTab || null;
 
-  const menu = Menu.buildFromTemplate([
+  return [
     ...(process.platform === 'darwin' ? [appMenu(browser, showRootIcon, window)] : []),
     fileMenu(browser, showRootIcon, window),
     editMenu(browser, showRootIcon, window, tab),
@@ -30,9 +37,7 @@ export async function mainMenu(browser: Browser, showRootIcon: boolean) {
     await bookmarksMenu(browser, showRootIcon, window),
     toolsMenu(browser, showRootIcon, window),
     helpMenu(browser, showRootIcon, window),
-  ]);
-
-  return menu;
+  ];
 }
 
 function appMenu(
@@ -657,6 +662,7 @@ function historyMenu(
         icon: getIcon(EIcon.Tab),
         enabled: !!window && closedTabs.length > 0,
         submenu: closedTabs.map(({ tab }) => ({
+          id: `closed-tab-${tab.id}`,
           label: pageLabel(tab.title),
           icon: browser.favicons.getFaviconByUrl(tab.url ?? ''),
           click: async () => {
@@ -676,6 +682,7 @@ export function recentHistoryItems(browser: Browser): MenuItemConstructorOptions
     .getAll()
     .slice(0, MAX_HISTORY_ITEMS)
     .map(({ url, title }) => ({
+      id: `history-${url}`,
       label: pageLabel(title || url),
       icon: browser.favicons.getFaviconByUrl(url),
       click: () => {
@@ -796,6 +803,7 @@ export async function bookmarkSubMenu(
       if (bookmark.type === EBookmarkType.Url) {
         const icon = browser.favicons.getFaviconByUrl(bookmark.url);
         return {
+          id: `bookmark-${bookmark.id}-${bookmark.url}`,
           label: truncate(bookmark.title),
           icon,
           click: () => {

@@ -1,6 +1,7 @@
 import { app, autoUpdater, type AuthInfo, type WebContents } from 'electron';
 import { Browser, clearExpiredClosedTabs, CLOSED_TABS_PURGE_INTERVAL_MS } from '@/core';
 import { flushVisitHistory } from '@/core/visit-history/browser-hooks';
+import { flushStores } from '@/core/store';
 import log from 'electron-log';
 
 const scopeLog = log.scope('AppEvents');
@@ -125,6 +126,7 @@ export function registerAppEvents(browser: Browser) {
     setTimeout(async () => {
       flushVisitHistory();
       browser.saveSession();
+      flushStores();
 
       const extensions = browser.extensions.active;
       for (const extension of extensions) {
@@ -138,7 +140,11 @@ export function registerAppEvents(browser: Browser) {
   //--------------------------------------------------------------------------------------
   autoUpdater.on('before-quit-for-update', () => {
     browser.saveSession();
+    flushStores();
   });
+
+  //--------------------------------------------------------------------------------------
+  process.once('exit', flushStores);
 
   //--------------------------------------------------------------------------------------
   app.on('login', (event, webContents, _request, authInfo, callback) => {

@@ -1,6 +1,7 @@
-import Store from 'electron-store';
+import { CachedStore } from '@/core/store';
 import { userDataPath } from '@/paths';
 import {
+  HistoryItemScheme,
   VisitHistoryStoreScheme,
   type IVisitHistory,
   type IHistoryItem,
@@ -18,8 +19,10 @@ import { bestMatchWithRange } from '~/utils/url-match';
 import { randomUUID } from 'crypto';
 import { validateStore } from '@/core/validation';
 
+const WRITE_DELAY = 1000;
+
 export class VisitHistory {
-  private readonly _store: Store<IVisitHistory>;
+  private readonly _store: CachedStore<IVisitHistory>;
   private _onChange: (() => void) | null = null;
   private _onVisit: ((item: IHistoryItem) => void) | null = null;
 
@@ -29,10 +32,11 @@ export class VisitHistory {
     // Validate defaults before passing to electron-store
     VisitHistoryStoreScheme.parse(defaults);
 
-    this._store = new Store<IVisitHistory>({
+    this._store = new CachedStore<IVisitHistory>({
       name: 'visit-history',
       cwd,
       defaults,
+      writeDelay: WRITE_DELAY,
     });
 
     // Validate what electron-store loaded from disk, fall back to defaults if corrupted
@@ -46,9 +50,9 @@ export class VisitHistory {
 
   get all(): IHistoryItem[] {
     // The store is deep-validated when it is loaded (see the constructor) and
-    // before every write (addUrl / cleanupOldEntries), so reading it does not
-    // need to re-parse the whole history. Doing so made bulk writes O(n^2) and
-    // was slow enough to time out under load.
+    // addUrl validates each item it writes, so reading it does not need to
+    // re-parse the whole history. Doing so made bulk writes O(n^2) and was slow
+    // enough to time out under load.
     //
     // A cheap structural check is kept here so a corrupted file that was
     // modified outside of this process is still detected on read.
@@ -68,7 +72,6 @@ export class VisitHistory {
   }
 
   private save(history: IHistoryItem[]): void {
-    VisitHistoryStoreScheme.parse({ history });
     this._store.set('history', history);
     this._onChange?.();
   }
@@ -89,21 +92,21 @@ export class VisitHistory {
 
     const existingIndex = history.findIndex((item) => item.url === details.url);
 
-    let updatedHistory: IHistoryItem[];
+    const updatedHistory = [...history];
+    let visited: IHistoryItem;
 
     if (existingIndex >= 0) {
       const existing = history[existingIndex];
-      const updatedItem: IHistoryItem = {
+      visited = {
         ...existing,
         title: details.title ?? existing.title,
         lastVisitTime: now,
         visitCount: existing.visitCount + 1,
         visits: [...existing.visits, visit],
       };
-      updatedHistory = [...history];
-      updatedHistory[existingIndex] = updatedItem;
+      updatedHistory[existingIndex] = visited;
     } else {
-      const newItem: IHistoryItem = {
+      visited = {
         id: details.url,
         url: details.url,
         title: details.title,
@@ -111,13 +114,12 @@ export class VisitHistory {
         visitCount: 1,
         visits: [visit],
       };
-      updatedHistory = [...history, newItem];
+      updatedHistory.push(visited);
     }
 
+    HistoryItemScheme.parse(visited);
     this.save(updatedHistory);
-
-    const visited = updatedHistory.find((item) => item.url === details.url);
-    if (visited) this._onVisit?.(visited);
+    this._onVisit?.(visited);
   }
 
   cleanupOldEntries(retentionDays: number): void {
@@ -171,6 +173,7 @@ export class VisitHistory {
     const updatedHistory = history.filter((item) => item.url !== details.url);
 
     this.save(updatedHistory);
+    this._store.flush();
   }
 
   deleteUrls(urls: string[]): void {
@@ -179,6 +182,7 @@ export class VisitHistory {
     const updatedHistory = history.filter((item) => !urlSet.has(item.url));
 
     this.save(updatedHistory);
+    this._store.flush();
   }
 
   deleteRange(range: DeleteRange): void {
@@ -208,10 +212,12 @@ export class VisitHistory {
       .filter((item): item is IHistoryItem => item !== null);
 
     this.save(updatedHistory);
+    this._store.flush();
   }
 
   deleteAll(): void {
     this.save([]);
+    this._store.flush();
   }
 
   getAll(): IHistoryItem[] {

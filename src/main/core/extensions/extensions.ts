@@ -1,4 +1,4 @@
-import Store from 'electron-store';
+import { CachedStore } from '@/core/store';
 import fs from 'fs';
 import path from 'path';
 import { net, type Session } from 'electron';
@@ -65,7 +65,8 @@ function matchesExpectation(extension: IExtension, expected: IExtensionTargetExp
 }
 
 export class Extensions {
-  private readonly _store: Store<IExtensionsStore>;
+  private readonly _store: CachedStore<IExtensionsStore>;
+  private _validatedStore: IExtensionsStore | null = null;
   private readonly _installing = new Set<TExtensionId>();
   public readonly chrome: Chrome;
   public readonly updater: ExtensionUpdater;
@@ -85,7 +86,7 @@ export class Extensions {
     // Validate defaults before passing to electron-store
     ExtensionsStoreScheme.parse(defaults);
 
-    this._store = new Store<IExtensionsStore>({
+    this._store = new CachedStore<IExtensionsStore>({
       name: 'extensions',
       cwd: userDataPath(),
       defaults,
@@ -102,9 +103,18 @@ export class Extensions {
     setChromeThemesProvider(() => this.themes);
   }
 
+  private _readExtensions(): IExtensionsStore['extensions'] {
+    const { store } = this._store;
+    if (this._validatedStore !== store) {
+      ExtensionsStoreScheme.parse(store);
+      this._validatedStore = store;
+    }
+    return store.extensions;
+  }
+
   refresh() {
     const data = loadLatestExtensionManifests(extensionsPath());
-    const existing = this._store.get('extensions');
+    const existing = { ...this._store.get('extensions') };
 
     for (const extension of data) {
       const stored = existing[extension.id];
@@ -132,15 +142,11 @@ export class Extensions {
   }
 
   get all(): IExtension[] {
-    // Validate the full store on read
-    ExtensionsStoreScheme.parse(this._store.store);
-    const extensions = this._store.get('extensions');
+    const extensions = this._readExtensions();
     return Object.values(extensions);
   }
 
   get active(): IExtension[] {
-    // Validate the full store on read
-    ExtensionsStoreScheme.parse(this._store.store);
     return this.all.filter((ext) => ext.enabled && !isThemeExtension(ext));
   }
 
@@ -166,7 +172,7 @@ export class Extensions {
     if (options.enabled === extension.enabled) return extension;
 
     const enabled = !extension.enabled;
-    const extensions = this._store.get('extensions');
+    const extensions = { ...this._store.get('extensions') };
     extensions[id] = { ...extension, enabled };
 
     // Validate before persisting
@@ -220,7 +226,7 @@ export class Extensions {
       }
 
       try {
-        const extensions = this._store.get('extensions');
+        const extensions = { ...this._store.get('extensions') };
         delete extensions[id];
         ExtensionsStoreScheme.parse({ extensions });
         this._store.set('extensions', extensions);
@@ -267,9 +273,7 @@ export class Extensions {
   }
 
   getExtension(id: TExtensionId): IExtension | null {
-    // Validate the full store on read
-    ExtensionsStoreScheme.parse(this._store.store);
-    const extensions = this._store.get('extensions');
+    const extensions = this._readExtensions();
     return Object.prototype.hasOwnProperty.call(extensions, id) ? extensions[id] : null;
   }
 
@@ -327,7 +331,7 @@ export class Extensions {
         ...extension,
         icon,
       };
-      const extensions = this._store.get('extensions');
+      const extensions = { ...this._store.get('extensions') };
       extensions[extensionId] = newExtension;
 
       // Validate before persisting
@@ -338,7 +342,7 @@ export class Extensions {
   }
 
   setGrantedPermissions(extensionId: TExtensionId, grantedPermissions: string[]): void {
-    const extensions = this._store.get('extensions');
+    const extensions = { ...this._store.get('extensions') };
     if (!Object.hasOwn(extensions, extensionId)) return;
     extensions[extensionId] = { ...extensions[extensionId], grantedPermissions };
     ExtensionsStoreScheme.parse({ extensions });
@@ -437,7 +441,7 @@ export class Extensions {
           }),
         };
         try {
-          const extensions = this._store.get('extensions');
+          const extensions = { ...this._store.get('extensions') };
           extensions[id] = extension;
           ExtensionsStoreScheme.parse({ extensions });
           this._store.set('extensions', extensions);

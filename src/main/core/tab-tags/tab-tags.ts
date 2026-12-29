@@ -1,11 +1,11 @@
-import Store from 'electron-store';
+import { CachedStore } from '@/core/store';
 import { userDataPath } from '@/paths';
 import { TabTagsStoreScheme, type ITabTagsStore } from './schemes';
 import type { TTabId, TTabTagId } from '~/types';
 import { validateStore } from '@/core/validation';
 
 export class TabTags {
-  private readonly _store: Store<ITabTagsStore>;
+  private readonly _store: CachedStore<ITabTagsStore>;
 
   constructor() {
     const defaults: ITabTagsStore = { tabTags: {} };
@@ -13,7 +13,7 @@ export class TabTags {
     // Validate defaults before passing to electron-store
     TabTagsStoreScheme.parse(defaults);
 
-    this._store = new Store<ITabTagsStore>({
+    this._store = new CachedStore<ITabTagsStore>({
       name: 'tab-tags',
       cwd: userDataPath(),
       defaults,

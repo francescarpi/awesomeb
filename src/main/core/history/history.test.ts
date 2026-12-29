@@ -1,6 +1,8 @@
 import { expect, test, describe, beforeEach, afterEach } from 'vitest';
 import { History } from './history';
 import { userDataPath } from '@/paths';
+import { flushStores } from '@/core/store';
+import type { Tab } from '@/core';
 import path from 'path';
 import fs from 'fs';
 
@@ -102,6 +104,57 @@ describe('History', () => {
 
     const history = new History();
     expect(history).toBeDefined();
+    expect(history.get(1)).toBeNull();
+  });
+
+  function tabWith(id: number, urls: string[], isPrivate = false): Tab {
+    return {
+      id,
+      partition: { private: isPrivate },
+      historyVisits: [],
+      webContents: {
+        navigationHistory: {
+          getAllEntries: () => urls.map((url) => ({ url, title: url })),
+          getActiveIndex: () => urls.length - 1,
+        },
+      },
+    } as unknown as Tab;
+  }
+
+  test('save() is readable at once and reaches the disk on flush', () => {
+    const history = new History();
+    history.save(tabWith(1, ['https://a.com/', 'https://b.com/']));
+    history.save(tabWith(2, ['https://c.com/']));
+
+    expect(history.get(1)?.index).toBe(1);
+    expect(history.get(1)?.entries.map(({ url }) => url)).toEqual([
+      'https://a.com/',
+      'https://b.com/',
+    ]);
+
+    flushStores();
+
+    const reopened = new History();
+    expect(reopened.get(1)?.entries).toHaveLength(2);
+    expect(reopened.get(2)?.entries).toHaveLength(1);
+  });
+
+  test('delete() keeps the history of the other tabs', () => {
+    const history = new History();
+    history.save(tabWith(1, ['https://a.com/']));
+    history.save(tabWith(2, ['https://b.com/']));
+
+    history.delete(1);
+    flushStores();
+
+    const reopened = new History();
+    expect(reopened.get(1)).toBeNull();
+    expect(reopened.get(2)).not.toBeNull();
+  });
+
+  test('save() ignores private tabs', () => {
+    const history = new History();
+    history.save(tabWith(1, ['https://a.com/'], true));
     expect(history.get(1)).toBeNull();
   });
 });

@@ -32,8 +32,15 @@ import {
   TTabId,
   TWindowId,
 } from '~/types';
-import { mainMenu, minimumMenu, bookmarkSubMenu, recentHistoryItems } from '@/menu';
+import {
+  mainMenuTemplate,
+  sameMenuTemplate,
+  minimumMenu,
+  bookmarkSubMenu,
+  recentHistoryItems,
+} from '@/menu';
 import { Menu, BrowserWindow, type MenuItemConstructorOptions } from 'electron';
+import type { IInstalledMenu } from './types';
 import EventEmitter from 'events';
 import { registerBrowserEvents } from './events';
 import { registerVisitHistoryHooks } from '@/core/visit-history';
@@ -59,6 +66,7 @@ export class Browser {
   private _welcomeWindow: WelcomeWindow | null = null;
   private _lastActiveWindowId: TWindowId | null = null;
   private _menuRefreshScheduled = false;
+  private _installedMenu: IInstalledMenu | null = null;
   private _closedTabsTrim: Promise<void> | null = null;
   private _bookmarksMenuCache: MenuItemConstructorOptions[] | null = null;
   private _historyMenuCache: MenuItemConstructorOptions[] | null = null;
@@ -207,8 +215,7 @@ export class Browser {
     await new Promise<void>((resolve) => {
       setTimeout(async () => {
         try {
-          const items = await mainMenu(this, false);
-          Menu.setApplicationMenu(items);
+          await this._installMainMenu();
         } catch (err) {
           scopeLog.error('refreshMainMenu failed:', err);
         } finally {
@@ -217,6 +224,24 @@ export class Browser {
         }
       }, 0);
     });
+  }
+
+  private async _installMainMenu(): Promise<void> {
+    const window = this.activeWindow;
+    const tab = window?.selectedTab?.tab ?? null;
+    const template = await mainMenuTemplate(this, false);
+
+    const installed = this._installedMenu;
+    if (
+      installed?.window === window &&
+      installed.tab === tab &&
+      sameMenuTemplate(installed.template, template)
+    ) {
+      return;
+    }
+
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+    this._installedMenu = { window, tab, template };
   }
 
   toggleBookmarksBar(): void {
@@ -900,6 +925,7 @@ export class Browser {
 
   showWelcome() {
     Menu.setApplicationMenu(minimumMenu());
+    this._installedMenu = null;
     scopeLog.info('Showing welcome window');
     this._welcomeWindow = new WelcomeWindow(this);
   }

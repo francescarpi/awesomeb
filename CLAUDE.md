@@ -119,3 +119,13 @@ The bar shows the children of the permanent folder `1` and is part of the `windo
 ## Favicon decoding
 
 The main process never parses favicon images. `src/main/core/favicons/decoder.ts` sends the bytes to a hidden sandboxed page (own session, no preload, no network) that draws them on a 32×32 canvas and returns raw RGBA. The main process only checks the length and writes the PNG itself (`png.ts`). The page closes after 30 s idle. It is never painted, so APIs that wait for a frame, such as `image.decode()` or `requestAnimationFrame()`, hang there.
+
+## Performance
+
+`node scripts/perf/bench.mjs` measures the common operations (open, suspend, reopen, close, move, switch desktop...) on the production build in `dist-electron/`, with an isolated instance and synthetic data. Timings change a lot with the load of the machine, so compare two builds in the same session, alternating them.
+
+`src/main/core/store/` has `CachedStore`, an `electron-store` that keeps the parsed data in memory and reads the file again only when its inode, size or modification time changes. Plain `electron-store` reads and parses the whole file on every `get`. Never mutate what `get()` or `store` return: copy it first. With `writeDelay` the writes are grouped and saved in the background, so a crash can lose about the last second; `flushStores()` saves them when the app quits. Deleting browsing history flushes at once.
+
+`Browser.refreshMainMenu()` installs the application menu only when the window, the tab or the template change. `sameMenuTemplate()` cannot compare `click` handlers, so an item whose handler captures anything besides the window and the tab needs an `id` that includes it.
+
+`SpareModalWindow` keeps one hidden `about:blank` window per browser window, because starting the renderer process takes most of the time a dialog needs to open. It is not created with remote debugging on, so agents do not see an extra page.

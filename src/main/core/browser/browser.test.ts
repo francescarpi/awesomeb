@@ -1,7 +1,7 @@
 import { expect, test, describe, beforeEach, afterEach, vi } from 'vitest';
 import { Browser, partitions, Tab, Window, windowOpenHadler } from '@/core';
 import { Layouts } from '../tab/layouts';
-import { type HandlerDetails } from 'electron';
+import { Menu, type HandlerDetails } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { userDataPath } from '@/paths';
@@ -2716,5 +2716,65 @@ describe('Browser.loadSession - favicons cleanup', () => {
     await browser.favicons.parseFavicon(1, 'https://example.com/a.ico', 'https://example.com/');
 
     expect(await browser.getBookmarksSubMenu(null)).not.toBe(first);
+  });
+});
+
+describe('Browser main menu refresh', () => {
+  let browser: Browser;
+
+  const refreshMenu = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await browser.refreshMainMenu();
+  };
+
+  beforeEach(async () => {
+    browser = new Browser();
+    partitions.init();
+    browser.createWindow(1, { withDesktops: true });
+    await browser.openURL('http://a.com', { selectTab: true });
+    const install = vi.spyOn(Menu, 'setApplicationMenu');
+    await refreshMenu();
+    expect(install).toHaveBeenCalled();
+    install.mockRestore();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('does not install the menu again when nothing changed', async () => {
+    const install = vi.spyOn(Menu, 'setApplicationMenu');
+    await refreshMenu();
+    expect(install).not.toHaveBeenCalled();
+  });
+
+  test('installs it when the selected tab changes, even with the same labels', async () => {
+    const install = vi.spyOn(Menu, 'setApplicationMenu');
+    await browser.openURL('http://b.com', { selectTab: true });
+    await refreshMenu();
+    expect(install).toHaveBeenCalled();
+  });
+
+  test('installs it when the active window changes', async () => {
+    const install = vi.spyOn(Menu, 'setApplicationMenu');
+    const active = vi.spyOn(browser, 'activeWindow', 'get').mockReturnValue(null);
+    await refreshMenu();
+    expect(install).toHaveBeenCalledTimes(1);
+    active.mockRestore();
+  });
+
+  test('installs it when a shortcut changes', async () => {
+    const install = vi.spyOn(Menu, 'setApplicationMenu');
+    const { shortcutsOverrides } = core.config.config;
+    try {
+      core.config.save({
+        ...core.config.config,
+        shortcutsOverrides: { newTab: 'CmdOrCtrl+Alt+N' },
+      });
+      await refreshMenu();
+      expect(install).toHaveBeenCalledTimes(1);
+    } finally {
+      core.config.save({ ...core.config.config, shortcutsOverrides });
+    }
   });
 });
