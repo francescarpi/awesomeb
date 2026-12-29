@@ -4,7 +4,7 @@
 
 # AwesomeB
 
-**A Chromium-based browser with isolated profiles and workspaces, all in a single window.**
+**Firefox-style containers, in a Chromium browser. Isolated profiles and workspaces, all in a single window.**
 
 [Website & docs](https://awesomeb.app) · [Download](https://github.com/francescarpi/awesomeb/releases/latest) · [Report a bug](https://github.com/francescarpi/awesomeb/issues/new/choose)
 
@@ -13,7 +13,7 @@
 [![Total downloads](https://img.shields.io/github/downloads/francescarpi/awesomeb/total?label=total%20downloads)](https://github.com/francescarpi/awesomeb/releases)
 [![License: MIT](https://img.shields.io/github/license/francescarpi/awesomeb)](./LICENSE)
 
-![AwesomeB](./images/sc1.png)
+![The same site open with two accounts side by side, then a jump to a tab in another desktop](./images/demo.gif)
 
 </div>
 
