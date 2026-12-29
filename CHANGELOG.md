@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+## 0.34.2-alpha - 2026-12-29
+
 - The browser responds faster: suspending tabs and desktops, switching tabs or desktops, and moving, opening and closing tabs keep the interface busy for much less time, above all when you have many tabs and a long history.
 - The new tab dialog, the command palette and the other dialogs open about twice as fast.
 
