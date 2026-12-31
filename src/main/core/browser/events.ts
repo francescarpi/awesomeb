@@ -15,6 +15,7 @@ import log from 'electron-log';
 import { refreshUrlBarOrTab, refreshTabAttentionState } from './events.herlpers';
 import { UIPageView } from '@/ui';
 import { Download } from '../downloads/download';
+import { quarantineFile } from '../downloads/quarantine';
 import { TAB_LIST_MODALS } from '../window/constants';
 
 const scopeLog = log.scope('BrowserEvents');
@@ -410,6 +411,7 @@ export function registerBrowserEvents(browser: Browser) {
 
   //--------------------------------------------------------------------------------------
   browser.eventsChannel.on('downloads:completed', async (download: Download) => {
+    await quarantineFile(download.savePath);
     browser.toRenderer.refreshDownloadCompleted();
     notification(
       t('notifications:downloadCompleted.title'),
