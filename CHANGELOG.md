@@ -9,6 +9,8 @@ GitHub release and of the update dialog in the app.
 
 ## Unreleased
 
+- Downloaded files are now marked as coming from the internet, so macOS checks them with Gatekeeper the first time you open them, just like other browsers do.
+
 ## 0.35.0-alpha - 2026-12-29
 
 - A one-time message explains how to support AwesomeB with a star on GitHub. Once you close it, it does not appear again.
