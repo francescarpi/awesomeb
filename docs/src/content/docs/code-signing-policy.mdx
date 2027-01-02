@@ -1,33 +1,32 @@
 ---
 title: Code signing policy
-description: Who can sign AwesomeB releases, how they are built and who provides the certificate.
+description: How AwesomeB releases are built, which ones are signed and who can publish them.
 ---
 
+A signature lets your system check who published an application and that nobody has changed it since.
+
+## Which versions are signed
+
+| Platform | Status |
+| --- | --- |
+| macOS | Signed with the developer's Apple certificate and notarized by Apple |
+| Windows | Not signed yet |
+| Linux | Not signed |
+
 :::note
-The Windows builds are not signed yet. This policy will apply to them once SignPath Foundation accepts the project.
+As the Windows version isn't signed, Windows may show a warning when you open the installer. Download it only from [awesomeb.app](/install/) or from the [releases page](https://github.com/francescarpi/awesomeb/releases).
 :::
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+## How a release is built
 
-On Windows, you'll see **SignPath Foundation** as the publisher of the signed files. The macOS version is signed and notarized with the developer's own Apple certificate, so this policy doesn't cover it.
+* Every release is built by [GitHub Actions](https://github.com/francescarpi/awesomeb/actions) from the source code in the [public repository](https://github.com/francescarpi/awesomeb), never on a personal computer.
+* The macOS version is only published if its signature and notarization are valid.
+* The changes of each version are listed in the [changelog](/changelog/).
 
-## How a release is signed
+## Who can publish
 
-* Every release is built by [GitHub Actions](https://github.com/francescarpi/awesomeb/actions) from the source code in the [public repository](https://github.com/francescarpi/awesomeb). Files built on a personal computer are never signed.
-* An approver reviews and approves each signing request by hand.
-* Only the files built by this project are signed. Third-party libraries included in the installer keep their original state.
-
-## Team roles
-
-* Committers and reviewers: [Francesc Arpí](https://github.com/francescarpi)
-* Approvers: [Francesc Arpí](https://github.com/francescarpi)
-
-Changes proposed by anyone else are reviewed by a team member before they are merged. All team members use multi-factor authentication on GitHub and SignPath.
-
-## Privacy policy
-
-The [privacy policy](/privacy/) explains which connections **AwesomeB** makes and which data they send.
+[Francesc Arpí](https://github.com/francescarpi) maintains the project, reviews the changes proposed by other people and publishes the releases. The GitHub account is protected with two-factor authentication.
 
 ## Report a problem
 
-If you think a signed file breaks this policy, [open an issue](https://github.com/francescarpi/awesomeb/issues/new/choose) or write to SignPath at [support@signpath.io](mailto:support@signpath.io).
+If you find a suspicious file or a signature that isn't valid, [open an issue](https://github.com/francescarpi/awesomeb/issues/new/choose).
