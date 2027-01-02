@@ -1,33 +1,32 @@
 ---
 title: Política de signatura de codi
-description: Qui pot signar les versions d'AwesomeB, com es compilen i qui proporciona el certificat.
+description: Com es compilen les versions d'AwesomeB, quines estan signades i qui les pot publicar.
 ---
 
+Una signatura permet al teu sistema comprovar qui ha publicat una aplicació i que ningú no l'ha modificada després.
+
+## Quines versions estan signades
+
+| Plataforma | Estat |
+| --- | --- |
+| macOS | Signada amb el certificat d'Apple del desenvolupador i notaritzada per Apple |
+| Windows | Encara sense signar |
+| Linux | Sense signar |
+
 :::note
-Les versions de Windows encara no estan signades. Aquesta política s'hi aplicarà quan SignPath Foundation accepti el projecte.
+Com que la versió de Windows no està signada, és possible que Windows mostri un avís en obrir l'instal·lador. Descarrega'l només des d'[awesomeb.app](/ca/install/) o des de la [pàgina de versions](https://github.com/francescarpi/awesomeb/releases).
 :::
 
-Signatura de codi gratuïta proporcionada per [SignPath.io](https://about.signpath.io), certificat de [SignPath Foundation](https://signpath.org).
+## Com es compila una versió
 
-A Windows, veuràs **SignPath Foundation** com a editor dels fitxers signats. La versió de macOS està signada i notaritzada amb el certificat d'Apple del desenvolupador, així que aquesta política no la inclou.
+* Cada versió es compila amb [GitHub Actions](https://github.com/francescarpi/awesomeb/actions) a partir del codi font del [repositori públic](https://github.com/francescarpi/awesomeb), mai en un ordinador personal.
+* La versió de macOS només es publica si la signatura i la notarització són vàlides.
+* Els canvis de cada versió apareixen al [registre de canvis](/ca/changelog/).
 
-## Com se signa una versió
+## Qui pot publicar
 
-* Cada versió es compila amb [GitHub Actions](https://github.com/francescarpi/awesomeb/actions) a partir del codi font del [repositori públic](https://github.com/francescarpi/awesomeb). No se signen mai fitxers compilats en un ordinador personal.
-* Un aprovador revisa i aprova a mà cada sol·licitud de signatura.
-* Només se signen els fitxers compilats per aquest projecte. Les biblioteques de tercers incloses a l'instal·lador es mantenen en el seu estat original.
-
-## Rols de l'equip
-
-* Autors i revisors: [Francesc Arpí](https://github.com/francescarpi)
-* Aprovadors: [Francesc Arpí](https://github.com/francescarpi)
-
-Un membre de l'equip revisa els canvis que proposa qualsevol altra persona abans d'integrar-los. Tots els membres de l'equip fan servir autenticació multifactor a GitHub i SignPath.
-
-## Política de privacitat
-
-La [política de privacitat](/ca/privacy/) explica quines connexions fa **AwesomeB** i quines dades envien.
+[Francesc Arpí](https://github.com/francescarpi) manté el projecte, revisa els canvis que proposen altres persones i publica les versions. El compte de GitHub està protegit amb autenticació en dos passos.
 
 ## Informar d'un problema
 
-Si creus que un fitxer signat incompleix aquesta política, [obre una incidència](https://github.com/francescarpi/awesomeb/issues/new/choose) o escriu a SignPath a [support@signpath.io](mailto:support@signpath.io).
+Si trobes un fitxer sospitós o una signatura que no és vàlida, [obre una incidència](https://github.com/francescarpi/awesomeb/issues/new/choose).

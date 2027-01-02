@@ -45,13 +45,12 @@ Once it is installed, AwesomeB [updates itself](https://awesomeb.app/autoupdate/
 > [!WARNING]
 > AwesomeB is an **alpha**, experimental personal project. I use it every day, both personally and for my professional work, but it can be unstable, it might have bugs, and there could be security risks (for instance, extension support isn't fully implemented yet).
 
-## Code signing policy
+## Code signing and privacy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). The Windows builds are not signed yet: this will apply once the project is accepted.
+The macOS version is signed and notarized. The Windows and Linux versions are not signed yet.
 
-- Committers, reviewers and approvers: [Francesc Arpí](https://github.com/francescarpi)
-- [Full code signing policy](https://awesomeb.app/code-signing-policy/)
-- [Privacy policy](https://awesomeb.app/privacy/)
+- [Code signing policy](https://awesomeb.app/code-signing-policy/): how the releases are built and who can publish them.
+- [Privacy policy](https://awesomeb.app/privacy/): the data AwesomeB stores and the connections it makes.
 
 ## Screenshots
 
