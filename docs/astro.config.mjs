@@ -137,6 +137,14 @@ export default defineConfig({
             { label: 'AI automation', translations: { 'ca': 'Automatització amb IA', 'es': 'Automatización con IA' }, slug: 'ai-automation' },
           ],
         },
+        {
+          label: 'Policies',
+          translations: { 'ca': 'Polítiques', 'es': 'Políticas' },
+          items: [
+            { label: 'Privacy', translations: { 'ca': 'Privacitat', 'es': 'Privacidad' }, slug: 'privacy' },
+            { label: 'Code signing', translations: { 'ca': 'Signatura de codi', 'es': 'Firma de código' }, slug: 'code-signing-policy' },
+          ],
+        },
       ]
     }),
   ],

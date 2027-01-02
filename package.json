@@ -1,7 +1,7 @@
 {
   "name": "AwesomeB",
   "version": "0.35.1-alpha",
-  "description": "",
+  "description": "Chromium browser with isolated profiles and workspaces",
   "main": "dist-electron/main/index.js",
   "repository": "https://github.com/francescarpi/awesomeb.git",
   "scripts": {
@@ -37,7 +37,7 @@
     ]
   },
   "keywords": [],
-  "author": "",
+  "author": "Francesc Arpí Roca",
   "license": "MIT",
   "packageManager": "pnpm@10.28.0",
   "devDependencies": {

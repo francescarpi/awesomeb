@@ -1,0 +1,33 @@
+---
+title: Code signing policy
+description: Who can sign AwesomeB releases, how they are built and who provides the certificate.
+---
+
+:::note
+The Windows builds are not signed yet. This policy will apply to them once SignPath Foundation accepts the project.
+:::
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+On Windows, you'll see **SignPath Foundation** as the publisher of the signed files. The macOS version is signed and notarized with the developer's own Apple certificate, so this policy doesn't cover it.
+
+## How a release is signed
+
+* Every release is built by [GitHub Actions](https://github.com/francescarpi/awesomeb/actions) from the source code in the [public repository](https://github.com/francescarpi/awesomeb). Files built on a personal computer are never signed.
+* An approver reviews and approves each signing request by hand.
+* Only the files built by this project are signed. Third-party libraries included in the installer keep their original state.
+
+## Team roles
+
+* Committers and reviewers: [Francesc Arpí](https://github.com/francescarpi)
+* Approvers: [Francesc Arpí](https://github.com/francescarpi)
+
+Changes proposed by anyone else are reviewed by a team member before they are merged. All team members use multi-factor authentication on GitHub and SignPath.
+
+## Privacy policy
+
+The [privacy policy](/privacy/) explains which connections **AwesomeB** makes and which data they send.
+
+## Report a problem
+
+If you think a signed file breaks this policy, [open an issue](https://github.com/francescarpi/awesomeb/issues/new/choose) or write to SignPath at [support@signpath.io](mailto:support@signpath.io).
