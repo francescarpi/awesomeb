@@ -1,0 +1,33 @@
+---
+title: Política de firma de código
+description: Quién puede firmar las versiones de AwesomeB, cómo se compilan y quién proporciona el certificado.
+---
+
+:::note
+Las versiones de Windows todavía no están firmadas. Esta política se les aplicará cuando SignPath Foundation acepte el proyecto.
+:::
+
+Firma de código gratuita proporcionada por [SignPath.io](https://about.signpath.io), certificado de [SignPath Foundation](https://signpath.org).
+
+En Windows, verás **SignPath Foundation** como editor de los archivos firmados. La versión de macOS está firmada y notarizada con el certificado de Apple del desarrollador, así que esta política no la incluye.
+
+## Cómo se firma una versión
+
+* Cada versión se compila con [GitHub Actions](https://github.com/francescarpi/awesomeb/actions) a partir del código fuente del [repositorio público](https://github.com/francescarpi/awesomeb). Nunca se firman archivos compilados en un ordenador personal.
+* Un aprobador revisa y aprueba a mano cada solicitud de firma.
+* Solo se firman los archivos compilados por este proyecto. Las bibliotecas de terceros incluidas en el instalador se mantienen en su estado original.
+
+## Roles del equipo
+
+* Autores y revisores: [Francesc Arpí](https://github.com/francescarpi)
+* Aprobadores: [Francesc Arpí](https://github.com/francescarpi)
+
+Un miembro del equipo revisa los cambios que propone cualquier otra persona antes de integrarlos. Todos los miembros del equipo usan autenticación multifactor en GitHub y SignPath.
+
+## Política de privacidad
+
+La [política de privacidad](/es/privacy/) explica qué conexiones hace **AwesomeB** y qué datos envían.
+
+## Informar de un problema
+
+Si crees que un archivo firmado incumple esta política, [abre una incidencia](https://github.com/francescarpi/awesomeb/issues/new/choose) o escribe a SignPath a [support@signpath.io](mailto:support@signpath.io).
